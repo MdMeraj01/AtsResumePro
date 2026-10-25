@@ -831,41 +831,106 @@ async function deleteTemplate(id) {
 // ==========================================
 // 📝 BLOG MANAGEMENT
 // ==========================================
+const BLOG_SITE = window.location.origin;
+let blogSlugTouched = false;
+
+function blogSlugify(text) {
+    return String(text || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/g, '');
+}
+
+function closeBlogModal() {
+    document.getElementById('addBlogModal').classList.add('hidden');
+}
+
 function openAddBlogModal() {
+    const form = document.getElementById('addBlogForm');
+    form.reset();
+    form.elements.post_id.value = '';
+    blogSlugTouched = false;
+    document.getElementById('blogModalTitle').textContent = 'Write New Article';
+    document.getElementById('blogSubmitBtn').textContent = 'Publish Post';
     document.getElementById('addBlogModal').classList.remove('hidden');
-    document.getElementById('addBlogForm').reset();
+    refreshBlogSeoPreview();
+}
+
+async function openEditBlogModal(id) {
+    try {
+        const res = await fetch(`/api/admin/blog/${id}`);
+        const data = await res.json();
+        if (!res.ok || !data.success) { alert('Could not load this post: ' + (data.message || res.status)); return; }
+        const p = data.post, form = document.getElementById('addBlogForm');
+        form.reset();
+        form.elements.post_id.value = p.id;
+        form.elements.title.value = p.title || '';
+        form.elements.slug.value = p.slug || '';
+        form.elements.category.value = p.category || '';
+        form.elements.summary.value = p.summary || '';
+        form.elements.content.value = p.content || '';
+        form.elements.image_url.value = (p.image_file && p.image_file.startsWith('http')) ? p.image_file : '';
+        form.elements.meta_title.value = p.meta_title || '';
+        form.elements.meta_description.value = p.meta_description || '';
+        form.elements.status.value = p.status || 'published';
+        blogSlugTouched = !!p.slug;           // an existing slug is never rewritten while the title is edited
+        document.getElementById('blogModalTitle').textContent = 'Edit Article';
+        document.getElementById('blogSubmitBtn').textContent = 'Save Changes';
+        document.getElementById('addBlogModal').classList.remove('hidden');
+        refreshBlogSeoPreview();
+    } catch (err) {
+        console.error(err);
+        alert('Could not load this post.');
+    }
+}
+
+function blogFormInput(el) {
+    const form = document.getElementById('addBlogForm');
+    if (el.name === 'slug') blogSlugTouched = true;
+    if (el.name === 'title' && !blogSlugTouched) form.elements.slug.value = blogSlugify(el.value);
+    refreshBlogSeoPreview();
+}
+
+function refreshBlogSeoPreview() {
+    const f = document.getElementById('addBlogForm').elements;
+    const title = (f.meta_title.value || f.title.value || 'Your article title').trim();
+    const desc = (f.meta_description.value || f.summary.value || 'Your short summary appears here.').trim();
+    const slug = (f.slug.value || blogSlugify(f.title.value) || 'your-article').trim();
+    document.getElementById('seoPreviewUrl').textContent = `${BLOG_SITE.replace(/^https?:\/\//, '')} › blog › ${slug}`;
+    document.getElementById('seoPreviewTitle').textContent = title.length > 60 ? title.slice(0, 57) + '...' : title;
+    document.getElementById('seoPreviewDesc').textContent = desc.length > 160 ? desc.slice(0, 157) + '...' : desc;
+    const mark = (id, len, max) => {
+        const el = document.getElementById(id);
+        el.textContent = `${len}/${max}`;
+        el.className = 'text-xs font-normal ' + (len > max ? 'text-red-600' : 'text-gray-500');
+    };
+    mark('blogMetaTitleCount', f.meta_title.value.length, 60);
+    mark('blogMetaDescCount', f.meta_description.value.length, 160);
+    const words = f.content.value.replace(/<[^>]*>/g, ' ').trim().split(/\s+/).filter(Boolean).length;
+    document.getElementById('blogWordCount').textContent = words ? `${words} words, about ${Math.max(1, Math.round(words / 200))} min read` : '';
 }
 
 async function handleAddBlog(event) {
     event.preventDefault();
     const form = event.target;
-    const formData = new FormData(form);
-
+    const id = form.elements.post_id.value;
+    const btn = document.getElementById('blogSubmitBtn');
+    const label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Saving...';
     try {
-        // 🟢 Exact single endpoint hit karo:
-        const response = await fetch('/api/admin/blog/add', {
-            method: 'POST',
-            body: formData
-        });
-
-        if (!response.ok) {
-            throw new Error(`Server returned error ${response.status}`);
-        }
-
-        const result = await response.json();
-
-        if (result.success) {
-            alert("✅ Article published successfully!");
-            const modal = document.getElementById('addBlogModal');
-            if (modal) modal.classList.add('hidden');
-            form.reset();
+        const response = await fetch(id ? `/api/admin/blog/update/${id}` : '/api/admin/blog/add', { method: 'POST', body: new FormData(form) });
+        let result = {};
+        try { result = await response.json(); } catch (_) { /* not JSON */ }
+        if (response.ok && result.success) {
+            alert('✅ ' + (result.message || 'Saved'));
+            closeBlogModal();
             window.location.reload();
         } else {
-            alert("❌ Failed: " + (result.message || "Unknown error"));
+            alert('❌ Failed: ' + (result.message || ('Server error ' + response.status)));
         }
     } catch (error) {
-        console.error("Blog Error:", error);
-        alert("Failed to publish blog. Please check console.");
+        console.error('Blog Error:', error);
+        alert('Failed to save the article. Please check the console.');
+    } finally {
+        btn.disabled = false; btn.textContent = label;
     }
 }
 

@@ -33,6 +33,7 @@ from html import escape as html_escape
 from functools import wraps
 import otp_guard
 import perf_utils
+import blog_seo
 import threading
 from security import get_client_ip, user_or_ip_key
 import base64
@@ -96,7 +97,8 @@ def _new_db_connection():
 # variable SITE_URL=https://yourdomain.com on Render and every canonical/OG/sitemap/email link follows.
 SITE_URL = os.getenv("SITE_URL", "https://atsresumepro.onrender.com").rstrip("/")
 
-page_cache = perf_utils.TTLCache(ttl=1800)   # rendered HTML of public pages for logged-out visitors
+page_cache = perf_utils.TTLCache(ttl=1800)
+blog_cache = perf_utils.TTLCache(ttl=60)    # which blog columns/tables exist, slug back-fill checks   # rendered HTML of public pages for logged-out visitors
 
 # Template list changes only when an admin edits it: cache it for a minute (cleared on admin writes).
 templates_cache = perf_utils.TTLCache(ttl=60)
@@ -296,6 +298,7 @@ _IMG_TAG = re.compile(r'<img\b[^>]*>', re.I)
 
 def optimize_blog_html(html):
     """Blog bodies are written in the admin editor: shrink their Cloudinary images and lazy-load every image."""
+    html = blog_seo.sanitize_html(html)      # remove anything that can run code (scripts, on* handlers, javascript: links ...)
     def fix(m):
         tag = m.group(0)
         tag = re.sub(r'(src=")([^"]+)(")', lambda s: s.group(1) + cld_optimize(s.group(2), 1000) + s.group(3), tag, count=1)
@@ -1784,109 +1787,309 @@ def get_template(template_name):
     
     
 # ==========================================
-# 📝 BLOG MANAGEMENT (Dynamic)
+# 📝 BLOG MANAGEMENT (slugs, SEO fields, drafts)
 # ==========================================
+# New columns (slug, meta_title, meta_description, category, status, updated_at) come from
+# migrations/2026_10_blog_seo.sql. Until that SQL is run the blog keeps working the old way
+# (/blog/post-<id>), so deploying the code first is safe.
 
-# 1. Public Blog Page (Dynamic Fetch)
+def blog_columns():
+    def load():
+        conn = get_db_connection()
+        try:
+            cur = conn.cursor()
+            cur.execute("SHOW COLUMNS FROM blog_posts")
+            return {(r['Field'] if isinstance(r, dict) else r[0]) for r in cur.fetchall()}
+        except Exception as e:
+            print(f"blog_columns: {type(e).__name__}")
+            return set()
+        finally:
+            conn.close()
+    return blog_cache.get('cols', load)
+
+
+def blog_seo_ready():
+    return {'slug', 'status'} <= blog_columns()
+
+
+def blog_redirects_ready():
+    def load():
+        conn = get_db_connection()
+        try:
+            cur = conn.cursor()
+            cur.execute("SHOW TABLES LIKE 'blog_redirects'")
+            return bool(cur.fetchall())
+        except Exception:
+            return False
+        finally:
+            conn.close()
+    return blog_cache.get('redirects_table', load)
+
+
+def blog_url(post):
+    """Public path of a post: /blog/<slug>, or the old /blog/post-<id> while it has no slug yet."""
+    slug = post.get('slug') if hasattr(post, 'get') else None
+    return f"/blog/{slug}" if slug else f"/blog/post-{post['id']}"
+
+app.jinja_env.globals['blog_url'] = blog_url
+app.jinja_env.globals['blog_seo_ready'] = blog_seo_ready
+
+
+def unique_blog_slug(cursor, base, exclude_id=None):
+    slug, n = base, 2
+    while True:
+        if exclude_id is None:
+            cursor.execute("SELECT id FROM blog_posts WHERE slug = %s", (slug,))
+        else:
+            cursor.execute("SELECT id FROM blog_posts WHERE slug = %s AND id <> %s", (slug, exclude_id))
+        if not cursor.fetchone():
+            return slug
+        slug = f"{base[:110]}-{n}"
+        n += 1
+
+
+def ensure_blog_slugs():
+    """Give every old post a slug made from its title (runs at most every 2 minutes, only when needed)."""
+    if not blog_seo_ready():
+        return
+    def run():
+        conn = get_db_connection()
+        try:
+            cur = conn.cursor()
+            cur.execute("SELECT id, title FROM blog_posts WHERE slug IS NULL OR slug = ''")
+            rows = cur.fetchall()
+            for r in rows:
+                slug = unique_blog_slug(cur, blog_seo.slugify(r['title']), exclude_id=r['id'])
+                cur.execute("UPDATE blog_posts SET slug = %s WHERE id = %s", (slug, r['id']))
+            if rows:
+                conn.commit()
+                page_cache.clear()
+                print(f"✅ blog slugs created for {len(rows)} post(s)")
+        finally:
+            conn.close()
+        return True
+    try:
+        blog_cache.get('slugs_ok', run, ttl=120)
+    except Exception as e:
+        print(f"ensure_blog_slugs: {type(e).__name__}: {e}")
+
+
+_BOT_WORDS = ('bot', 'crawl', 'spider', 'slurp', 'lighthouse', 'headless', 'preview', 'facebookexternalhit', 'whatsapp',
+              'curl', 'wget', 'python', 'httpx', 'requests', 'werkzeug', 'scrapy', 'monitor', 'uptime', 'pingdom')
+
+def _looks_like_bot():
+    ua = (request.headers.get('User-Agent') or '').lower()
+    return (not ua) or any(w in ua for w in _BOT_WORDS)
+
+
+# 1. Public blog list
 @app.route('/blog')
 @guest_cached
 def blog():
+    ensure_blog_slugs()
+    where = " WHERE status = 'published'" if blog_seo_ready() else ""
     conn = get_db_connection()
-    cursor = conn.cursor()
-    # Latest posts pehle dikhane ke liye DESC order
-    cursor.execute("SELECT * FROM blog_posts ORDER BY created_at DESC")
-    posts = cursor.fetchall()
-    conn.close()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM blog_posts" + where + " ORDER BY created_at DESC")
+        posts = cursor.fetchall()
+    finally:
+        conn.close()
     return render_template('company/blog.html', posts=posts)
 
-@app.route('/blog/post-<int:id>')
-def blog_post(id):
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    
-    # 👇 1. Pehle Views badhao (+1)
-    cursor.execute("UPDATE blog_posts SET views = views + 1 WHERE id = %s", (id,))
-    conn.commit()  # Save changes
-    
-    # 👇 2. Phir Post ka data fetch karo (Updated views ke sath)
-    cursor.execute("SELECT * FROM blog_posts WHERE id = %s", (id,))
-    post = cursor.fetchone()
-    
-    conn.close()
-    
-    if not post:
-        return render_template('404.html'), 404
-        
-    return render_template('company/blog_post.html', post=post)
 
-# 3. Admin API: Add New Blog Post (Direct Image URL)
+# 2. One article: /blog/<slug>   (the old /blog/post-12 addresses redirect here with a 301)
+@app.route('/blog/<slug>')
+def blog_post(slug):
+    ensure_blog_slugs()
+    ready = blog_seo_ready()
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        post = None
+        legacy = blog_seo.LEGACY_SLUG.fullmatch(slug)
+        if legacy:
+            cursor.execute("SELECT * FROM blog_posts WHERE id = %s", (int(legacy.group(1)),))
+            post = cursor.fetchone()
+            if post and ready and post.get('slug'):
+                return redirect(f"/blog/{post['slug']}", code=301)
+        elif ready:
+            cursor.execute("SELECT * FROM blog_posts WHERE slug = %s", (slug,))
+            post = cursor.fetchone()
+            if not post and blog_redirects_ready():
+                cursor.execute("SELECT post_id FROM blog_redirects WHERE old_slug = %s", (slug,))
+                moved = cursor.fetchone()
+                if moved:
+                    cursor.execute("SELECT * FROM blog_posts WHERE id = %s", (moved['post_id'],))
+                    target = cursor.fetchone()
+                    if target and target.get('slug'):
+                        return redirect(f"/blog/{target['slug']}", code=301)
+        is_admin = bool(session.get('admin_id'))
+        is_draft = bool(post) and ready and str(post.get('status') or 'published') != 'published'
+        if not post or (is_draft and not is_admin):
+            return render_template('404.html'), 404
+
+        # count a view once per visitor session, never for bots / admin previews / drafts
+        viewed = session.get('viewed_posts', [])
+        if not is_draft and not is_admin and not _looks_like_bot() and post['id'] not in viewed:
+            cursor.execute("UPDATE blog_posts SET views = views + 1 WHERE id = %s", (post['id'],))
+            conn.commit()
+            post['views'] = (post.get('views') or 0) + 1
+            session['viewed_posts'] = (viewed + [post['id']])[-30:]
+
+        cursor.execute("SELECT * FROM blog_posts WHERE id <> %s" + (" AND status = 'published'" if ready else "") + " ORDER BY created_at DESC LIMIT 12", (post['id'],))
+        others = cursor.fetchall()
+    finally:
+        conn.close()
+
+    cat = post.get('category')
+    others.sort(key=lambda p: 0 if (cat and p.get('category') == cat) else 1)     # same category first (stable: newest first)
+    related = others[:3]
+
+    page_url = SITE_URL + blog_url(post)
+    img = blog_img(post.get('image_file'), 1200)
+    og_image = img if img.startswith('http') else SITE_URL + img
+    desc = blog_seo.seo_description(post)
+    return render_template('company/blog_post.html', post=post, related=related, is_draft=is_draft,
+                           page_url=page_url, og_image=og_image, seo_desc=desc,
+                           seo_title_text=blog_seo.seo_title(post), reading_minutes=blog_seo.reading_time(post.get('content')),
+                           jsonld=blog_seo.build_jsonld(post, page_url, SITE_URL, og_image, desc))
+
+
+# 3. Admin API: read one post (for the edit form)
+@app.route('/api/admin/blog/<int:id>', methods=['GET'])
+@admin_required(super_only=False)
+def get_blog_for_edit(id):
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM blog_posts WHERE id = %s", (id,))
+        post = cursor.fetchone()
+    finally:
+        conn.close()
+    if not post:
+        return jsonify({'success': False, 'message': 'Post not found'}), 404
+    out = {k: (v.isoformat() if hasattr(v, 'isoformat') else v) for k, v in post.items()}
+    out['seo_ready'] = blog_seo_ready()
+    return jsonify({'success': True, 'post': out})
+
+
+def _blog_payload():
+    """Read + validate the blog form (JSON or multipart). Returns (fields, error_message)."""
+    d = (request.get_json(silent=True) or {}) if request.is_json else request.form
+    g = lambda k, n: str(d.get(k) or '').strip()[:n]
+    f = {'title': g('title', 200), 'summary': g('summary', 500), 'content': str(d.get('content') or '').strip(),
+         'image_url': g('image_url', 500), 'slug': g('slug', 120).lower(), 'meta_title': g('meta_title', 120),
+         'meta_description': g('meta_description', 320), 'category': g('category', 60),
+         'status': g('status', 12).lower() or 'published'}
+    if not f['title'] or not f['content']:
+        return None, 'Title and content are required!'
+    if len(f['content']) > 500_000:
+        return None, 'Content is too long (max 500 KB).'
+    if f['status'] not in ('published', 'draft'):
+        return None, 'Status must be published or draft.'
+    if f['slug'] and not blog_seo.valid_slug(f['slug']):
+        return None, 'Slug may contain only a-z, 0-9 and single hyphens (and cannot look like post-12).'
+    if f['image_url'] and not re.match(r'^(https?://|/)', f['image_url']) and not re.fullmatch(r'[\w .-]+\.(jpg|jpeg|png|webp|gif|svg)', f['image_url'], re.I):
+        return None, 'Cover image must be a full http(s) URL.'
+    return f, None
+
+
+# 4. Admin API: add a post
 @app.route('/api/admin/blog/add', methods=['POST'])
 @admin_required(super_only=False)
 def add_blog():
-    # 1. Admin Session Check
-    is_admin = (
-        session.get('admin_logged_in') or 
-        session.get('admin_id') or 
-        session.get('admin_role') or 
-        session.get('is_admin')
-    )
-    if not is_admin:
-        return jsonify({'success': False, 'message': 'Admin login required'}), 401
-
+    fields, err = _blog_payload()
+    if err:
+        return jsonify({'success': False, 'message': err}), 400
+    ready = blog_seo_ready()
+    conn = get_db_connection()
     try:
-        # 2. Extract Data
-        if request.is_json:
-            data = request.get_json(silent=True) or {}
-            title = data.get('title')
-            summary = data.get('summary')
-            content = data.get('content')
-            image_url = data.get('image_url')
-        else:
-            title = request.form.get('title')
-            summary = request.form.get('summary')
-            content = request.form.get('content')
-            image_url = request.form.get('image_url')
-
-        if not title or not content:
-            return jsonify({'success': False, 'message': 'Title and content are required!'}), 400
-
-        conn = get_db_connection()
         cursor = get_safe_cursor(conn)
-
-        # 3. Direct Insert into blog_posts (No DESCRIBE blogs query)
-        query = """
-            INSERT INTO blog_posts (title, summary, content, image_file, author, views, created_at)
-            VALUES (%s, %s, %s, %s, %s, 0, NOW())
-        """
-        author_name = session.get('admin_name', 'ATS Pro Admin')
-        cursor.execute(query, (title, summary or '', content, image_url or 'default.jpg', author_name))
-
+        now = datetime.now()
+        cols = ['title', 'summary', 'content', 'image_file', 'author', 'views', 'created_at']
+        vals = [fields['title'], fields['summary'], fields['content'], fields['image_url'] or 'default.jpg',
+                session.get('admin_name', 'ATS Pro Admin'), 0, now]
+        slug = None
+        if ready:
+            slug = unique_blog_slug(cursor, fields['slug'] or blog_seo.slugify(fields['title']))
+            cols += ['slug', 'meta_title', 'meta_description', 'category', 'status', 'updated_at']
+            vals += [slug, fields['meta_title'] or None, fields['meta_description'] or None, fields['category'] or None, fields['status'], now]
+        cursor.execute(f"INSERT INTO blog_posts ({', '.join(cols)}) VALUES ({', '.join(['%s'] * len(cols))})", vals)
+        new_id = cursor.lastrowid
         conn.commit()
-        cursor.close()
+        msg = 'Saved as draft.' if (ready and fields['status'] == 'draft') else 'Blog published successfully!'
+        return jsonify({'success': True, 'message': msg, 'id': new_id, 'url': f"/blog/{slug}" if slug else f"/blog/post-{new_id}"})
+    except Exception as e:
+        conn.rollback()
+        print(f"❌ Blog add error: {type(e).__name__}: {e}")
+        return jsonify({'success': False, 'message': 'Could not save the post. Check the server log.'}), 500
+    finally:
         conn.close()
 
-        print(f"✅ Blog successfully added to blog_posts: {title}")
-        return jsonify({'success': True, 'message': 'Blog published successfully!'})
 
+# 5. Admin API: edit a post
+@app.route('/api/admin/blog/update/<int:id>', methods=['POST'])
+@admin_required(super_only=False)
+def update_blog(id):
+    fields, err = _blog_payload()
+    if err:
+        return jsonify({'success': False, 'message': err}), 400
+    ready = blog_seo_ready()
+    conn = get_db_connection()
+    try:
+        cursor = get_safe_cursor(conn)
+        cursor.execute("SELECT * FROM blog_posts WHERE id = %s", (id,))
+        old = cursor.fetchone()
+        if not old:
+            return jsonify({'success': False, 'message': 'Post not found'}), 404
+        sets = ['title = %s', 'summary = %s', 'content = %s']
+        vals = [fields['title'], fields['summary'], fields['content']]
+        if fields['image_url']:
+            sets.append('image_file = %s'); vals.append(fields['image_url'])
+        slug = old.get('slug')
+        if ready:
+            wanted = fields['slug'] or old.get('slug') or blog_seo.slugify(fields['title'])
+            if wanted != old.get('slug'):
+                slug = unique_blog_slug(cursor, wanted, exclude_id=id)
+                if old.get('slug') and slug != old['slug'] and blog_redirects_ready():
+                    cursor.execute("INSERT IGNORE INTO blog_redirects (old_slug, post_id) VALUES (%s, %s)", (old['slug'], id))
+            sets += ['slug = %s', 'meta_title = %s', 'meta_description = %s', 'category = %s', 'status = %s', 'updated_at = %s']
+            vals += [slug, fields['meta_title'] or None, fields['meta_description'] or None, fields['category'] or None, fields['status'], datetime.now()]
+        vals.append(id)
+        cursor.execute(f"UPDATE blog_posts SET {', '.join(sets)} WHERE id = %s", vals)
+        conn.commit()
+        return jsonify({'success': True, 'message': 'Post updated.', 'id': id, 'url': f"/blog/{slug}" if slug else f"/blog/post-{id}"})
     except Exception as e:
-        print(f"❌ Critical Blog Add Crash Error: {e}")
-        import traceback
-        traceback.print_exc()
-        return jsonify({'success': False, 'message': f"Database Error: {str(e)}"}), 500
-            
-# 4. Admin API: Delete Blog Post
+        conn.rollback()
+        print(f"❌ Blog update error: {type(e).__name__}: {e}")
+        return jsonify({'success': False, 'message': 'Could not update the post. Check the server log.'}), 500
+    finally:
+        conn.close()
+
+
+# 6. Admin API: delete a post
 @app.route('/api/admin/delete-blog/<int:id>', methods=['DELETE'])
 @admin_required(super_only=False)
 def delete_blog(id):
-    if 'admin_id' not in session: 
-        return jsonify({'error': 'Unauthorized'}), 401
-    
     conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("DELETE FROM blog_posts WHERE id = %s", (id,))
-    conn.commit()
-    conn.close()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM blog_posts WHERE id = %s", (id,))
+        if blog_redirects_ready():
+            cursor.execute("DELETE FROM blog_redirects WHERE post_id = %s", (id,))
+        conn.commit()
+    finally:
+        conn.close()
     return jsonify({'success': True})
+
+
+# Friendly 404 page for everything (JSON for /api/ calls)
+@app.errorhandler(404)
+def not_found(e):
+    if request.path.startswith('/api/'):
+        return jsonify({'success': False, 'message': 'Not found'}), 404
+    return render_template('404.html'), 404
 
 # ========== API ROUTES =========
 
@@ -4279,17 +4482,22 @@ def sitemap_xml():
         for page in SITEMAP_PAGES:
             xml.append(f'<url><loc>{SITE_URL}{page}</loc></url>')
         try:
+            ensure_blog_slugs()
+            ready = blog_seo_ready()
             conn = get_db_connection()
             try:
                 cursor = conn.cursor()
-                cursor.execute("SELECT id, created_at FROM blog_posts ORDER BY id DESC")
+                if ready:
+                    cursor.execute("SELECT id, slug, created_at, updated_at FROM blog_posts WHERE status = 'published' ORDER BY id DESC")
+                else:
+                    cursor.execute("SELECT id, created_at FROM blog_posts ORDER BY id DESC")
                 posts = cursor.fetchall()
             finally:
                 conn.close()
             for post in posts:
-                created = post.get("created_at")
-                lastmod = f"<lastmod>{created.strftime('%Y-%m-%d')}</lastmod>" if created else ""
-                xml.append(f'<url><loc>{SITE_URL}/blog/post-{post["id"]}</loc>{lastmod}</url>')
+                changed = post.get("updated_at") or post.get("created_at")
+                lastmod = f"<lastmod>{changed.strftime('%Y-%m-%d')}</lastmod>" if changed else ""
+                xml.append(f'<url><loc>{SITE_URL}{blog_url(post)}</loc>{lastmod}</url>')
         except Exception as e:
             print(f"Sitemap blog error: {type(e).__name__}")
         xml.append('</urlset>')

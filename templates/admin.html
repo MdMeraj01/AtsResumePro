@@ -1000,10 +1000,13 @@
                                 <h4 class="text-sm font-semibold text-gray-900 dark:text-white mb-1 truncate group-hover:text-blue-500 transition-colors" aria-level="3">
                                     {{ post.title }}
                                 </h4>
-                                <a href="{{ url_for('blog_post', id=post.id) }}" target="_blank" class="text-xs text-gray-500 dark:text-gray-400 hover:text-blue-400 truncate block font-mono">
-                                    /blog/post-{{ post.id }} 
+                                <a href="{{ blog_url(post) }}" target="_blank" class="text-xs text-gray-500 dark:text-gray-400 hover:text-blue-400 truncate block font-mono">
+                                    {{ blog_url(post) }}
                                     <i class="fas fa-external-link-alt ml-1 text-[10px] opacity-50"></i>
                                 </a>
+                                {% if post.status and post.status != 'published' %}
+                                <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">{{ post.status }}</span>
+                                {% endif %}
                             </div>
 
                             <div class="col-span-2 text-center">
@@ -1017,10 +1020,14 @@
                             </div>
 
                             <div class="col-span-2 flex justify-end items-center gap-3">
-                                <a href="{{ url_for('blog_post', id=post.id) }}" target="_blank" class="p-2 rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-500/20 transition-colors" title="View Article">
+                                <a href="{{ blog_url(post) }}" target="_blank" class="p-2 rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-500/20 transition-colors" title="View Article">
                                     <i class="fas fa-external-link-alt text-sm"></i>
                                 </a>
                                 
+                                <button onclick="openEditBlogModal({{ post.id }})" aria-label="Edit article" class="p-2 rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-500/20 transition-colors">
+                                    <i class="fas fa-pen text-sm"></i>
+                                </button>
+
                                 <button onclick="deleteBlog({{ post.id }})" class="flex items-center px-3 py-1.5 rounded-lg bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-500/20 transition-colors text-xs font-semibold border border-red-100 dark:border-red-500/10">
                                     Delete
                                 </button>
@@ -1044,43 +1051,91 @@
             </div>
 
             <!-- Add Blog Modal -->
-            <div id="addBlogModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center backdrop-blur-sm">
-                <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-2xl p-8 shadow-2xl transform transition-all scale-100 max-h-[90vh] overflow-y-auto">
-                    
+            <div id="addBlogModal" role="dialog" aria-modal="true" aria-labelledby="blogModalTitle" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center backdrop-blur-sm">
+                <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-3xl p-6 sm:p-8 shadow-2xl transform transition-all scale-100 max-h-[92vh] overflow-y-auto">
+
                     <div class="flex justify-between items-center mb-6">
-                        <h3 class="text-2xl font-bold text-gray-900 dark:text-white">Write New Article</h3>
-                        <button onclick="document.getElementById('addBlogModal').classList.add('hidden')" class="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
+                        <h3 id="blogModalTitle" class="text-2xl font-bold text-gray-900 dark:text-white">Write New Article</h3>
+                        <button type="button" onclick="closeBlogModal()" aria-label="Close" class="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
                             <i class="fas fa-times text-xl"></i>
                         </button>
                     </div>
 
-                    <form id="addBlogForm" onsubmit="handleAddBlog(event)" class="space-y-5" enctype="multipart/form-data">
+                    {% if not blog_seo_ready() %}
+                    <div class="mb-5 rounded-lg border border-amber-400 bg-amber-50 text-amber-900 px-4 py-3 text-sm">
+                        Database update pending: run <code>migrations/2026_10_blog_seo.sql</code> to switch on slugs, SEO fields and drafts. Title, summary, content and image work already.
+                    </div>
+                    {% endif %}
+
+                    <form id="addBlogForm" onsubmit="handleAddBlog(event)" class="space-y-5">
+                        <input type="hidden" name="post_id" value="">
+
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Blog Title</label>
-                            <input type="text" name="title" required class="w-full px-4 py-3 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                            <label for="blogTitle" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Blog Title</label>
+                            <input id="blogTitle" type="text" name="title" required maxlength="200" oninput="blogFormInput(this)" class="w-full px-4 py-3 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                        </div>
+
+                        <div class="grid sm:grid-cols-3 gap-4">
+                            <div class="sm:col-span-2">
+                                <label for="blogSlug" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">URL slug</label>
+                                <div class="flex items-center rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 focus-within:ring-2 focus-within:ring-blue-500">
+                                    <span class="pl-4 text-sm text-gray-500 dark:text-gray-400 font-mono whitespace-nowrap">/blog/</span>
+                                    <input id="blogSlug" type="text" name="slug" maxlength="120" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="auto-from-title" oninput="blogFormInput(this)" class="w-full px-2 py-3 bg-transparent text-gray-900 dark:text-white font-mono text-sm outline-none">
+                                </div>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Small letters, numbers and hyphens. Changing it later keeps the old link working (redirect).</p>
+                            </div>
+                            <div>
+                                <label for="blogCategory" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Category</label>
+                                <input id="blogCategory" type="text" name="category" maxlength="60" placeholder="e.g. ATS Tips" class="w-full px-4 py-3 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                            </div>
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Short Summary</label>
-                            <textarea name="summary" rows="2" required class="w-full px-4 py-3 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"></textarea>
+                            <label for="blogSummary" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Short Summary</label>
+                            <textarea id="blogSummary" name="summary" rows="2" required maxlength="500" oninput="blogFormInput(this)" class="w-full px-4 py-3 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"></textarea>
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                Full Content (HTML Supported <i class="fab fa-html5 text-orange-500"></i>)
-                            </label>
-                            <p class="text-xs text-gray-500 mb-2">You can paste raw HTML here (e.g., &lt;p&gt;, &lt;h2&gt;, &lt;ul&gt;)</p>
-                            <textarea name="content" rows="8" required class="w-full px-4 py-3 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white font-mono text-sm focus:ring-2 focus:ring-blue-500" placeholder="<p>Write your article content here...</p>"></textarea>
+                            <label for="blogContent" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Full Content (HTML supported)</label>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Use &lt;h2&gt;, &lt;p&gt;, &lt;ul&gt;, &lt;a&gt;, &lt;img&gt;, tables, YouTube embeds. Scripts and unsafe code are removed automatically when the page is shown. <span id="blogWordCount" class="font-semibold"></span></p>
+                            <textarea id="blogContent" name="content" rows="9" required oninput="blogFormInput(this)" class="w-full px-4 py-3 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 font-mono text-sm" placeholder="<p>Write your article content here...</p>"></textarea>
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Cover Image URL</label>
-                            <input type="url" name="image_url" placeholder="https://res.cloudinary.com/... or https://..." required class="w-full px-4 py-3 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none">
+                            <label for="blogImage" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Cover Image URL</label>
+                            <input id="blogImage" type="url" name="image_url" placeholder="https://res.cloudinary.com/... or https://..." class="w-full px-4 py-3 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 text-sm font-mono">
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Also used for WhatsApp / LinkedIn / Google previews. Best: 1200 x 630.</p>
+                        </div>
+
+                        <fieldset class="rounded-xl border border-gray-200 dark:border-gray-700 p-4 space-y-4">
+                            <legend class="px-2 text-sm font-bold text-gray-700 dark:text-gray-300">Search engine (SEO)</legend>
+                            <div>
+                                <label for="blogMetaTitle" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">SEO title <span id="blogMetaTitleCount" class="text-xs font-normal text-gray-500"></span></label>
+                                <input id="blogMetaTitle" type="text" name="meta_title" maxlength="120" placeholder="Leave empty to use the blog title" oninput="blogFormInput(this)" class="w-full px-4 py-3 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label for="blogMetaDesc" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">SEO description <span id="blogMetaDescCount" class="text-xs font-normal text-gray-500"></span></label>
+                                <textarea id="blogMetaDesc" name="meta_description" rows="2" maxlength="320" placeholder="Leave empty to use the short summary" oninput="blogFormInput(this)" class="w-full px-4 py-3 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"></textarea>
+                            </div>
+                            <div class="rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 p-4" aria-live="polite">
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">How it can look on Google</p>
+                                <p id="seoPreviewUrl" class="text-xs text-green-700 dark:text-green-400 truncate"></p>
+                                <p id="seoPreviewTitle" class="text-lg text-blue-700 dark:text-blue-400 leading-snug"></p>
+                                <p id="seoPreviewDesc" class="text-sm text-gray-600 dark:text-gray-300"></p>
+                            </div>
+                        </fieldset>
+
+                        <div>
+                            <label for="blogStatus" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Status</label>
+                            <select id="blogStatus" name="status" class="w-full px-4 py-3 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                                <option value="published">Published (visible to everyone)</option>
+                                <option value="draft">Draft (only admins can preview)</option>
+                            </select>
                         </div>
 
                         <div class="flex justify-end space-x-3 pt-4">
-                            <button type="button" onclick="document.getElementById('addBlogModal').classList.add('hidden')" class="px-6 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">Cancel</button>
-                            <button type="submit" class="px-6 py-2 rounded-lg bg-blue-600 text-white font-bold hover:bg-blue-700 shadow-lg">Publish Post</button>
+                            <button type="button" onclick="closeBlogModal()" class="px-6 py-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">Cancel</button>
+                            <button type="submit" id="blogSubmitBtn" class="px-6 py-2 rounded-lg bg-blue-600 text-white font-bold hover:bg-blue-700 shadow-lg">Publish Post</button>
                         </div>
                     </form>
                 </div>
