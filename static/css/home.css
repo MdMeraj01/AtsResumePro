@@ -85,22 +85,6 @@ body.light-mode .btn-primary-glow span {
     color: #ffffff !important;
 }
 
-body.light-mode footer {
-    background-color: #0f172a !important; /* Force Dark Background */
-}
-body.light-mode footer .text-white,
-body.light-mode footer h4,
-body.light-mode footer span {
-    color: #ffffff !important; /* Force White Text in Footer */
-}
-body.light-mode footer .text-gray-400, 
-body.light-mode footer li a {
-    color: #94a3b8 !important; /* Muted text fix */
-}
-body.light-mode footer li a:hover {
-    color: #60a5fa !important; /* Blue hover */
-}
-
 /* 4. PROTECT GLASS PANELS (Cards) */
 body.light-mode .glass-panel {
     background: #ffffff;

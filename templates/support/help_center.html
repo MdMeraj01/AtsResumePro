@@ -156,6 +156,7 @@
     </style>
 </head>
 <body class="antialiased font-sans min-h-screen bg-gradient-to-br from-gray-50 to-blue-50/30 dark:from-slate-900 dark:to-slate-900 text-gray-900 dark:text-white transition-colors duration-300">
+{% include 'partials/theme_boot.html' %}
 
     <!-- Navigation Bar -->
      {% include 'partials/navbar.html' %}
@@ -546,57 +547,6 @@
     </div>
 
     <script>
-        // Enhanced Theme Toggle
-        const themeToggle = document.getElementById('themeToggle');
-        const mobileThemeToggle = document.getElementById('mobileThemeToggle');
-        const html = document.documentElement;
-        
-        function updateThemeIcon() {
-            const isDark = html.classList.contains('dark');
-            document.querySelectorAll('.theme-icon').forEach(icon => {
-                icon.classList.toggle('hidden', isDark);
-                icon.nextElementSibling?.classList.toggle('hidden', !isDark);
-            });
-        }
-        
-        function toggleTheme() {
-            html.classList.toggle('dark');
-            localStorage.setItem('theme', html.classList.contains('dark') ? 'dark' : 'light');
-            updateThemeIcon();
-        }
-        
-        // Initial theme setup
-        const savedTheme = localStorage.getItem('theme');
-        if (savedTheme === 'light') {
-            html.classList.remove('dark');
-        } else if (savedTheme === 'dark') {
-            html.classList.add('dark');
-        }
-        updateThemeIcon();
-        
-        themeToggle?.addEventListener('click', toggleTheme);
-        mobileThemeToggle?.addEventListener('click', toggleTheme);
-        
-        // Mobile Menu
-        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-        const mobileMenu = document.getElementById('mobileMenu');
-        const mobileCloseBtn = document.getElementById('mobileCloseBtn');
-        
-        mobileMenuBtn?.addEventListener('click', () => {
-            mobileMenu.classList.remove('translate-x-full');
-        });
-        
-        mobileCloseBtn?.addEventListener('click', () => {
-            mobileMenu.classList.add('translate-x-full');
-        });
-        
-        // Close mobile menu when clicking links
-        document.querySelectorAll('#mobileMenu a').forEach(link => {
-            link.addEventListener('click', () => {
-                mobileMenu.classList.add('translate-x-full');
-            });
-        });
-        
         // FAQ Accordion
         function toggleFaq(id) {
             const content = document.getElementById(id);
@@ -709,5 +659,6 @@
             });
         });
     </script>
+    <script src="{{ url_for('static', filename='js/navbar.js') }}" defer></script>
 </body>
 </html>

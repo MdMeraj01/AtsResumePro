@@ -13,32 +13,38 @@ function toggleMobileMenu() {
     }
 }
 
+/* ============================================
+   THEME (light / night): the ONE place that changes it.
+   - state lives in two classes that must always agree:  <html class="dark">  and  <body class="light-mode">
+   - the choice is saved in localStorage "theme" ("light" or "dark"); first visit = night mode on every page
+   - partials/theme_boot.html applies the saved choice before the page is painted; this file handles the clicks
+   ============================================ */
+function applyTheme(isLight, persist) {
+    document.documentElement.classList.toggle('dark', !isLight);
+    document.body.classList.toggle('light-mode', isLight);
+    if (persist) {
+        try { localStorage.setItem('theme', isLight ? 'light' : 'dark'); } catch (e) { /* storage blocked */ }
+    }
+    updateThemeIcons(isLight);
+    window.dispatchEvent(new CustomEvent('themechange', { detail: { light: isLight } }));
+}
+
 function toggleTheme() {
-    const html = document.documentElement;
-    const body = document.body;
-
-    // Toggle states
-    const isDarkNow = html.classList.toggle('dark');
-    body.classList.toggle('light-mode', !isDarkNow);
-
-    // Save Preference
-    const currentTheme = isDarkNow ? 'dark' : 'light';
-    localStorage.setItem('theme', currentTheme);
-
-    // Sync all icons across desktop, mobile and bottom nav
-    updateThemeIcons(!isDarkNow);
+    applyTheme(!document.body.classList.contains('light-mode'), true);
 }
 
 function updateThemeIcons(isLight) {
+    // light mode shows the moon (click = go dark), night mode shows the sun
     const removeClass = isLight ? 'fa-sun' : 'fa-moon';
     const addClass    = isLight ? 'fa-moon' : 'fa-sun';
-
-    const allIcons = document.querySelectorAll(
-        '#themeIcon, #mobileThemeIcon, #bottomThemeToggle i, .theme-icon, .theme-toggle-btn i'
-    );
-    allIcons.forEach(icon => {
+    document.querySelectorAll('#themeIcon, #mobileThemeIcon, #bottomThemeToggle i, .theme-icon, .theme-toggle-btn i').forEach(icon => {
         icon.classList.remove(removeClass);
         icon.classList.add(addClass);
+    });
+    // phone bottom bar: gold sun / blue moon
+    document.querySelectorAll('#bottomThemeToggle i').forEach(icon => {
+        icon.classList.toggle('text-blue-500', isLight);
+        icon.classList.toggle('text-yellow-400', !isLight);
     });
 }
 
@@ -129,12 +135,9 @@ function setActiveNavLink() {
    ============================================ */
 document.addEventListener('DOMContentLoaded', () => {
     // Theme init
-    const savedTheme = localStorage.getItem('theme') || 'dark';
-    const isLight = savedTheme === 'light';
-
-    document.documentElement.classList.toggle('dark', !isLight);
-    document.body.classList.toggle('light-mode', isLight);
-    updateThemeIcons(isLight);
+    let savedTheme = 'dark';
+    try { savedTheme = localStorage.getItem('theme') || 'dark'; } catch (e) { /* storage blocked */ }
+    applyTheme(savedTheme === 'light', false);      // normally a no-op: theme_boot.html already did it
 
     // Active link
     setActiveNavLink();

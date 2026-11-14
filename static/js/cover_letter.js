@@ -19,55 +19,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // ---------- THEME MANAGEMENT ----------
 function initThemeToggle() {
-    const themeToggle = document.getElementById('themeToggle');
-    const mobileThemeToggle = document.getElementById('mobileThemeToggle');
-    
-    if (!themeToggle) return;
-    
-    // Check saved theme
-    const savedTheme = localStorage.getItem('theme');
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    
-    // Set initial theme
-    if (savedTheme === 'light' || (!savedTheme && !prefersDark)) {
-        document.body.classList.add('light-mode');
-        updateThemeIcons(true);
-    } else {
-        updateThemeIcons(false);
-    }
-    
-    // Theme toggle function
-    function toggleTheme() {
-        const isLight = document.body.classList.contains('light-mode');
-        
-        document.body.style.transition = 'background-color 0.5s ease, color 0.5s ease';
-        
-        if (isLight) {
-            // Switch to dark mode
-            document.body.classList.remove('light-mode');
-            localStorage.setItem('theme', 'dark');
-            updateThemeIcons(false);
-        } else {
-            // Switch to light mode
-            document.body.classList.add('light-mode');
-            localStorage.setItem('theme', 'light');
-            updateThemeIcons(true);
-        }
-        
-        setTimeout(() => {
-            document.body.style.transition = '';
-        }, 500);
-    }
-    
-    function updateThemeIcons(isLight) {
-        const themeIcon = isLight ? '<i class="fas fa-moon"></i>' : '<i class="fas fa-sun"></i>';
-        if (themeToggle) themeToggle.innerHTML = themeIcon;
-        if (mobileThemeToggle) mobileThemeToggle.innerHTML = themeIcon;
-    }
-    
-    // Add event listeners
-    themeToggle.addEventListener('click', toggleTheme);
-    if (mobileThemeToggle) mobileThemeToggle.addEventListener('click', toggleTheme);
+    // Light / night mode is handled in ONE place now: static/js/navbar.js (applyTheme / toggleTheme).
+    // This page used to run its own copy, which fought with it (two handlers on one button = the click did nothing).
 }
 
 // ---------- MOBILE MENU ----------

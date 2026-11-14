@@ -578,53 +578,6 @@ body.light-mode #sectionGuidance h4 {
     color: #1e40af !important;
 }
 
-/* ========== FOOTER LIGHT MODE FIX ========== */
-body.light-mode footer {
-    background: #f1f5f9 !important; /* Light gray/white background */
-    border-top: 1px solid #e2e8f0 !important;
-}
-
-/* Footer Heading Fix */
-body.light-mode footer h4 {
-    color: #0f172a !important; /* Bold dark text */
-}
-
-/* Footer Links and Description Fix */
-body.light-mode footer p,
-body.light-mode footer ul li a,
-body.light-mode footer .text-gray-400,
-body.light-mode footer .text-gray-600 {
-    color: #475569 !important; /* Darker gray for readability */
-}
-
-/* Footer Links Hover Effect */
-body.light-mode footer ul li a:hover {
-    color: #2563eb !important; /* Blue hover color */
-}
-
-/* Social Icons in Footer */
-body.light-mode footer .glass-panel {
-    background: #ffffff !important;
-    border: 1px solid #cbd5e1 !important;
-    color: #475569 !important;
-}
-
-/* Bottom Copyright Section Fix */
-body.light-mode footer .border-t {
-    border-top-color: #e2e8f0 !important;
-}
-
-body.light-mode footer .text-blue-400 {
-    color: #1d4ed8 !important; /* Deep blue for 'Meraj.Dev' link */
-    font-weight: 700;
-}
-
-/* Social Media Icons Hover Fix */
-body.light-mode footer a.w-10:hover {
-    background-color: #e2e8f0 !important;
-    color: #1d4ed8 !important;
-}
-
 /* ========== FINAL MOBILE MENU FIX ========== */
 
 /* 1. Menu Container ko hamesha top par rakhega */

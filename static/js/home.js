@@ -49,72 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ------------------------------------------
-    // 3. THEME TOGGLE & STATE MANAGER
-    // ------------------------------------------
-    const themeToggleBtns = document.querySelectorAll('.theme-toggle-btn');
-    const bottomThemeBtn = document.getElementById('bottomThemeToggle');
-
-    function updateThemeIcons(isLight) {
-        themeToggleBtns.forEach(btn => {
-            const icon = btn.querySelector('i');
-            if (!icon) return;
-            if (isLight) {
-                icon.classList.remove('fa-sun');
-                icon.classList.add('fa-moon');
-            } else {
-                icon.classList.remove('fa-moon');
-                icon.classList.add('fa-sun');
-            }
-        });
-
-        if (bottomThemeBtn) {
-            const bIcon = bottomThemeBtn.querySelector('i');
-            if (bIcon) {
-                if (isLight) {
-                    bIcon.className = 'fas fa-moon mb-1 text-blue-500';
-                } else {
-                    bIcon.className = 'fas fa-sun mb-1 text-yellow-400';
-                }
-            }
-        }
-    }
-
-    function applyTheme(isLight) {
-        if (isLight) {
-            document.body.classList.add('light-mode');
-            localStorage.setItem('theme', 'light');
-        } else {
-            document.body.classList.remove('light-mode');
-            localStorage.setItem('theme', 'dark');
-        }
-        updateThemeIcons(isLight);
-    }
-
-    const savedTheme = localStorage.getItem('theme');
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const initialIsLight = (savedTheme === 'light' || (!savedTheme && !prefersDark));
-    applyTheme(initialIsLight);
-
-    themeToggleBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-            const isCurrentlyLight = document.body.classList.contains('light-mode');
-            applyTheme(!isCurrentlyLight);
-
-            const icon = btn.querySelector('i');
-            if (icon) {
-                icon.style.transform = 'rotate(360deg)';
-                setTimeout(() => { icon.style.transform = 'rotate(0)'; }, 500);
-            }
-        });
-    });
-
-    if (bottomThemeBtn) {
-        bottomThemeBtn.addEventListener('click', () => {
-            const isCurrentlyLight = document.body.classList.contains('light-mode');
-            applyTheme(!isCurrentlyLight);
-        });
-    }
+    // 3. THEME: handled by static/js/navbar.js (one controller for every page)
 
     // ------------------------------------------
     // 4. NAVBAR SMART SCROLL

@@ -68,33 +68,9 @@
     </style>
 </head>
 <body class="antialiased font-sans min-h-screen bg-gray-50 text-gray-900 dark:bg-slate-900 dark:text-white transition-colors duration-300">
+{% include 'partials/theme_boot.html' %}
 
-    <nav class="fixed w-full z-50 nav-glass">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-center h-20 w-full">
-                <div class="flex items-center space-x-3 cursor-pointer group" onclick="window.location.href='{{ url_for('index') }}'">
-                    <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-                        <i class="fas fa-file-alt text-white text-xl"></i>
-                    </div>
-                    <span class="text-xl font-bold text-gray-900 dark:text-white">ATS<span class="text-blue-500">Pro</span></span>
-                </div>
-                <div class="hidden md:flex items-center space-x-8">
-                    <a href="{{ url_for('index') }}" class="text-sm font-medium text-gray-600 hover:text-blue-600 dark:text-gray-300 dark:hover:text-blue-400">Home</a>
-                    <a href="{{ url_for('builder') }}" class="text-sm font-medium text-gray-600 hover:text-blue-600 dark:text-gray-300 dark:hover:text-blue-400">Builder</a>
-                    <a href="{{ url_for('templates_section') }}" class="text-sm font-medium text-gray-600 hover:text-blue-600 dark:text-gray-300 dark:hover:text-blue-400">Templates</a>
-                    <a href="{{ url_for('blog') }}" class="text-sm font-medium text-blue-600 dark:text-blue-400 font-bold border-b-2 border-blue-600 dark:border-blue-400">Blog</a>
-                </div>
-                <div class="flex items-center space-x-4">
-                    <button aria-label="Toggle light and dark mode" id="themeToggle" class="p-3 rounded-full glass-panel text-gray-600 dark:text-gray-300 hover:text-blue-600"><i class="fas fa-moon dark:hidden"></i><i class="fas fa-sun hidden dark:block"></i></button>
-                    {% if current_user %}
-                        <div class="w-8 h-8 rounded-full bg-gradient-to-r from-blue-600 to-purple-600 flex items-center justify-center text-white font-bold text-sm shadow-lg">{{ current_user.full_name[0] | upper }}</div>
-                    {% else %}
-                        <a href="{{ url_for('login_page') }}" class="px-5 py-2.5 rounded-lg glass-panel text-sm font-semibold hover:bg-black/5 dark:hover:bg-white/10">Login</a>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-    </nav>
+    {% include 'partials/navbar.html' %}
     <main id="main-content">
 
     <section class="pt-32 pb-16 px-4 text-center bg-white dark:bg-white/5 transition-colors">
@@ -167,15 +143,7 @@
         </main>
 {% set footer_theme = 'class' %}{% include 'partials/footer.html' %}
 
-    <script>
-        const themeToggle = document.getElementById('themeToggle');
-        const html = document.documentElement;
-        if (localStorage.getItem('theme') === 'light') html.classList.remove('dark');
-        else html.classList.add('dark');
-        themeToggle.addEventListener('click', () => {
-            html.classList.toggle('dark');
-            localStorage.setItem('theme', html.classList.contains('dark') ? 'dark' : 'light');
-        });
-    </script>
+    
+    <script src="{{ url_for('static', filename='js/navbar.js') }}" defer></script>
 </body>
 </html>

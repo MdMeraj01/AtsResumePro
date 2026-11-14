@@ -79,6 +79,7 @@
     </style>
 </head>
 <body class="antialiased font-sans min-h-screen bg-gray-50 text-gray-900 dark:bg-slate-900 dark:text-white transition-colors duration-300">
+{% include 'partials/theme_boot.html' %}
 
      {% include 'partials/navbar.html' %}
     <main id="main-content">
@@ -206,28 +207,7 @@
         </main>
 {% set footer_theme = 'class' %}{% include 'partials/footer.html' %}
 
-    <script>
-        // --- THEME TOGGLE LOGIC ---
-        const themeToggle = document.getElementById('themeToggle');
-        const html = document.documentElement;
-        
-        if (localStorage.getItem('theme') === 'light') {
-            html.classList.remove('dark');
-        } else {
-            html.classList.add('dark');
-        }
-
-        themeToggle.addEventListener('click', () => {
-            html.classList.toggle('dark');
-            localStorage.setItem('theme', html.classList.contains('dark') ? 'dark' : 'light');
-        });
-
-        // --- MOBILE MENU ---
-        const btn = document.getElementById('mobileMenuBtn');
-        const menu = document.getElementById('mobileMenu');
-        const close = document.getElementById('mobileCloseBtn');
-        btn.addEventListener('click', () => menu.classList.remove('translate-x-full'));
-        close.addEventListener('click', () => menu.classList.add('translate-x-full'));
-    </script>
+    
+    <script src="{{ url_for('static', filename='js/navbar.js') }}" defer></script>
 </body>
 </html>

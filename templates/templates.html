@@ -54,6 +54,7 @@
     </script>{% endif %}
 </head>
 <body class="antialiased font-sans min-h-screen">
+{% include 'partials/theme_boot.html' %}
     <!-- Animated Background -->
     <div class="fixed inset-0 overflow-hidden pointer-events-none">
         <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full mix-blend-multiply filter blur-3xl animate-pulse"></div>
@@ -109,7 +110,7 @@
            placeholder="Search templates (e.g. 'Engineer', 'Creative', 'Minimal')..." 
            class="w-full pl-12 pr-4 py-4 rounded-xl border border-gray-700 bg-gray-800/50 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-lg backdrop-blur-md">
     <div class="absolute inset-y-0 right-0 pr-2 flex items-center">
-        <span class="text-xs text-gray-300 bg-gray-700/50 px-2 py-1 rounded hidden sm:block">CMD + K</span>
+        <span class="cmdk-hint text-xs text-gray-300 bg-gray-700/50 px-2 py-1 rounded hidden sm:block">CMD + K</span>
     </div>
 </div>
             <!-- Category Filter -->

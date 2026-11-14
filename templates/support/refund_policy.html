@@ -41,6 +41,7 @@
     </style>
 </head>
 <body class="bg-slate-950 text-slate-300 antialiased min-h-screen flex flex-col">
+{% include 'partials/theme_boot.html' %}
 
      {% include 'partials/navbar.html' %}
      
@@ -145,5 +146,6 @@
 
     {% set footer_theme = 'none' %}{% include 'partials/footer.html' %}
 
+    <script src="{{ url_for('static', filename='js/navbar.js') }}" defer></script>
 </body>
 </html>

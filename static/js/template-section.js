@@ -434,55 +434,8 @@ function previewTemplate(templateName) {
 // 6. Navigation & Theme
 // ==========================================
 function initThemeToggle() {
-    const themeToggle = document.getElementById('themeToggle');
-    const mobileThemeBtn = document.getElementById('bottomThemeToggle');
-    const html = document.documentElement;
-    const body = document.body;
-
-    function applyTheme(isLight) {
-        if (isLight) {
-            html.classList.remove('dark');
-            html.classList.add('light');
-            body.classList.add('light-mode');
-        } else {
-            html.classList.add('dark');
-            html.classList.remove('light');
-            body.classList.remove('light-mode');
-        }
-
-        // Desktop Button Icon Update
-        if (themeToggle) {
-            themeToggle.innerHTML = isLight 
-                ? '<i class="fas fa-moon text-blue-600 text-lg"></i>' 
-                : '<i class="fas fa-sun text-yellow-400 text-lg"></i>';
-        }
-
-        // Mobile Bottom Bar Icon Update
-        if (mobileThemeBtn) {
-            const icon = mobileThemeBtn.querySelector('i');
-            if (icon) {
-                icon.className = isLight ? 'fas fa-moon text-lg mb-1' : 'fas fa-sun text-lg mb-1';
-                icon.style.color = isLight ? '#2563eb' : '#fbbf24';
-            }
-        }
-    }
-
-    // Startup check
-    const savedTheme = localStorage.getItem('theme') || 'dark';
-    applyTheme(savedTheme === 'light');
-
-    // Global Click Handler for desktop and mobile buttons
-    function handleToggle(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        const currentlyLight = body.classList.contains('light-mode');
-        const nextState = !currentlyLight;
-        localStorage.setItem('theme', nextState ? 'light' : 'dark');
-        applyTheme(nextState);
-    }
-
-    if (themeToggle) themeToggle.onclick = handleToggle;
-    if (mobileThemeBtn) mobileThemeBtn.onclick = handleToggle;
+    // Light / night mode is handled in ONE place now: static/js/navbar.js (applyTheme / toggleTheme).
+    // This page used to run its own copy, which fought with it (two handlers on one button = the click did nothing).
 }
 
 // ==========================================
@@ -535,67 +488,7 @@ function initBottomNav() {
         }
     });
 }
-// ==========================================
-// 🌓 100% WORKING GLOBAL THEME CONTROLLER
-// ==========================================
-
-function applyGlobalTheme(isLight) {
-    const html = document.documentElement;
-    const body = document.body;
-
-    if (isLight) {
-        html.classList.remove('dark');
-        html.classList.add('light-mode', 'light');
-        body.classList.add('light-mode');
-        body.style.backgroundColor = "#f8fafc";
-        body.style.color = "#0f172a";
-    } else {
-        html.classList.add('dark');
-        html.classList.remove('light-mode', 'light');
-        body.classList.remove('light-mode');
-        body.style.backgroundColor = "#0f172a";
-        body.style.color = "#ffffff";
-    }
-
-    // Update Desktop Nav Button Icon
-    const themeToggle = document.getElementById('themeToggle');
-    if (themeToggle) {
-        themeToggle.innerHTML = isLight 
-            ? '<i class="fas fa-moon text-blue-600 text-lg"></i>' 
-            : '<i class="fas fa-sun text-yellow-400 text-lg"></i>';
-    }
-
-    // Update Mobile Bottom Nav Button Icon
-    const mobileThemeBtn = document.getElementById('bottomThemeToggle');
-    if (mobileThemeBtn) {
-        const icon = mobileThemeBtn.querySelector('i');
-        if (icon) {
-            icon.className = isLight ? 'fas fa-moon text-lg mb-1' : 'fas fa-sun text-lg mb-1';
-            icon.style.color = isLight ? '#2563eb' : '#fbbf24';
-        }
-    }
-}
-
-// Global Click Interceptor (Catches desktop & mobile buttons instantly)
-document.addEventListener('click', function(e) {
-    const toggleBtn = e.target.closest('#themeToggle, #bottomThemeToggle');
-    if (toggleBtn) {
-        e.preventDefault();
-        e.stopPropagation();
-
-        const isCurrentlyLight = document.documentElement.classList.contains('light-mode') || document.body.classList.contains('light-mode');
-        const nextThemeIsLight = !isCurrentlyLight;
-
-        localStorage.setItem('theme', nextThemeIsLight ? 'light' : 'dark');
-        applyGlobalTheme(nextThemeIsLight);
-    }
-});
-
-// Load on Startup
-(function() {
-    const savedTheme = localStorage.getItem('theme') || 'dark';
-    applyGlobalTheme(savedTheme === 'light');
-})();
+// Light / night mode: handled by static/js/navbar.js (one controller for every page)
 
 function initAnimations() {
     document.querySelectorAll('.template-card').forEach(card => {

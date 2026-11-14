@@ -142,3 +142,23 @@ html:not(.dark) .site-footer[data-ft="class"] {
 /* pages have a fixed bottom navigation bar on phones: keep the footer text clear of it */
 @media (max-width: 767px) { .site-footer { padding-bottom: 6rem; } }
 @media print { .site-footer { display: none; } }
+
+/* ===========================================================================
+   Hardening: some pages still have generic light-mode rules such as `body.light-mode p { color: ... }`
+   or `body.light-mode footer { background: ... }`. These !important rules make the footer look the same everywhere.
+   =========================================================================== */
+html body footer.site-footer { background: var(--ft-bg) !important; color: var(--ft-text) !important; border-top-color: var(--ft-border) !important; }
+html body footer.site-footer p, html body footer.site-footer span, html body footer.site-footer li { color: var(--ft-text) !important; }
+html body footer.site-footer .ft-title, html body footer.site-footer .ft-review-title, html body footer.site-footer .ft-name { color: var(--ft-strong) !important; }
+html body footer.site-footer .ft-name span, html body footer.site-footer .ft-made a { color: var(--ft-link-accent) !important; }
+html body footer.site-footer .ft-global { color: var(--ft-global) !important; }
+html body footer.site-footer .ft-stars, html body footer.site-footer .ft-stars i { color: var(--ft-star) !important; }
+html body footer.site-footer .ft-heart { color: var(--ft-heart) !important; }
+html body footer.site-footer .ft-col a { color: var(--ft-text) !important; }
+html body footer.site-footer .ft-col a:hover { color: var(--ft-hover) !important; }
+html body footer.site-footer .ft-social-link { color: var(--ft-text) !important; background: var(--ft-icon-bg) !important; border-color: var(--ft-icon-border) !important; }
+html body footer.site-footer .ft-ig:hover { color: #db2777 !important; } html body footer.site-footer .ft-fb:hover { color: #2563eb !important; } html body footer.site-footer .ft-in:hover { color: #0a66c2 !important; }
+html body footer.site-footer .ft-btn, html body footer.site-footer .ft-btn i { color: var(--ft-btn-text) !important; background-color: var(--ft-btn) !important; }
+html body footer.site-footer .ft-btn:hover { background-color: var(--ft-btn-hover) !important; }
+html body footer.site-footer .ft-btn-ghost, html body footer.site-footer .ft-btn-ghost i { color: var(--ft-strong) !important; background-color: transparent !important; }
+html body footer.site-footer .ft-btn-ghost:hover { color: var(--ft-hover) !important; }

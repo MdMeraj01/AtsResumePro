@@ -103,35 +103,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // ---------- THEME MANAGEMENT ----------
 function initThemeToggle() {
-    const themeToggle = document.getElementById('themeToggle');
-    const mobileThemeToggle = document.getElementById('mobileThemeToggle');
-    
-    function updateIcons(isLight) {
-        const iconClass = isLight ? 'fas fa-moon' : 'fas fa-sun';
-        if (themeToggle) themeToggle.innerHTML = `<i class="${iconClass}"></i>`;
-        if (mobileThemeToggle) mobileThemeToggle.innerHTML = `<i class="${iconClass}"></i>`;
-    }
-
-    const savedTheme = localStorage.getItem('theme');
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const isInitialLight = savedTheme === 'light' || (!savedTheme && !prefersDark);
-
-    if (isInitialLight) {
-        document.body.classList.add('light-mode');
-        updateIcons(true);
-    } else {
-        updateIcons(false);
-    }
-    
-    function toggleTheme() {
-        const isCurrentlyLight = document.body.classList.toggle('light-mode');
-        localStorage.setItem('theme', isCurrentlyLight ? 'light' : 'dark');
-        updateIcons(isCurrentlyLight);
-        if (typeof updatePreview === 'function') updatePreview();
-    }
-    
-    themeToggle?.addEventListener('click', toggleTheme);
-    mobileThemeToggle?.addEventListener('click', toggleTheme);
+    // Light / night mode is handled in ONE place now: static/js/navbar.js (applyTheme / toggleTheme).
+    // This page used to run its own copy, which fought with it (two handlers on one button = the click did nothing).
 }
 
 // ---------- MOBILE MENU ----------
@@ -1811,48 +1784,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 2. Bottom Bar Theme Toggle Logic
-    const bottomThemeBtn = document.getElementById('bottomThemeToggle');
-    
-    if(bottomThemeBtn) {
-        // Sync icon with current theme
-        const updateBottomIcon = () => {
-            const isLight = document.body.classList.contains('light-mode');
-            const icon = bottomThemeBtn.querySelector('i');
-            const text = bottomThemeBtn.querySelector('span');
-            
-            if(isLight) {
-                icon.className = 'fas fa-moon mb-1'; // Show Moon in Light Mode
-                icon.style.color = '#3b82f6'; // Blue moon
-            } else {
-                icon.className = 'fas fa-sun mb-1'; // Show Sun in Dark Mode
-                icon.style.color = '#fbbf24'; // Yellow sun
-            }
-        };
+    // 2. Bottom bar theme button: handled by static/js/navbar.js
 
-        // Initial check
-        updateBottomIcon();
-
-        // Click Handler (Uses your existing toggleTheme function if available, else manual)
-        bottomThemeBtn.addEventListener('click', () => {
-            // Try clicking the main desktop toggle to keep logic synced
-            const mainToggle = document.getElementById('themeToggle');
-            if(mainToggle) {
-                mainToggle.click();
-            } else {
-                // Fallback manual toggle
-                document.body.classList.toggle('light-mode');
-                const isLight = document.body.classList.contains('light-mode');
-                localStorage.setItem('theme', isLight ? 'light' : 'dark');
-            }
-            // Update icon after toggle
-            setTimeout(updateBottomIcon, 50); 
-        });
-        
-        // Listen for global theme changes (if main toggle is clicked elsewhere)
-        const observer = new MutationObserver(updateBottomIcon);
-        observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    }
 });
 
 // builder.js -> End mein check karo
@@ -2401,3 +2334,5 @@ document.body.addEventListener('click', function(e) {
         return false;
     }
 }, true);
+// the live preview re-renders when the theme changes (navbar.js fires this event)
+window.addEventListener('themechange', () => { if (typeof updatePreview === 'function') updatePreview(); });

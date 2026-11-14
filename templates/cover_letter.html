@@ -49,6 +49,7 @@
     <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
 </head>
 <body class="antialiased font-sans bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 min-h-screen transition-colors duration-500">
+{% include 'partials/theme_boot.html' %}
 
     <!-- Animated Background -->
     <div class="fixed inset-0 overflow-hidden pointer-events-none">
@@ -583,51 +584,6 @@ function closeUpgradeModal() {
 <script src="{{ url_for('static', filename='js/activity_tracker.js') }}"></script>
 
 <script>
-
-document.addEventListener('DOMContentLoaded', () => {
-    const themeToggleBtn = document.getElementById('themeToggle');       // Top Nav Button
-    const bottomThemeBtn = document.getElementById('bottomThemeToggle'); // Bottom Nav Button
-    const body = document.body;
-
-    // 1. Check Saved Theme on Load
-    const savedTheme = localStorage.getItem('theme');
-    if (savedTheme === 'light') {
-        body.classList.add('light-mode');
-        updateIcons(true);
-    }
-
-    // 2. Function to Update Icons (Sun/Moon)
-    function updateIcons(isLight) {
-        const iconClass = isLight ? 'fas fa-moon' : 'fas fa-sun';
-        
-        // Update Top Nav Button
-        if (themeToggleBtn) {
-            themeToggleBtn.innerHTML = `<i class="${iconClass}"></i>`;
-        }
-        
-        // Update Bottom Nav Button (With Colors)
-        if (bottomThemeBtn) {
-            const icon = bottomThemeBtn.querySelector('i');
-            if (icon) {
-                // Light Mode -> Moon (Blue), Dark Mode -> Sun (Yellow)
-                icon.className = isLight ? 'fas fa-moon text-lg mb-1' : 'fas fa-sun text-lg mb-1';
-                bottomThemeBtn.classList.toggle('text-yellow-400', !isLight);
-                bottomThemeBtn.classList.toggle('text-blue-500', isLight);
-            }
-        }
-    }
-
-    // 3. Toggle Function
-    function toggleTheme() {
-        const isLight = body.classList.toggle('light-mode');
-        localStorage.setItem('theme', isLight ? 'light' : 'dark');
-        updateIcons(isLight);
-    }
-
-    // 4. Attach Listeners
-    if (themeToggleBtn) themeToggleBtn.addEventListener('click', toggleTheme);
-    if (bottomThemeBtn) bottomThemeBtn.addEventListener('click', toggleTheme);
-});
 
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Check Login Status from Jinja2

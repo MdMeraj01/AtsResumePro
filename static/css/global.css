@@ -95,3 +95,7 @@ body.light-mode .group:hover a {
     margin-bottom: 4px;
     word-spacing: 2px;
 }
+/* phones: no backdrop blur, also in light mode (see navbar.css) */
+@media (max-width: 767px) {
+    html body *:not(#x) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
