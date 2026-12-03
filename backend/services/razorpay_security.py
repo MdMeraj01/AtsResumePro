@@ -5,19 +5,58 @@ import logging
 
 log = logging.getLogger(__name__)
 
+PLAN_CATALOG = {
+    "monthly": {"id": "monthly", "title": "Pro Monthly", "price": 149, "cycle": "monthly", "short": "30 days", "ai": 150, "plan_type": "Monthly"},
+    "yearly": {"id": "yearly", "title": "Pro Yearly", "price": 799, "cycle": "yearly", "short": "365 days", "ai": 1500, "plan_type": "Yearly"},
+    "lifetime": {"id": "lifetime", "title": "Lifetime Pro", "price": 1999, "cycle": "one_time", "short": "Lifetime", "ai": 99999, "plan_type": "Lifetime"},
+}
+
 PLAN_PRICES = {
-    "basic": {"monthly": 199, "yearly": 1990},
-    "standard": {"monthly": 499, "yearly": 4990},
-    "premium": {"monthly": 999, "yearly": 9990},
-    "lifetime": {"monthly": 2000, "yearly": 2000},
+    "monthly": {"monthly": 149, "yearly": 799},
+    "pro_monthly": {"monthly": 149, "yearly": 799},
+    "pro": {"monthly": 149, "yearly": 799},
+    "yearly": {"yearly": 799, "monthly": 799},
+    "pro_yearly": {"yearly": 799, "monthly": 799},
+    "lifetime": {"monthly": 1999, "yearly": 1999, "one_time": 1999},
 }
 
 PLAN_AI_CREDITS = {
+    "Monthly": 150,
+    "Yearly": 1500,
+    "Pro": 150,
     "Basic": 10,
     "Standard": 100,
     "Premium": 9999,
     "Lifetime": 99999,
 }
+
+PRO_PLAN_NAMES = {"monthly", "pro monthly", "pro_monthly", "yearly", "pro yearly", "pro_yearly", "pro", "standard", "premium", "lifetime"}
+
+FREE_ALLOWANCE = {"ai": 5, "dl_resume": 3, "dl_cover": 3}
+
+TOPUP_PACKS = {
+    "ai_25": {"id": "ai_25", "title": "25 AI Credits", "price": 39, "ai": 25, "downloads": 0, "kind": "ai"},
+    "ai_100": {"id": "ai_100", "title": "100 AI Credits", "price": 129, "ai": 100, "downloads": 0, "kind": "ai"},
+    "dl_resume_10": {"id": "dl_resume_10", "title": "10 Resume Downloads", "price": 29, "ai": 0, "downloads": 10, "kind": "download"},
+    "dl_cover_10": {"id": "dl_cover_10", "title": "10 Cover Letter Downloads", "price": 19, "ai": 0, "downloads": 10, "kind": "download"},
+}
+
+
+def is_pro_plan(plan_name):
+    return str(plan_name or "").strip().lower() in PRO_PLAN_NAMES
+
+
+def canonical_plan_name(plan_name, cycle="monthly"):
+    """Normalize checkout/order plan identifiers to DB plan_type values ('Monthly', 'Yearly', 'Lifetime')."""
+    p = str(plan_name or "").strip().lower()
+    c = str(cycle or "monthly").strip().lower()
+    if p == "lifetime":
+        return "Lifetime"
+    if p in ("yearly", "pro_yearly", "pro yearly") or (p in ("monthly", "pro", "pro_monthly") and c == "yearly"):
+        return "Yearly"
+    if p in ("monthly", "pro", "pro_monthly", "pro monthly"):
+        return "Monthly"
+    return p.capitalize()
 
 
 def verify_payment_signature_strict(key_secret, razorpay_order_id, payment_id, signature):
@@ -47,7 +86,7 @@ def expected_plan_amount_rupees(plan_name, cycle):
 
 def fulfill_subscription_payment(conn, cursor, user_id, plan_name, cycle, expected_amount, payment_id):
     """Atomically activate plan & credits once per transaction_id. Returns True if newly fulfilled."""
-    plan_cap = str(plan_name or "").strip().capitalize()
+    plan_cap = canonical_plan_name(plan_name, cycle)
     credits = PLAN_AI_CREDITS.get(plan_cap)
     if credits is None:
         raise ValueError("Invalid subscription plan")
@@ -135,6 +174,36 @@ def fulfill_template_payment(conn, cursor, user_id, template_name, plan_type, fi
         VALUES (%s, %s, %s, %s, 'Razorpay', 'Success')
         """,
         (user_id, f"Template ({plan_type.title()}): {template_name.title()}", final_price, payment_id),
+    )
+    conn.commit()
+    return True
+
+
+def fulfill_pack_payment(conn, cursor, user_id, pack_id, expected_amount, payment_id):
+    """Atomically grant AI credit / download top-up pack once per transaction_id. Returns True if newly fulfilled."""
+    pack = TOPUP_PACKS.get(str(pack_id or "").strip().lower())
+    if not pack:
+        raise ValueError("Invalid top-up pack")
+
+    cursor.execute("SELECT id FROM transactions WHERE transaction_id = %s LIMIT 1 FOR UPDATE", (payment_id,))
+    if cursor.fetchone():
+        return False
+
+    cursor.execute(
+        """
+        UPDATE users
+        SET ai_credits = COALESCE(ai_credits, 0) + %s,
+            resume_limit = COALESCE(resume_limit, 0) + %s
+        WHERE id = %s
+        """,
+        (int(pack["ai"]), int(pack["downloads"]), user_id),
+    )
+    cursor.execute(
+        """
+        INSERT INTO transactions (user_id, plan_name, amount, transaction_id, payment_method, status)
+        VALUES (%s, %s, %s, %s, 'Razorpay', 'Success')
+        """,
+        (user_id, f"Top-Up: {pack['title']}", expected_amount, payment_id),
     )
     conn.commit()
     return True

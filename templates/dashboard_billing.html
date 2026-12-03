@@ -1,0 +1,88 @@
+{% from "components/icons.html" import icon %}
+{% from "components/dash_widgets.html" import dash_nav, limit_card %}
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Billing &amp; Orders | ATS Resume Pro</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
+
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/notify.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+
+<body class="page-dash">
+    {% include 'partials/navbar.html' %}
+
+    <main id="main-content">
+        <div class="dash">
+            <header class="d-head">
+                <div>
+                    <h1>Billing</h1>
+                    <p class="muted">Your active plan, remaining credits, and payment history.</p>
+                </div>
+                <div class="d-cta"><a class="btn btn-primary" href="{{ url_for('pricing') }}">See pricing</a></div>
+            </header>
+
+            {{ dash_nav('billing') }}
+
+            <section class="d-plan" aria-label="Your plan">
+                <span class="d-plan-ic">{{ icon("crown" if pro else "user", 22) }}</span>
+                <div class="d-plan-text">
+                    <h2>{% if pro %}{{ plan_type }} plan{% else %}Free plan{% endif %}</h2>
+                    <p class="muted">{% if pro %}All premium resume &amp; cover letter templates, unlimited downloads, and AI Interview Prep are unlocked.{% else %}One-time free allowance. Top up or upgrade to Monthly, Yearly, or Lifetime whenever you need more.{% endif %}</p>
+                </div>
+                <a class="btn {{ 'btn-secondary' if pro else 'btn-primary' }}" href="{{ url_for('pricing') }}#plans">{{ 'Manage plan' if pro else 'Upgrade plan' }}</a>
+            </section>
+
+            <section class="d-sec" aria-labelledby="b-lim">
+                <h2 id="b-lim" class="d-h">What is left</h2>
+                <div class="lims">{% for l in limits %}{{ limit_card(l) }}{% endfor %}</div>
+            </section>
+
+            <section class="d-sec" aria-labelledby="b-ord">
+                <h2 id="b-ord" class="d-h">Your orders</h2>
+                {% if orders %}
+                <div class="d-card">
+                    <div class="d-table-wrap">
+                        <table class="d-table orders">
+                            <thead><tr><th scope="col">Order</th><th scope="col">Item</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col">Date</th><th scope="col">Payment ID</th></tr></thead>
+                            <tbody>
+                                {% for o in orders %}
+                                <tr>
+                                    <th scope="row" data-label="Order">#{{ o.id }}</th>
+                                    <td data-label="Item">{{ o.plan_name }}</td>
+                                    <td data-label="Amount">&#8377;{{ o.amount }}</td>
+                                    <td data-label="Status"><span class="status {{ 'paid' if o.status == 'Success' else 'pending' }}">{{ o.status }}</span></td>
+                                    <td data-label="Date">{{ o.created_at }}</td>
+                                    <td data-label="Payment ID" class="muted small">{{ o.transaction_id }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% else %}
+                <div class="d-empty"><p>No orders yet.</p><a class="btn btn-primary" href="{{ url_for('pricing') }}">See plans &amp; top-ups</a></div>
+                {% endif %}
+            </section>
+        </div>
+    </main>
+
+    <div class="toasts" id="toasts" role="region" aria-label="Notifications"></div>
+    {% include 'partials/footer.html' %}
+
+    <script defer src="{{ url_for('static', filename='js/navbar.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+
+</html>

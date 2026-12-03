@@ -41,12 +41,12 @@
                 <h3 class="text-xl font-bold mb-6 text-white border-b border-slate-800 pb-4">Order Summary</h3>
                 
                 <div class="flex items-center gap-5 mb-8">
-                    <div class="w-16 h-16 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl flex items-center justify-center text-3xl shadow-lg shadow-purple-500/20">
-                        {% if plan == 'premium' %}👑{% elif plan == 'standard' %}🚀{% else %}⭐{% endif %}
+                    <div class="w-16 h-16 bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl flex items-center justify-center text-3xl shadow-lg shadow-emerald-600/20">
+                        {% if plan == 'lifetime' %}👑{% elif plan in ('yearly', 'pro_yearly') %}🚀{% else %}⭐{% endif %}
                     </div>
                     <div>
-                        <h4 class="font-bold text-xl text-white capitalize">{{ plan }} Plan</h4>
-                        <p class="text-blue-400 text-sm font-medium mt-1 capitalize">{{ cycle }} Subscription</p>
+                        <h4 class="font-bold text-xl text-white capitalize">{{ plan_title or (plan ~ ' Plan') }}</h4>
+                        <p class="text-blue-400 text-sm font-medium mt-1 capitalize">{{ cycle|replace('_', ' ') }} · {{ plan_ai|default(150) }} AI Credits</p>
                     </div>
                 </div>
 
@@ -72,6 +72,9 @@
                     </div>
                     <div class="flex items-center gap-3 text-slate-300">
                         <i class="fas fa-check-circle text-emerald-500"></i> <span>Unlock all premium templates</span>
+                    </div>
+                    <div class="flex items-center gap-3 text-slate-300">
+                        <i class="fas fa-check-circle text-emerald-500"></i> <span>AI Interview Prep unlocked</span>
                     </div>
                     <div class="flex items-center gap-3 text-slate-300">
                         <i class="fas fa-check-circle text-emerald-500"></i> <span>AI credits added immediately</span>
@@ -254,5 +257,8 @@
             }
         }
     </script>
+    <div class="w-full mt-14 self-stretch -mx-4 sm:-mx-6 lg:-mx-8 -mb-4 sm:-mb-6 lg:-mb-8">
+        {% include 'partials/footer.html' %}
+    </div>
 </body>
 </html>

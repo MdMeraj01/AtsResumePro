@@ -7,8 +7,8 @@ function setActiveNavLink() {
 
     document.querySelectorAll('[data-nav]').forEach(link => {
         const navPath = (link.getAttribute('data-nav') || '/').replace(/\/$/, '') || '/';
-        const isActive = navPath === '/'
-            ? currentPath === '/'
+        const isActive = (navPath === '/' || navPath === '/dashboard')
+            ? currentPath === navPath
             : currentPath === navPath || currentPath.startsWith(navPath + '/');
 
         if (isActive) {

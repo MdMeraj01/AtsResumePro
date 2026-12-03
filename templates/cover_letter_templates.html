@@ -1,0 +1,134 @@
+{% from "components/icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cover Letter Templates | ATS Resume Pro</title>
+    <meta name="description"
+        content="Pick a clean, recruiter-friendly cover letter design that matches your resume. Preview every layout and write your letter with AI help.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="{{ site_url }}/cover-letter/templates">
+    <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
+
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/resume-builder.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/template-gallery.css') }}">
+</head>
+
+<body class="page-builder page-gallery">
+    {% include 'partials/navbar.html' %}
+
+    <main>
+        <section class="g-hero" aria-labelledby="g-title">
+            <div class="g-hero-copy">
+                <p class="g-eyebrow">ATSResumePro &middot; Cover letter templates</p>
+                <h1 id="g-title">Pick a cover letter design that matches your resume</h1>
+                <p class="g-lead">Preview each layout first, then use it to write your letter with AI help and download it as PDF, Word or text.</p>
+                <ul class="g-points">
+                    <li>{{ icon("check", 20) }}Clean, recruiter-friendly designs</li>
+                    <li>{{ icon("check", 20) }}AI writing built in</li>
+                    <li>{{ icon("check", 20) }}PDF, Word &amp; text export</li>
+                </ul>
+            </div>
+            <div class="g-fan" aria-hidden="true">
+                {% for t in templates[:3] %}
+                {% if t.preview %}
+                <img class="f{{ loop.index }}" src="{{ url_for('static', filename=t.preview) }}" alt="" width="480" height="679">
+                {% endif %}
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="g-list" aria-labelledby="g-list-h">
+            <div class="g-list-head">
+                <div>
+                    <h2 id="g-list-h">Cover letter templates</h2>
+                    <p class="g-sub">Choose a style that suits the company and the role.</p>
+                </div>
+                <span class="g-count" id="g-count">{{ templates|length }} design{{ '' if templates|length == 1 else 's' }}</span>
+            </div>
+
+            <form class="g-search" id="g-form" role="search" action="{{ url_for('cover_letter_templates') }}" method="get">
+                <label class="visually-hidden" for="g-q">Search templates</label>
+                {{ icon("search", 20) }}
+                <input id="g-q" type="search" name="q" value="{{ q|default('') }}" placeholder="Search templates (e.g. modern, classic)..." maxlength="60" autocomplete="off" spellcheck="false">
+                <button class="g-x" type="button" id="g-x" aria-label="Clear search" hidden>{{ icon("x", 18) }}</button>
+                <button class="btn btn-primary" type="submit">Search</button>
+            </form>
+            <p class="g-found" id="g-status" role="status" aria-live="polite"></p>
+
+            {% if templates %}
+            <ul class="g-grid" id="g-grid">
+                {% for t in templates %}
+                <li class="g-card"
+                    data-id="{{ t.id }}"
+                    data-name="{{ t.name }}"
+                    data-desc="{{ t.description }} {{ t.layout }}"
+                    data-img="{{ url_for('static', filename=t.preview) if t.preview else '' }}"
+                    data-use="{{ url_for('cover_letter_builder', template=t.id) }}">
+                    <button type="button" class="g-thumb" data-preview aria-label="Preview {{ t.name }} cover letter">
+                        {% if t.preview %}<img src="{{ url_for('static', filename=t.preview) }}" alt="{{ t.name }} cover letter template" loading="lazy" width="480" height="679">{% endif %}
+                    </button>
+                    <div class="g-info">
+                        <h3 class="g-name">{{ t.name }}</h3>
+                        {% if t.premium %}
+                            {% if ent.pro or t.id in ent.cover %}
+                            <span class="g-tag ok">Unlocked</span>
+                            {% else %}
+                            <span class="g-tag">Premium &middot; &#8377;{{ t.price }}</span>
+                            {% endif %}
+                        {% else %}
+                        <span class="g-tag free">Free</span>
+                        {% endif %}
+                        <p>{{ t.description }}</p>
+                    </div>
+                    <div class="g-actions">
+                        <button type="button" class="btn btn-secondary" data-preview>{{ icon("eye", 18) }}<span>Preview</span></button>
+                        <a class="btn btn-primary" href="{{ url_for('cover_letter_builder', template=t.id) }}">Use Template</a>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+
+            <div class="g-none" id="g-none" hidden>
+                <span class="g-none-ic">{{ icon("search", 28) }}</span>
+                <h3>Template not found</h3>
+                <p id="g-none-msg"></p>
+            </div>
+            <div class="g-clear-row" id="g-clear-row" hidden>
+                <button type="button" class="btn btn-secondary" id="g-clear-btn">{{ icon("x", 18) }}<span>Clear search</span></button>
+            </div>
+        </section>
+
+        <div class="pv" id="pv" hidden>
+            <div class="pv-back" data-close></div>
+            <div class="pv-panel" role="dialog" aria-modal="true" aria-labelledby="pv-title" tabindex="-1">
+                <header class="pv-head">
+                    <h2 id="pv-title"></h2>
+                    <button type="button" class="icon-btn" data-close aria-label="Close preview">{{ icon("x") }}</button>
+                </header>
+                <div class="pv-body"><img id="pv-img" alt=""></div>
+                <footer class="pv-foot">
+                    <button type="button" class="btn btn-secondary" id="pv-prev" aria-label="Previous template">{{ icon("arrow-left", 18) }}<span>Previous</span></button>
+                    <a class="btn btn-primary" id="pv-use" href="#">Use Template</a>
+                    <button type="button" class="btn btn-secondary" id="pv-next" aria-label="Next template"><span>Next</span>{{ icon("arrow-right", 18) }}</button>
+                </footer>
+            </div>
+        </div>
+    </main>
+
+    {% include 'partials/footer.html' %}
+
+    <script defer src="{{ url_for('static', filename='js/navbar.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/template-gallery.js') }}"></script>
+</body>
+
+</html>

@@ -1,0 +1,52 @@
+{% from "components/icons.html" import icon %}
+
+{% macro dash_nav(active='overview') %}
+<nav class="d-tabs" aria-label="Dashboard sections">
+  <a class="d-tab{{ ' is-active' if active == 'overview' else '' }}" href="{{ url_for('user_dashboard') }}">{{ icon("bar-chart", 16) }}<span>Overview</span></a>
+  <a class="d-tab{{ ' is-active' if active == 'docs' else '' }}" href="{{ url_for('dashboard_my_resumes') }}">{{ icon("folder", 16) }}<span>My Documents</span></a>
+  <a class="d-tab{{ ' is-active' if active == 'billing' else '' }}" href="{{ url_for('dashboard_billing') }}">{{ icon("receipt", 16) }}<span>Billing &amp; Orders</span></a>
+  <a class="d-tab{{ ' is-active' if active == 'settings' else '' }}" href="{{ url_for('dashboard_settings') }}">{{ icon("settings", 16) }}<span>Settings</span></a>
+</nav>
+{% endmacro %}
+
+{% macro limit_card(l) %}
+<article class="lim{{ ' low' if l.low }}">
+  <div class="lim-top">
+    <span class="lim-ic">{{ icon(l.icon or ("zap" if l.key == "ai" else "download"), 20) }}</span>
+    <h3>{{ l.label }}</h3>
+  </div>
+  <p class="lim-num">{% if l.unlimited %}<strong>Unlimited</strong>{% else %}<strong>{{ l.left }}</strong> {{ l.unit | default('left') }}{% endif %}</p>
+  <progress class="lim-bar" max="{{ 1 if l.unlimited else (l.total or 1) }}" value="{{ 1 if l.unlimited else ([l.left, (l.total or 1)] | min) }}" aria-label="{{ l.label }}"></progress>
+  <p class="lim-sub">{{ l.sub }}</p>
+  {% if l.cta_url %}
+  <a class="btn btn-secondary sm" href="{{ l.cta_url }}">{{ icon("plus-circle", 16) }}<span>{{ l.cta_label }}</span></a>
+  {% endif %}
+</article>
+{% endmacro %}
+
+{% macro doc_card(d, kind) %}
+<article class="doc-card">
+  <a class="doc-thumb" href="{{ url_for('builder', id=d.id) if kind == 'resume' else url_for('cover_letter_builder', id=d.id) }}" aria-label="Edit {{ d.title }}">
+    {% if d.preview_url %}
+    <img src="{{ d.preview_url }}" alt="{{ d.title }} preview" loading="lazy">
+    {% endif %}
+  </a>
+  <div class="doc-info">
+    <h3><a href="{{ url_for('builder', id=d.id) if kind == 'resume' else url_for('cover_letter_builder', id=d.id) }}">{{ d.title }}</a></h3>
+    <p class="muted small">{{ d.template_display }} template &middot; {{ d.updated_label }}</p>
+    <div class="doc-actions">
+      <a class="btn btn-primary sm" href="{{ url_for('builder', id=d.id) if kind == 'resume' else url_for('cover_letter_builder', id=d.id) }}">{{ icon("pencil", 16) }}<span>Edit</span></a>
+      <form method="post" action="{{ url_for('dashboard_resume_duplicate', rid=d.id) if kind == 'resume' else url_for('dashboard_letter_duplicate', lid=d.id) }}">
+        <button type="submit" class="icon-btn sm" aria-label="Duplicate {{ d.title }}" title="Duplicate">{{ icon("copy", 16) }}</button>
+      </form>
+      <form method="post"
+            action="{{ url_for('dashboard_resume_delete', rid=d.id) if kind == 'resume' else url_for('dashboard_letter_delete', lid=d.id) }}"
+            data-confirm="This permanently deletes &quot;{{ d.title }}&quot; from your account."
+            data-confirm-title="Delete this {{ 'resume' if kind == 'resume' else 'cover letter' }}?"
+            data-confirm-label="Delete">
+        <button type="submit" class="icon-btn sm danger" aria-label="Delete {{ d.title }}" title="Delete">{{ icon("trash", 16) }}</button>
+      </form>
+    </div>
+  </div>
+</article>
+{% endmacro %}

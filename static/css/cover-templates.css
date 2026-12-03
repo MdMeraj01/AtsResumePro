@@ -1,0 +1,37 @@
+/* Cover letter paper (A4). Colors, sizes and fonts arrive as CSS variables from static/js/cover-preview.js. */
+.paper{position:absolute;left:0;top:0;width:794px;min-height:1123px;box-sizing:border-box;transform-origin:top left;
+  background:var(--page-bg,#fff);color:var(--ink,#111);font-family:var(--font,Arial,sans-serif);
+  font-size:calc(var(--body,10.5) * var(--k,1) * 1pt);line-height:var(--lead,1.3)}
+.paper *{box-sizing:border-box}
+.paper h1,.paper p,.paper ul,.paper ol,.paper hr{margin:0}
+.cl-page{position:relative;min-height:1123px}
+.paper[data-stripe="1"] .cl-page::before{content:"";position:absolute;left:0;top:0;bottom:0;width:calc(var(--stripe-w) * 1pt);background:var(--stripe-color)}
+.cl-hd{padding:72px 86px 0 var(--pad-l,86px)}
+.cl-hd.band{background:var(--band-bg);padding:44px 86px 26px var(--pad-l,86px);margin-bottom:30px}
+.paper[data-align="center"] .cl-hd{text-align:center}
+.paper[data-align="left"] .cl-hd{text-align:left}
+.cl-hd-row{display:flex;justify-content:space-between;gap:24px}
+.paper[data-contact="split"] .cl-hd-contact{text-align:right;flex:none}
+.cl-name{font-size:calc(var(--name-size) * var(--k) * 1pt);line-height:1.2;font-weight:700;color:var(--name-color);margin-bottom:2pt!important}
+.paper[data-name-weight="normal"] .cl-name{font-weight:400}
+.paper[data-name-case="upper"] .cl-name{text-transform:uppercase}
+.cl-title{font-size:calc(var(--body) * var(--k) * 1.05pt);color:var(--title-color);margin-bottom:2pt!important}
+.paper[data-title-case="upper"] .cl-title{text-transform:uppercase}
+.cl-contact{font-size:calc(var(--body) * var(--k) * .95pt);color:var(--contact-color)}
+.cl-hrule{border:0;border-top:calc(var(--hrule-w) * 1pt) solid var(--hrule-color);margin:6pt 0 2pt!important}
+.cl-body{padding:calc(var(--gap) * 1.6pt) 86px 72px var(--pad-l,86px)}
+.cl-hd.band+.cl-body{padding-top:0}
+.cl-date{color:var(--muted);margin-bottom:calc(var(--gap) * 1pt)!important}
+.paper[data-date="right"] .cl-date{text-align:right}
+.cl-to{margin-bottom:calc(var(--gap) * 1pt)}
+.cl-to p:first-child{font-weight:700}
+.cl-subject{font-weight:700;margin-bottom:calc(var(--gap) * .8pt)!important}
+.paper[data-subject="accent"] .cl-subject{color:var(--accent)}
+.cl-sal{margin-bottom:calc(var(--gap) * .7pt)!important}
+.cl-text p{margin-bottom:calc(var(--body) * var(--k) * .85pt)}
+.cl-close{margin:calc(var(--gap) * .3pt) 0 calc(var(--gap) * 2pt)!important}
+.cl-sign{font-weight:700}
+.rt ul,.rt ol{padding-left:14pt;margin:0 0 calc(var(--body) * var(--k) * .6pt)}
+.rt ul{list-style:disc}.rt ol{list-style:decimal}
+.rt [align=center]{text-align:center}.rt [align=right]{text-align:right}.rt [align=justify]{text-align:justify}
+.rt b{font-weight:700}.rt u{text-decoration:underline}

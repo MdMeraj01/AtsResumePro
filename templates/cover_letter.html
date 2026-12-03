@@ -1,619 +1,222 @@
+{% from "components/icons.html" import icon %}
+{% from "components/builder_widgets.html" import tf, rte %}
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth light">
+<html lang="en" class="scroll-smooth">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <!-- Primary SEO Indexing Engine Headers -->
-    <title>Free AI Cover Letter Generator Online | Create Job-Winning Letters Instantly</title>
-    
-    <meta name="description" content="Create a professional, ATS-optimized cover letter online for free using AI. Generate job-ready cover letters for any role with personalized, high-density content in seconds.">
-    <meta name="keywords" content="AI cover letter generator, free cover letter generator online, cover letter for job application, professional cover letter maker, job cover letter examples, cover letter builder free, ATS cover letter generator, write cover letter online, strategic narrative engineering, hiring manager pitch, recruiter alignment tool">
+    <title>Free AI Cover Letter Builder | Create Job-Winning Letters Instantly</title>
+    <meta name="description"
+        content="Fill in a few details, let AI write the first draft, then pick a design that matches your resume. Download your cover letter as PDF, Word or plain text.">
     <meta name="robots" content="index, follow">
-    <meta name="author" content="Meraj.Dev">
     <link rel="canonical" href="{{ site_url }}/cover-letter">
-    
-    <!-- Open Graph Framework / Facebook & LinkedIn Organic Reach Boosters -->
-    <meta property="og:title" content="Free AI Cover Letter Generator | Create Job-Winning Letters Instantly">
-    <meta property="og:description" content="Generate personalized, high-impact cover letters using smart AI layers. Tailor your professional story around core technical frameworks and optimize metrics for corporate evaluation blocks.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="{{ site_url }}/cover-letter">
-    <meta property="og:image" content="{{ site_url }}/static/images/template-previews/modern.png">
-    <meta property="og:site_name" content="ATS Resume Builder Pro">
-    
-    <!-- Twitter Engine Conversion Optimization -->
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="AI Cover Letter Generator (Free) | Write Application Letters in Seconds">
-    <meta name="twitter:description" content="Craft professional, print-ready cover letters tailored to targeted enterprise job specifications. Build human connection markers and pass automated tracking parser screens smoothly.">
-    <meta name="twitter:image" content="{{ site_url }}/static/images/template-previews/modern.png">
-    
-    <!-- CDN & Script Asset Vectors -->
-    {% if tw_built('media') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.media.min.css') }}">{% else %}<script defer src="https://cdn.tailwindcss.com"></script>{% endif %}
+    <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
+
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet';document.documentElement.classList.add('fa-ready')">
-    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
-    <style>html:not(.fa-ready) i[class*="fa-"]{display:inline-block;width:1em;text-align:center}@font-face{font-family:"Font Awesome 6 Free";font-style:normal;font-weight:900;font-display:swap;src:url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-solid-900.woff2) format("woff2")}@font-face{font-family:"Font Awesome 6 Free";font-style:normal;font-weight:400;font-display:swap;src:url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-regular-400.woff2) format("woff2")}@font-face{font-family:"Font Awesome 6 Brands";font-style:normal;font-weight:400;font-display:swap;src:url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-brands-400.woff2) format("woff2")}</style>
-    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"></noscript>
-    
-    
-    <link href="{{ url_for('static', filename='css/cover_letter.css') }}" rel="stylesheet">
-    <link href="{{ url_for('static', filename='css/builder.css')}}" rel="stylesheet">
-    
-    <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/notify.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/template-gallery.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/resume-builder.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/resume-fonts.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cover-templates.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cover-letter.css') }}">
 </head>
-<body class="antialiased font-sans bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 min-h-screen transition-colors duration-500">
-{% include 'partials/theme_boot.html' %}
 
-    <!-- Animated Background -->
-    <div class="fixed inset-0 overflow-hidden pointer-events-none">
-        <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full mix-blend-multiply filter blur-3xl animate-pulse"></div>
-        <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full mix-blend-multiply filter blur-3xl animate-pulse" style="animation-delay: 1s"></div>
-    </div>
+<body class="page-builder page-cover">
+    {% include 'partials/navbar.html' %}
 
-    <!-- ========== NAVBAR ========== -->
-     {% include 'partials/navbar.html' %}
-    <main id="main-content">
-    <!-- ========== MAIN CONTENT ========== -->
-    <div class="pt-24 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        
-        <!-- Header -->
-        <div class="text-center mb-12 fade-in-up">
-            <div class="inline-flex items-center px-4 py-2 rounded-full glass-panel mb-6">
-                <span class="w-2 h-2 rounded-full bg-green-400 mr-2 animate-pulse"></span>
-                <span class="text-sm text-blue-300 font-semibold">✉️ AI-Powered Cover Letter Builder</span>
-            </div>
-            <h1 class="text-4xl md:text-5xl font-bold text-white mb-4">Craft Your Perfect <span class="gradient-text">Cover Letter</span></h1>
-            <p class="text-xl text-gray-400 max-w-2xl mx-auto">Create professional, ATS-optimized cover letters that impress recruiters. AI-powered suggestions included.</p>
-        </div>
+    <main>
+        <div class="builder cover" id="builder"
+            data-letter-id="{{ letter_id or '' }}"
+            data-template="{{ initial_template or '' }}"
+            data-user="{{ 1 if current_user else 0 }}"
+            data-user-name="{{ current_user.full_name if current_user else '' }}"
+            data-login-url="/login?tab=signup"
+            data-export-url="/api/cover-letter/export/"
+            data-save-url="/api/cover-letter/save"
+            data-load-url="/api/cover-letter/load/"
+            data-ai-url="/api/ai/generate">
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            
-            <!-- Left Panel - Input Form -->
-            <div class="lg:col-span-5">
-                <div class="glass-panel rounded-2xl p-6 mb-6 fade-in-up" style="animation-delay: 100ms">
-                    <div class="flex items-start mb-6">
-                        <div class="w-12 h-12 rounded-xl bg-gradient-to-r from-blue-500/20 to-cyan-600/20 flex items-center justify-center mr-4">
-                            <i class="fas fa-robot text-2xl text-blue-400"></i>
-                        </div>
-                        <div>
-                            <h2 class="text-2xl font-bold text-white mb-2">AI Letter Generator</h2>
-                            <p class="text-gray-400">Let AI write a professional cover letter for you</p>
-                        </div>
+            <section class="g-hero compact" aria-labelledby="cl-title">
+                <div class="g-hero-copy">
+                    <p class="g-eyebrow">ATSResumePro &middot; Cover letter builder</p>
+                    <h1 id="cl-title">Write a cover letter that fits the job</h1>
+                    <p class="g-lead">Fill in a few details, let AI write the first draft, then pick a design that matches your resume. Download it as PDF, Word or text.</p>
+                    <ul class="g-points">
+                        <li>{{ icon("check", 20) }}AI draft in one click</li>
+                        <li>{{ icon("check", 20) }}Matches your resume</li>
+                        <li>{{ icon("check", 20) }}PDF, Word &amp; text export</li>
+                    </ul>
+                    <div class="actions">
+                        <a class="btn btn-primary" href="#cl-tool">Start writing</a>
+                        <a class="btn btn-secondary" href="{{ url_for('cover_letter_templates') }}">Browse templates</a>
+                    </div>
+                </div>
+                <div class="g-fan" aria-hidden="true">
+                    {% for t in templates[:3] %}
+                    {% if t.preview %}
+                    <img class="f{{ loop.index }}" src="{{ url_for('static', filename=t.preview) }}" alt="" width="480" height="679">
+                    {% endif %}
+                    {% endfor %}
+                </div>
+            </section>
+
+            <header class="b-head" id="cl-tool">
+                <div>
+                    <h2 class="b-title">Cover Letter</h2>
+                    <p class="muted">Three short steps. Your preview updates as you type.</p>
+                </div>
+                <div class="b-actions">
+                    <button type="button" class="btn btn-secondary" id="open-preview">{{ icon("eye", 18) }}<span>Preview</span></button>
+                    <button type="button" class="btn btn-secondary" id="save-btn">{{ icon("save", 18) }}<span>Save</span></button>
+                    <div class="dl">
+                        <button type="button" class="btn btn-primary" id="dl-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="dl-menu">
+                            <span>Download</span>{{ icon("chevron-down", 16) }}
+                        </button>
+                        <ul class="dl-menu" id="dl-menu" role="menu" hidden>
+                            <li role="none"><button type="button" role="menuitem" data-format="pdf"><strong>PDF</strong><small>Text-based document (.pdf)</small></button></li>
+                            <li role="none"><button type="button" role="menuitem" data-format="docx"><strong>Word</strong><small>Editable document (.docx)</small></button></li>
+                            <li role="none"><button type="button" role="menuitem" data-format="txt"><strong>Plain text</strong><small>For online forms (.txt)</small></button></li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+
+            <nav class="stepper" aria-label="Cover letter steps">
+                <ol id="stepper">
+                    {% for t in ["Your details", "Employer", "Letter"] %}
+                    <li><button type="button" class="step" data-step="{{ loop.index0 }}"><span class="n">{{ loop.index }}</span><span class="t">{{ t }}</span></button></li>
+                    {% endfor %}
+                </ol>
+            </nav>
+
+            <div class="b-grid">
+                <section class="form-pane" id="form-pane" aria-label="Cover letter details">
+
+                    <div class="panel" data-panel="0">
+                        <h2>Your details</h2>
+                        <p class="muted sub">These appear at the top of your letter. <span id="resume-fill"></span></p>
+                        {{ tf("Full name", path="sender.name", icon_name="user", ph="e.g. Aarav Mehta", required=True, ac="name") }}
+                        {{ tf("Job title", path="sender.title", icon_name="briefcase", ph="e.g. Backend Developer", ac="organization-title") }}
+                        {{ tf("Email", path="sender.email", type="email", icon_name="mail", ph="name@example.com", required=True, ac="email") }}
+                        {{ tf("Phone", path="sender.phone", type="tel", icon_name="phone", ph="+91 98765 43210", ac="tel") }}
+                        {{ tf("Location", path="sender.location", icon_name="map-pin", ph="City, State", ac="address-level2") }}
+                        {{ tf("LinkedIn or portfolio", path="sender.linkedin", icon_name="link", ph="linkedin.com/in/yourname", ac="url") }}
+                        {{ tf("Date", path="date", ph="30 October 2026") }}
                     </div>
 
-                    <div class="space-y-4 mb-6">
-                        <div class="form-group">
-                            <input type="text" id="ai-job-role" placeholder=" " class="form-input">
-                            <label for="ai-job-role" class="form-label">
-                                <i class="fas fa-user-tie mr-2 text-blue-400"></i>Target Job Role (e.g., Senior UX Designer)
+                    <div class="panel" data-panel="1" hidden>
+                        <h2>The job and the employer</h2>
+                        <p class="muted sub">AI uses these to write a letter for this exact job.</p>
+                        {{ tf("Position you are applying for", path="job.position", icon_name="briefcase", ph="e.g. Backend Developer", required=True) }}
+                        {{ tf("Company name", path="recipient.company", icon_name="folder", ph="e.g. Northwind Systems", required=True) }}
+                        {{ tf("Hiring manager (if you know the name)", path="recipient.manager", icon_name="user", ph="e.g. Ms. Priya Nair") }}
+                        {{ tf("Company location", path="recipient.location", icon_name="map-pin", ph="City, State") }}
+                        <label class="field">
+                            <span class="lbl">Job description <span class="opt">(optional)</span></span>
+                            <textarea data-path="job.description" rows="6" maxlength="3000" placeholder="Paste the job post here. AI uses it to match the keywords. It is not printed in your letter."></textarea>
+                        </label>
+                    </div>
+
+                    <div class="panel" data-panel="2" hidden>
+                        <h2>Write your letter</h2>
+                        <p class="muted sub">Click Generate with AI for a first draft, then edit it in your own words.</p>
+                        <div class="two">
+                            <label class="field"><span class="lbl">Tone</span>
+                                <select data-path="ai.tone"><option value="professional">Professional</option><option value="friendly">Friendly</option><option value="confident">Confident</option></select>
+                            </label>
+                            <label class="field"><span class="lbl">Greeting</span>
+                                <span class="control"><input type="text" data-path="salutation" placeholder="Auto: Dear Hiring Manager," autocomplete="off"></span>
                             </label>
                         </div>
-                        
-                        <div class="form-group">
-                            <input type="text" id="ai-company" placeholder=" " class="form-input">
-                            <label for="ai-company" class="form-label">
-                                <i class="fas fa-building mr-2 text-blue-400"></i>Company Name
-                            </label>
+                        <label class="check resume-use" id="resume-use" hidden><input type="checkbox" data-path="ai.use_resume"> <span id="resume-note">Use the details from my resume</span></label>
+                        {{ tf("Subject line", path="subject", ph="Auto: Application for your position") }}
+                        {{ rte("Letter", "cover_letter", path="body", max=2600, ph="Click Generate with AI, or write 3 or 4 short paragraphs about why you are a good fit.") }}
+                        <div class="two">
+                            {{ tf("Closing", path="closing", ph="Sincerely,", extra='list="closings"') }}
+                            {{ tf("Signature", path="signature", ph="Your name") }}
                         </div>
-                        
-                        <div class="form-group">
-                            <textarea id="ai-skills" rows="3" placeholder=" " class="form-input"></textarea>
-                            <label for="ai-skills" class="form-label">
-                                <i class="fas fa-cogs mr-2 text-blue-400"></i>Your Key Skills (Comma separated)
-                            </label>
+                        <datalist id="closings"><option value="Sincerely,"><option value="Best regards,"><option value="Kind regards,"><option value="Yours faithfully,"><option value="Thank you,"></datalist>
+                        <div class="finish-actions">
+                            <button type="button" class="btn btn-primary" data-format="pdf">{{ icon("download", 18) }}Download PDF</button>
+                            <button type="button" class="btn btn-secondary" data-format="docx">{{ icon("download", 18) }}Word</button>
+                            <button type="button" class="btn btn-secondary" data-format="txt">{{ icon("download", 18) }}Text</button>
                         </div>
+                        <button type="button" class="link-btn" id="reset-btn">Start over with an empty letter</button>
                     </div>
 
-                  <button onclick="generateWithAI()" id="generateCoverLetterBtn" class="w-full px-6 py-3.5 rounded-xl btn-primary-glow font-semibold hover:scale-105 transition-transform duration-300 group">
-                        <i class="fas fa-magic mr-2 group-hover:rotate-12 transition-transform"></i>Generate Cover Letter with AI
-                  </button>
-                </div>
+                    <div class="step-nav">
+                        <button type="button" class="btn btn-secondary" id="prev-btn">{{ icon("arrow-left", 18) }}Back</button>
+                        <button type="button" class="btn btn-primary" id="next-btn"><span>Next</span>{{ icon("arrow-right", 18) }}</button>
+                    </div>
+                </section>
 
-                <!-- Your Details Form -->
-                <div class="glass-panel rounded-2xl p-6 mb-6 fade-in-up" style="animation-delay: 150ms">
-                    <div class="flex items-center mb-6">
-                        <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-green-500/20 to-emerald-600/20 flex items-center justify-center mr-3">
-                            <i class="fas fa-user text-green-400"></i>
-                        </div>
-                        <h3 class="text-xl font-bold text-white">Your Details</h3>
+                <aside class="preview-pane" id="preview-pane" aria-label="Live letter preview">
+                    <div class="pp-top"><h2>Live preview</h2><button type="button" class="icon-btn" id="close-preview" aria-label="Close preview">{{ icon("x") }}</button></div>
+
+                    <div class="ats-bar len-bar" id="len-bar">
+                        <span class="ats-t">Length</span><span class="meter-bar" aria-hidden="true"><span id="len-fill"></span></span><strong id="len-num">0</strong><span class="ats-s">words</span>
+                    </div>
+                    <p class="len-note" id="len-note" role="status" aria-live="polite"></p>
+
+                    <div class="premium-note" id="premium-note" hidden>
+                        <p id="premium-text"></p>
+                        <div class="premium-actions"><button type="button" class="btn btn-primary" id="premium-buy">Buy</button><a class="btn btn-secondary" href="{{ url_for('pricing') }}">Get Pro</a></div>
                     </div>
 
-                    <div class="space-y-4">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="form-group">
-                                <input type="text" id="inp-name" placeholder=" " value="Alex Johnson" oninput="updatePreview()" class="form-input">
-                                <label for="inp-name" class="form-label">Full Name</label>
-                            </div>
-                            <div class="form-group">
-                                <input type="text" id="inp-title" placeholder=" " value="Senior UX Designer" oninput="updatePreview()" class="form-input">
-                                <label for="inp-title" class="form-label">Current Job Title</label>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="form-group">
-                                <input type="email" id="inp-email" placeholder=" " value="alex@example.com" oninput="updatePreview()" class="form-input">
-                                <label for="inp-email" class="form-label">Email Address</label>
-                            </div>
-                            <div class="form-group">
-                                <input type="tel" id="inp-phone" placeholder=" " value="+1 234 567 890" oninput="updatePreview()" class="form-input">
-                                <label for="inp-phone" class="form-label">Phone Number</label>
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <input type="text" id="inp-address" placeholder=" " value="New York, NY 10001" oninput="updatePreview()" class="form-input">
-                            <label for="inp-address" class="form-label">Address</label>
-                        </div>
+                    <div class="tabs" role="tablist" aria-label="Customize letter">
+                        {% for key, label in [("template", "Template"), ("design", "Design"), ("color", "Color"), ("font", "Font")] %}
+                        <button type="button" role="tab" class="tab" id="tab-{{ key }}" data-tab="{{ key }}" aria-selected="{{ 'true' if loop.first else 'false' }}" aria-controls="tp-{{ key }}" tabindex="{{ 0 if loop.first else -1 }}">{{ label }}</button>
+                        {% endfor %}
                     </div>
-                </div>
-
-                <!-- Recipient Details -->
-                <div class="glass-panel rounded-2xl p-6 mb-6 fade-in-up" style="animation-delay: 200ms">
-                    <div class="flex items-center mb-6">
-                        <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-purple-500/20 to-pink-600/20 flex items-center justify-center mr-3">
-                            <i class="fas fa-building text-purple-400"></i>
-                        </div>
-                        <h3 class="text-xl font-bold text-white">Recipient Details</h3>
+                    <div class="tab-panel" id="tp-template" role="tabpanel" aria-labelledby="tab-template">
+                        <div class="thumbs" id="thumbs"></div>
+                        <a class="link gallery-link" href="{{ url_for('cover_letter_templates') }}">View all in the cover letter gallery</a>
+                    </div>
+                    <div class="tab-panel" id="tp-design" role="tabpanel" aria-labelledby="tab-design" hidden>
+                        <div class="opt-row"><span class="lbl">Text size</span><div class="seg" data-opt="size"><button type="button" data-v="sm">Small</button><button type="button" data-v="md">Medium</button><button type="button" data-v="lg">Large</button></div></div>
+                        <div class="opt-row"><span class="lbl">Line spacing</span><div class="seg" data-opt="spacing"><button type="button" data-v="tight">Tight</button><button type="button" data-v="normal">Normal</button><button type="button" data-v="relaxed">Relaxed</button></div></div>
+                    </div>
+                    <div class="tab-panel" id="tp-color" role="tabpanel" aria-labelledby="tab-color" hidden>
+                        <div class="swatches" id="swatches" role="radiogroup" aria-label="Accent color"></div>
+                        <label class="custom-color"><span class="lbl">Custom color</span><input type="color" id="accent-custom" value="#1d3557"></label>
+                    </div>
+                    <div class="tab-panel" id="tp-font" role="tabpanel" aria-labelledby="tab-font" hidden>
+                        <label class="field font-field"><span class="lbl">Font</span>
+                            <select id="font-select" aria-describedby="font-note"></select>
+                        </label>
+                        <p class="muted small" id="font-note">The font is saved inside your PDF. In Word, a font you do not have installed is replaced by a similar one.</p>
                     </div>
 
-                    <div class="space-y-4">
-                        <div class="form-group">
-                            <input type="text" id="inp-manager" placeholder=" " value="Mr. David Smith" oninput="updatePreview()" class="form-input">
-                            <label for="inp-manager" class="form-label">Hiring Manager Name</label>
-                        </div>
-
-                        <div class="form-group">
-                            <input type="text" id="inp-company" placeholder=" " value="Tech Solutions Inc." oninput="updatePreview()" class="form-input">
-                            <label for="inp-company" class="form-label">Company Name</label>
-                        </div>
-
-                        <div class="form-group">
-                            <textarea id="inp-comp-address" rows="2" placeholder=" " oninput="updatePreview()" class="form-input">123 Tech Avenue, Silicon Valley, CA 94025</textarea>
-                            <label for="inp-comp-address" class="form-label">Company Address</label>
-                        </div>
-
-                        <div class="form-group">
-                            <input type="date" id="inp-date" value="2026-01-16" oninput="updatePreview()" class="form-input">
-                            <label for="inp-date" class="form-label">Date</label>
-                        </div>
+                    <div class="pp-stage" id="pp-stage">
+                        <div class="paper-box" id="paper-box"><div class="paper" id="paper"></div></div>
                     </div>
-                </div>
+                    <p class="pp-meta"><span id="sample-note"></span><span id="page-count"></span></p>
+                </aside>
             </div>
-
-            <!-- Right Panel - Preview & Content Editor -->
-            <div class="lg:col-span-7">
-                <div class="glass-panel rounded-2xl p-6 mb-6 fade-in-up" style="animation-delay: 250ms">
-                    <div class="flex items-center justify-between mb-6">
-                        <div class="flex items-center">
-                            <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-yellow-500/20 to-orange-600/20 flex items-center justify-center mr-3">
-                                <i class="fas fa-eye text-yellow-400"></i>
-                            </div>
-                            <h3 class="text-xl font-bold text-white">Letter Content Editor</h3>
-                        </div>
-                        
-                        <div class="flex gap-3">
-                            <button
-    onclick="handlePdfClick(event)"
-    id="downloadPdfBtn"
-    class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-green-500 to-emerald-600 text-white font-semibold hover:scale-105 transition-transform duration-300 flex items-center">
-    <i class="fas fa-download mr-2"></i>
-    <span>Download PDF</span>
-</button>
-
-                            <button onclick="copyToClipboard()" class="px-5 py-2.5 rounded-xl glass-panel text-white font-semibold hover:bg-white/10 transition-all duration-300 flex items-center">
-                                <i class="fas fa-copy mr-2"></i>Copy Text
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="space-y-4">
-                        <div class="form-group">
-                            <input type="text" id="inp-subject" placeholder=" " value="Application for Senior UX Designer Position" oninput="updatePreview()" class="form-input text-lg font-semibold">
-                            <label for="inp-subject" class="form-label">Subject Line</label>
-                        </div>
-
-                        <div class="form-group">
-                            <textarea id="inp-body-1" rows="4" placeholder=" " oninput="updatePreview()" class="form-input">I am writing to express my strong interest in the Senior UX Designer position at Tech Solutions Inc. With over 5 years of experience in creating user-centered digital products and a proven track record of delivering innovative design solutions, I am confident in my ability to contribute effectively to your design team and help drive product success.</textarea>
-                            <label for="inp-body-1" class="form-label">Opening Paragraph</label>
-                        </div>
-
-                        <div class="form-group">
-                            <textarea id="inp-body-2" rows="6" placeholder=" " oninput="updatePreview()" class="form-input">In my current role at Design Innovations, I led a comprehensive redesign project for our flagship mobile application, which resulted in a 25% increase in user retention and a 40% improvement in user satisfaction scores. I specialize in Figma prototyping, user research methodologies, and design system implementation. I have been following Tech Solutions Inc.'s impressive work, particularly your recent contributions to sustainable tech through the Eco-App initiative. I would be thrilled to bring my expertise in sustainable design and user-centric approaches to your upcoming projects.</textarea>
-                            <label for="inp-body-2" class="form-label">Main Body (Experience & Achievements)</label>
-                        </div>
-
-                        <div class="form-group">
-                            <textarea id="inp-body-3" rows="3" placeholder=" " oninput="updatePreview()" class="form-input">Thank you for considering my application. I have attached my resume for your review and would welcome the opportunity to discuss how my skills and experiences align with the goals of your design team. I am available for an interview at your convenience and look forward to the possibility of contributing to Tech Solutions Inc.'s continued success.</textarea>
-                            <label for="inp-body-3" class="form-label">Closing Paragraph</label>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Live Preview -->
-                <!-- Live Preview -->
-<div class="glass-panel rounded-2xl p-6 fade-in-up" style="animation-delay: 300ms">
-    <div class="flex items-center mb-6">
-        <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-cyan-500/20 to-blue-600/20 flex items-center justify-center mr-3">
-            <i class="fas fa-file-alt text-cyan-400"></i>
+            <div class="toasts" id="toasts" role="region" aria-label="Notifications"></div>
         </div>
-        <h3 class="text-xl font-bold text-white">Live Preview</h3>
-    </div>
+    </main>
 
-    <!-- BUILDER STYLE PREVIEW WRAPPER -->
-    <div class="resume-preview rounded-xl p-4 overflow-auto">
-        <div class="a4-wrapper">
-            <div id="cover-letter-preview" class="a4-page bg-white">
+    {% include 'partials/footer.html' %}
 
-                <div class="border-b-2 border-gray-800 pb-6 mb-8 flex justify-between items-start">
-                    <div>
-                        <h1 id="prev-name" class="text-3xl font-bold text-gray-900 uppercase tracking-tight mb-2">
-                            Alex Johnson
-                        </h1>
-                        <p id="prev-title" class="text-lg text-blue-600 font-medium tracking-wide uppercase">
-                            Senior UX Designer
-                        </p>
-                    </div>
-                    <div class="text-right text-sm text-gray-600 leading-relaxed">
-                        <div id="prev-email">alex@example.com</div>
-                        <div id="prev-phone">+1 234 567 890</div>
-                        <div id="prev-address">New York, NY 10001</div>
-                    </div>
-                </div>
+    <script type="application/json" id="ent-data">{{ ent|default({'pro': False, 'cover': []})|tojson }}</script>
+    <script type="application/json" id="tpl-data">{{ specs|default([])|tojson }}</script>
+    <script type="application/json" id="font-data">{{ fonts|default([])|tojson }}</script>
 
-                <div class="mb-8 text-sm text-gray-700 flex justify-between items-start">
-                    <div>
-                        <div class="font-bold mb-1 text-gray-900">To:</div>
-                        <div id="prev-manager" class="font-bold text-gray-900">Mr. David Smith</div>
-                        <div id="prev-company" class="text-gray-800">Tech Solutions Inc.</div>
-                        <div id="prev-comp-address" class="whitespace-pre-line text-gray-600 mt-1">
-                            123 Tech Avenue, Silicon Valley, CA 94025
-                        </div>
-                    </div>
-                    <div id="prev-date" class="font-medium text-gray-600">
-                        January 16, 2026
-                    </div>
-                </div>
-
-                <div class="mb-6">
-                    <span class="font-bold text-gray-900 uppercase text-sm border-b border-gray-300 pb-1">
-                        Subject:
-                    </span>
-                    <span id="prev-subject" class="font-bold text-gray-800 ml-2">
-                        Application for Senior UX Designer Position
-                    </span>
-                </div>
-
-                <div class="text-base text-gray-800 leading-relaxed space-y-4 text-justify font-serif">
-                    <p>
-                        Dear <span id="prev-salutation-name" class="font-semibold">David</span>,
-                    </p>
-
-                    <p id="prev-body-1"></p>
-                    <p id="prev-body-2"></p>
-                    <p id="prev-body-3"></p>
-                </div>
-
-                <div class="mt-12 pt-8 border-t border-gray-300">
-                    <p class="mb-1 text-gray-800">Sincerely,</p>
-                    <p id="prev-sign-name" class="text-2xl font-bold text-gray-900 tracking-wide">
-                        Alex Johnson
-                    </p>
-                    <p id="prev-title-2" class="text-gray-600 mt-1">
-                        Senior UX Designer
-                    </p>
-                </div>
-
-            </div>
-        </div>
-    </div>
-</div>
-
-            </div>
-        </div>
-
-        <!-- Tips Section -->
-        <div class="grid md:grid-cols-3 gap-6 mt-12 fade-in-up" style="animation-delay: 350ms">
-            <div class="glass-panel p-6 rounded-2xl">
-                <div class="w-12 h-12 rounded-xl bg-blue-500/20 flex items-center justify-center mb-4">
-                    <i class="fas fa-bullseye text-blue-400 text-xl"></i>
-                </div>
-                <h3 class="text-lg font-bold text-white mb-2" aria-level="2">Target Your Audience</h3>
-                <p class="text-gray-400 text-sm">Customize each cover letter for the specific company and role. Mention the hiring manager's name when possible.</p>
-            </div>
-            
-            <div class="glass-panel p-6 rounded-2xl">
-                <div class="w-12 h-12 rounded-xl bg-green-500/20 flex items-center justify-center mb-4">
-                    <i class="fas fa-chart-line text-green-400 text-xl"></i>
-                </div>
-                <h3 class="text-lg font-bold text-white mb-2">Highlight Achievements</h3>
-                <p class="text-gray-400 text-sm">Use specific metrics and examples to demonstrate your impact. Numbers speak louder than general statements.</p>
-            </div>
-            
-            <div class="glass-panel p-6 rounded-2xl">
-                <div class="w-12 h-12 rounded-xl bg-purple-500/20 flex items-center justify-center mb-4">
-                    <i class="fas fa-lightbulb text-purple-400 text-xl"></i>
-                </div>
-                <h3 class="text-lg font-bold text-white mb-2">Show Enthusiasm</h3>
-                <p class="text-gray-400 text-sm">Express genuine interest in the company and explain why you're excited about the specific opportunity.</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- ========== ADVANCED COVER LETTER SEO RESOURCE BLOCK ========== -->
-    <section class="mt-16 mb-12 fade-in-up" style="animation-delay: 400ms">
-        <div class="glass-panel rounded-2xl p-8 md:p-12 border border-gray-800 bg-slate-900/40 backdrop-blur-md mx-auto max-w-7xl">
-            
-            <!-- Section Title -->
-            <div class="text-center mb-16">
-                <h2 class="text-3xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">
-                    The Professional <span class="gradient-text">Cover Letter</span> Blueprint
-                </h2>
-                <p class="text-gray-400 text-lg max-w-3xl mx-auto">
-                    Master the mechanics of hiring narratives, automated screening alignment, and recruiter psychology to land global tech placements.
-                </p>
-            </div>
-
-            <!-- Grid 1: Definitions and Underlying Importance -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-12">
-                
-                <!-- What is a Cover Letter -->
-                <div class="cl-seo-card p-6 rounded-xl bg-slate-950/50 border border-white/5 transition-all duration-300">
-                    <h3 class="text-xl font-bold text-white mb-4 flex items-center">
-                        <i class="fas fa-file-signature text-pink-400 mr-3"></i>What is a Cover Letter?
-                    </h3>
-                    <p class="text-gray-400 text-sm leading-relaxed">
-                        A cover letter is a strategically composed, single-page professional document submitted alongside a resume during formal job applications. It serves as an introductory narrative layer that provides critical contextual framing for your professional background, system experience, and career trajectory. Unlike a structured resume, which catalogues engineering metrics linearly, a cover letter functions as an open conversational vector where you translate technical bullet points into a compelling personal narrative.
-                    </p>
-                    <p class="text-gray-400 text-sm leading-relaxed mt-3">
-                        This document establishes a direct thematic link between your previous engineering achievements and the unique operational requirements of a target enterprise. By contextualizing core developer framework scores, system design methodologies, and cross-functional team roles, it allows engineers and freshers to present their technical value proposition clearly to hiring managers.
-                    </p>
-                </div>
-
-                <!-- Why Cover Letters Matter -->
-                <div class="cl-seo-card p-6 rounded-xl bg-slate-950/50 border border-white/5 transition-all duration-300">
-                    <h3 class="text-xl font-bold text-white mb-4 flex items-center">
-                        <i class="fas fa-bullseye text-blue-400 mr-3"></i>Why Cover Letters Matter
-                    </h3>
-                    <p class="text-gray-400 text-sm leading-relaxed">
-                        In highly competitive global recruitment pipelines, a pristine developer resume often isn't enough to separate a candidate from vast pools of applicants. While applicant tracking parsers run initial keyword matching algorithms, hiring panels look for intent, cultural alignment, and deep critical thinking. A cover letter is the primary instrument for establishing this deeper human connection, immediately setting you apart from passive applicants.
-                    </p>
-                    <p class="text-gray-400 text-sm leading-relaxed mt-3">
-                        Furthermore, modern automated screening filters process cover letters to verify semantic consistency across application fields. A targeted letter signals to talent acquisition teams that you have thoroughly researched their platform architecture, internal stack dependencies, and marketplace goals. It functions as an explicit display of professional drive, significantly increasing your interview shortlisting probability.
-                    </p>
-                </div>
-            </div>
-
-            <!-- How to Write a Cover Letter (400 Words Detailed Architecture) -->
-            <div class="mb-12 p-6 md:p-8 rounded-xl bg-slate-950/50 border border-white/5">
-                <h3 class="text-2xl font-bold text-white mb-6 text-center flex items-center justify-center">
-                    <i class="fas fa-sitemap text-purple-400 mr-3"></i>The Structural Layout Architecture
-                </h3>
-                <div class="space-y-6 text-sm text-gray-400 max-w-5xl mx-auto leading-relaxed">
-                    <div class="p-4 rounded-lg bg-slate-900/40 border border-white/5">
-                        <h4 class="text-white font-bold mb-2 flex items-center"><span class="w-2 h-2 rounded-full bg-pink-400 mr-2"></span>1. The System Header & Immediate Intent</h4>
-                        <p class="text-xs">Begin the document layout by nesting precise contact parameters, standard digital URLs (such as GitHub and LinkedIn profiles), and clean recipient routing data at the top. Initiate the formal text structure with a highly targeted subject line that explicitly mentions the open position code. The opening paragraph must serve as a high-density pitch that names the exact role, explains how you discovered the vacancy, and drops an immediate summary of your core engineering framework proficiencies to hook the recruiter's attention instantly.</p>
-                    </div>
-                    <div class="p-4 rounded-lg bg-slate-900/40 border border-white/5">
-                        <h4 class="text-white font-bold mb-2 flex items-center"><span class="w-2 h-2 rounded-full bg-blue-400 mr-2"></span>2. The Core Technical Matrix (Experience Translation)</h4>
-                        <p class="text-xs">The secondary body segment requires a rigorous breakdown of your previous project completions, system ownership levels, and programming achievements. Do not simply duplicate your resume text; instead, unpack specific architectural challenges, data scaling bottlenecks, or feature deployments you managed personally. Detail how you implemented software solutions, optimized system latencies, or managed database schemas. Use concrete performance metrics—such as code execution speed improvements or error reduction ratings—to mathematically prove your professional value.</p>
-                    </div>
-                    <div class="p-4 rounded-lg bg-slate-900/40 border border-white/5">
-                        <h4 class="text-white font-bold mb-2 flex items-center"><span class="w-2 h-2 rounded-full bg-purple-400 mr-2"></span>3. Strategic Enterprise Alignment & Direct Call-to-Action</h4>
-                        <p class="text-xs">The final paragraph must build an explicit operational link between your professional goals and the target enterprise's technological mission. Highlight their recent platform releases, system updates, or open-source initiatives, and state exactly how your engineering values match their pipeline goals. Conclude the text structure with a proactive call-to-action that indicates your availability for a deep technical discussion, followed by a clean, professional closing block.</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Grid 2: Mistakes vs Automation Benefits -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-12">
-                
-                <!-- Common Mistakes -->
-                <div class="cl-seo-card p-6 rounded-xl bg-slate-950/50 border border-white/5 transition-all duration-300">
-                    <h3 class="text-xl font-bold text-white mb-4 flex items-center">
-                        <i class="fas fa-exclamation-triangle text-yellow-400 mr-3"></i>Critical Structural Mistakes to Avoid
-                    </h3>
-                    <p class="text-gray-400 text-sm leading-relaxed">
-                        The single most damaging mistake a developer can make is deploying generic text templates filled with placeholder text strings across multiple unique applications. Generic cover letters that state "Dear Sir/Madam" signal a lack of genuine research and are frequently discarded immediately by talent acquisition specialists. 
-                    </p>
-                    <p class="text-gray-400 text-sm leading-relaxed mt-3">
-                        Additionally, avoid writing unfocused paragraphs that read like extended personal diaries rather than professional value lists. Keep the tone completely balanced and authoritative. Omit visual distractions like non-standard font stacks, complex colored column boxes, or custom graphic layouts that break applicant tracking parsing routines and prevent smooth text extraction.
-                    </p>
-                </div>
-
-                <!-- Benefits of Cover Letter Generator -->
-                <div class="cl-seo-card p-6 rounded-xl bg-slate-950/50 border border-white/5 transition-all duration-300">
-                    <h3 class="text-xl font-bold text-white mb-4 flex items-center">
-                        <i class="fas fa-chart-line text-green-400 mr-3"></i>Benefits of an AI Generation Platform
-                    </h3>
-                    <p class="text-gray-400 text-sm leading-relaxed">
-                        Leveraging an automated cover letter engine gives you a decisive speed advantage when applying to multiple active job opportunities. By processing input data points, core skill keywords, and company parameters natively, the generator builds crisp, highly optimized letter schemas that read beautifully and match modern screening rules perfectly.
-                    </p>
-                    <p class="text-gray-400 text-sm leading-relaxed mt-3">
-                        The platform automatically manages formatting parameters, ensuring perfect alignment between your document layout and print-ready tracking sizes. This system handles text structures seamlessly, allowing engineers to generate context-rich narratives in seconds without losing critical keyword weight or breaking parsing workflows.
-                    </p>
-                </div>
-            </div>
-
-            <!-- Cover Letter Tips (250 Words) -->
-            <div class="mb-12 p-6 rounded-xl bg-slate-950/40 border border-white/5">
-                <h3 class="text-2xl font-bold text-white mb-4 flex items-center">
-                    <i class="fas fa-lightbulb text-cyan-400 mr-3"></i>Strategic Narrative Engineering Tips
-                </h3>
-                <p class="text-gray-400 text-sm leading-relaxed">
-                    Always customize your narrative around high-priority vocabulary terms found in the target enterprise's job requirements. Use action verbs like *engineered*, *architected*, *scaled*, and *deployed* to open paragraphs, instantly conveying a sense of strong project ownership and execution ability. 
-                </p>
-                <p class="text-gray-400 text-sm leading-relaxed mt-3">
-                    Keep your document body strictly within single-page text limits (~350-400 words) to ensure maximum reading efficiency for fast-paced recruiters. Thoroughly proofread the extracted string blocks to catch any structural syntax slip-ups. Match your cover letter layout parameters—including font tracking and margin distributions—with your core resume style to present a unified, highly polished professional profile.
-                </p>
-            </div>
-
-            <!-- Horizontal Separator Layer -->
-            <hr class="border-gray-800 my-12">
-
-            <!-- Frequently Asked Questions -->
-            <div>
-                <h3 class="text-2xl font-bold text-white mb-8 text-center flex items-center justify-center">
-                    <i class="fas fa-question-circle text-orange-400 mr-3"></i>Technical FAQ Archive
-                </h3>
-                <div class="space-y-6 max-w-4xl mx-auto text-sm">
-                    <div class="p-5 rounded-xl bg-slate-950/30 border border-white/5">
-                        <h4 class="text-white font-bold mb-2 text-base">Do applicant tracking systems screen cover letters for keyword matching?</h4>
-                        <p class="text-gray-400 leading-relaxed">
-                            Yes, enterprise recruitment filters regularly scan cover letter documents to verify skill densities and match technical parameters against active job descriptions. The system processes the text data to rank candidates based on keyword alignment, meaning an optimized letter is crucial for maximizing your visibility scores.
-                        </p>
-                    </div>
-                    <div class="p-5 rounded-xl bg-slate-950/30 border border-white/5">
-                        <h4 class="text-white font-bold mb-2 text-base">Should I list salary expectations inside the cover letter paragraphs?</h4>
-                        <p class="text-gray-400 leading-relaxed">
-                            Bhai, strictly avoid mentioning salary requirements or compensation parameters within your cover letter text blocks unless the posting explicitly demands it. Introducing financial variables too early can disrupt your screening progression and weaken your positioning before direct technical interview evaluations.
-                        </p>
-                    </div>
-                    <div class="p-5 rounded-xl bg-slate-950/30 border border-white/5">
-                        <h4 class="text-white font-bold mb-2 text-base">How do I find a specific hiring manager's name to personalize my greeting?</h4>
-                        <p class="text-gray-400 leading-relaxed">
-                            Cross-reference the target company's job requirements with enterprise team networks on LinkedIn or corporate directories. Look for engineering leads, talent management specialists, or product directors within the relevant division to secure an accurate name token for your formal greeting.
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-    </section>
-    
-    <!-- ========== FOOTER SECTION ========== -->
-        </main>
-{% set footer_theme = 'navbar' %}{% include 'partials/footer.html' %}
-
-    <!-- ========== MODALS & LOADERS ========== -->
-    <!-- Loader -->
-    <div id="globalLoader" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 hidden">
-        <div class="text-center">
-            <div class="w-20 h-20 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <div class="text-white text-lg font-medium">AI is working...</div>
-            <div class="text-gray-400 text-sm mt-2">Generating your cover letter</div>
-        </div>
-    </div>
-
-    <!-- Toast -->
-    <div id="toast" class="fixed bottom-6 right-6 bg-gradient-to-r from-green-500 to-emerald-600 text-white px-6 py-4 rounded-xl shadow-xl transform translate-x-full transition-transform duration-500 z-50">
-        <div class="flex items-center">
-            <i class="fas fa-check-circle text-xl mr-3"></i>
-            <div>
-                <div class="font-semibold">Success!</div>
-                <div id="toastMessage" class="text-sm">Cover letter generated successfully</div>
-            </div>
-        </div>
-    </div>
-
-<div id="upgradeModal" class="fixed inset-0 z-[200] hidden">
-    <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closeUpgradeModal()"></div>
-    <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full max-w-md p-6">
-        <div class="glass-card rounded-2xl p-8 border border-yellow-500/30 shadow-2xl bg-slate-900 relative overflow-hidden text-center">
-            
-            <div class="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-32 bg-yellow-500/20 blur-[50px] rounded-full pointer-events-none"></div>
-
-            <div class="w-16 h-16 mx-auto bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-yellow-500/20 animate-pulse">
-                <i class="fas fa-crown text-white text-3xl"></i>
-            </div>
-            
-            <h2 class="text-2xl font-bold text-white mb-2">Out of AI Credits!</h2>
-            <p class="text-gray-400 mb-6">You've used all your free AI generations. Upgrade to PRO to get unlimited access.</p>
-
-            <div class="space-y-3">
-                <a href="{{ url_for('pricing') }}" class="block w-full py-3.5 rounded-xl bg-gradient-to-r from-yellow-500 to-orange-600 text-white font-bold text-lg hover:scale-105 transition-transform shadow-xl">
-                    Upgrade Now - $9/mo
-                </a>
-                <button onclick="closeUpgradeModal()" class="block w-full py-3 rounded-xl border border-gray-700 text-gray-400 hover:text-white hover:bg-white/5 transition-colors">
-                    Maybe Later
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script>
-function showUpgradeModal() {
-    document.getElementById('upgradeModal').classList.remove('hidden');
-}
-function closeUpgradeModal() {
-    document.getElementById('upgradeModal').classList.add('hidden');
-}
-</script>
-<script src="{{ url_for('static', filename='js/pdf.js') }}"></script>
-<script src="{{ url_for('static', filename='js/cover_letter.js') }}"></script>
-<script src="{{ url_for('static', filename='js/navbar.js') }}"></script>
-<script src="{{ url_for('static', filename='js/activity_tracker.js') }}"></script>
-
-<script>
-
-document.addEventListener('DOMContentLoaded', () => {
-    // 1. Check Login Status from Jinja2
-    const isLoggedIn = {{ 'true' if current_user else 'false' }};
-
-    // 2. Global Click Listener (Capture Phase)
-    document.body.addEventListener('click', function(e) {
-        
-        // Check karo agar click kiya gaya element (ya uska parent) Protected hai
-        const targetBtn = e.target.closest('.auth-lock, #downloadPdfBtn, #downloadWordBtn, #saveResumeBtn, #saveResumeFinalBtn, #generateCoverLetterBtn');
-        
-        if (targetBtn && !isLoggedIn) {
-            // STOP EVERYTHING 🛑
-            e.preventDefault();
-            e.stopPropagation();
-            e.stopImmediatePropagation();
-
-            // Show Notification
-            showLoginToast();
-
-            // Redirect to Signup Page after 2 seconds
-            setTimeout(() => {
-                // 👇 FIX: Seedha Signup Tab par bhejo
-                window.location.href = "/login?tab=signup"; 
-            }, 2000);
-        }
-    }, true); 
-
-    // Custom Toast Function (Theme Aware)
-    function showLoginToast() {
-        const existing = document.querySelector('.auth-toast');
-        if(existing) existing.remove();
-
-        const toast = document.createElement('div');
-        
-        // Check Current Theme
-        const isLight = document.body.classList.contains('light-mode');
-
-        // Colors based on Theme
-        const bgClass = isLight ? "bg-white border-red-200 text-slate-900" : "bg-slate-900 border-red-500/50 text-white";
-        const textClass = isLight ? "text-slate-600" : "text-gray-400";
-        const iconBg = isLight ? "bg-red-100 text-red-600" : "bg-red-500/20 text-red-500";
-
-        toast.className = `auth-toast fixed top-24 right-5 z-[9999] px-6 py-4 rounded-xl shadow-2xl flex items-center gap-4 animate-bounce border ${bgClass}`;
-        
-        toast.innerHTML = `
-            <div class="w-10 h-10 rounded-full ${iconBg} flex items-center justify-center">
-                <i class="fas fa-lock text-xl"></i>
-            </div>
-            <div>
-                <h4 class="font-bold text-lg" aria-level="3">Access Restricted</h4>
-                <p class="text-sm ${textClass}">Please Sign Up to use this feature.</p>
-            </div>
-        `;
-        document.body.appendChild(toast);
-
-        setTimeout(() => {
-            if(toast) toast.remove();
-        }, 3000);
-    }
-});
-</script>
+    <script defer src="{{ url_for('static', filename='js/navbar.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/activity_tracker.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/notify.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/rich-editor.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/cover-preview.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/pdf-download.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/celebrate.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/cover-letter.js') }}"></script>
 </body>
+
 </html>

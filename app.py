@@ -4,14 +4,28 @@ from werkzeug.security import safe_join
 from urllib.parse import urlparse
 from backend.pdf.pdf_service import render_resume_pdf
 from backend.pdf.pdf_renderer import render_pdf
+from backend.pdf.cover_renderer import render_cover_pdf
 from backend.services.export_service import render_docx, render_txt
+from backend.services.cover_export_service import render_cover_docx, render_cover_txt
 from backend.services.resume_service import clean_resume
-from backend.services.template_service import all_specs, browser_specs, get_spec
+from backend.services.cover_letter_service import clean_letter
+from backend.services.template_service import all_specs, browser_specs, get_spec, list_templates as resume_list_templates
+from backend.services.cover_template_service import (
+    all_specs as cover_all_specs,
+    browser_specs as cover_browser_specs,
+    list_templates as cover_list_templates,
+)
 from backend.services.razorpay_security import (
+    FREE_ALLOWANCE,
+    PLAN_CATALOG,
     PLAN_PRICES,
+    TOPUP_PACKS,
+    canonical_plan_name,
     expected_plan_amount_rupees,
+    fulfill_pack_payment,
     fulfill_subscription_payment,
     fulfill_template_payment,
+    is_pro_plan,
     validate_payment_entity,
     verify_payment_signature_strict,
     verify_webhook_signature_strict,
@@ -228,7 +242,7 @@ SITE_CSP = (
     "frame-ancestors 'self'"
 )
 
-_SENSITIVE_HTML_PREFIXES = ('/dashboard', '/checkout', '/login', '/furqan', '/admin')
+_SENSITIVE_HTML_PREFIXES = ('/dashboard', '/checkout', '/login', '/furqan', '/admin', '/interview-prep')
 
 
 @app.before_request
@@ -822,167 +836,393 @@ def inject_user():
             conn.close()
 
 # ==========================================
-# 📊 USER DASHBOARD ROUTE (Fixed & Crash-Proof)
+# 📊 USER DASHBOARD ROUTES (ATSResumePro UX, Preserving Admin Links)
 # ==========================================
+def _fmt_dt_label(dt_val):
+    if not dt_val:
+        return 'Recently'
+    try:
+        return dt_val.strftime('%d %b %Y')
+    except AttributeError:
+        return str(dt_val)[:16]
+
+
+def _build_dashboard_context(user_id):
+    """Fetch complete user dashboard data cleanly from all shared user/admin tables."""
+    conn = get_db_connection()
+    cursor = get_safe_cursor(conn)
+    try:
+        cursor.execute("""
+            SELECT *,
+            COALESCE(ai_credits, 5) as ai_credits,
+            COALESCE(resume_limit, 3) as resume_limit,
+            COALESCE(plan_type, 'Free') as plan_type
+            FROM users WHERE id = %s
+        """, (user_id,))
+        raw_user = cursor.fetchone()
+        if not raw_user:
+            return None
+
+        user_data = dict(raw_user) if isinstance(raw_user, dict) else dict(zip([d[0] for d in cursor.description], raw_user))
+        user_pic = user_data.get('profile_pic')
+        u_name = user_data.get('full_name') or 'User'
+        if not user_pic or not str(user_pic).strip().startswith('http'):
+            user_data['profile_pic'] = f"https://ui-avatars.com/api/?name={str(u_name).replace(' ', '+')}&background=0F766E&color=fff&bold=true"
+
+        if not user_data.get('referral_code'):
+            new_code = secrets.token_hex(4).upper()
+            cursor.execute("UPDATE users SET referral_code = %s WHERE id = %s", (new_code, user_id))
+            conn.commit()
+            user_data['referral_code'] = new_code
+
+        raw_plan = user_data.get('plan_type')
+        plan_type = 'Free' if (not raw_plan or str(raw_plan).strip().lower() in ('', 'none')) else str(raw_plan).strip().capitalize()
+        pro = is_pro_plan(plan_type) or is_pro_reward_active(user_data)
+        ai_credits = int(user_data.get('ai_credits') or 0)
+        resume_limit = int(user_data.get('resume_limit') if user_data.get('resume_limit') is not None else 3)
+        user_data['plan_type'] = plan_type
+        user_data['resume_limit'] = resume_limit
+        user_data['ai_credits'] = ai_credits
+
+        # Resumes (saved_resumes)
+        r_specs = all_specs()
+        cursor.execute("SELECT id, title, template_name, updated_at FROM saved_resumes WHERE user_id = %s ORDER BY updated_at DESC", (user_id,))
+        resumes_out = []
+        for r in (cursor.fetchall() or []):
+            tpl = normalize_template_name(r.get('template_name'), default='default')
+            spec = r_specs.get(tpl) or {}
+            prev_slug = 'classic' if tpl == 'default' else tpl
+            resumes_out.append({
+                'id': r['id'],
+                'title': r.get('title') or 'Untitled Resume',
+                'template': tpl,
+                'template_display': spec.get('name') or tpl.title(),
+                'preview_url': url_for('static', filename=f"images/template-previews/{prev_slug}.webp"),
+                'updated_label': _fmt_dt_label(r.get('updated_at')),
+            })
+
+        # Cover Letters (saved_cover_letters)
+        c_specs = cover_all_specs()
+        letters_out = []
+        try:
+            ensure_cover_letters_table(cursor, conn)
+            cursor.execute("SELECT id, title, template_name, updated_at FROM saved_cover_letters WHERE user_id = %s ORDER BY updated_at DESC", (user_id,))
+            for c in (cursor.fetchall() or []):
+                tpl = normalize_template_name(c.get('template_name'), default='classic')
+                spec = c_specs.get(tpl) or {}
+                letters_out.append({
+                    'id': c['id'],
+                    'title': c.get('title') or 'Untitled Cover Letter',
+                    'template': tpl,
+                    'template_display': spec.get('name') or tpl.title(),
+                    'preview_url': url_for('static', filename=f"images/cover-previews/{tpl}.webp"),
+                    'updated_label': _fmt_dt_label(c.get('updated_at')),
+                })
+        except Exception as cl_err:
+            print(f"Dashboard cover letters warning: {cl_err}")
+
+        # Activity & format usage (resume_activity)
+        usage = {
+            'ai_total': 0,
+            'ai': {'resume': 0, 'cover': 0},
+            'download': {'resume': {'pdf': 0, 'docx': 0, 'txt': 0}, 'cover': {'pdf': 0, 'docx': 0, 'txt': 0}},
+            'download_total': {'resume': 0, 'cover': 0},
+        }
+        cursor.execute(f"""
+            SELECT activity_type, COUNT(*) as count
+            FROM resume_activity
+            WHERE user_id = %s AND {_CLEAN_ACTIVITY_FILTER}
+            GROUP BY activity_type
+        """, (user_id,))
+        for row in (cursor.fetchall() or []):
+            at = row.get('activity_type') if isinstance(row, dict) else row[0]
+            cnt = int((row.get('count') if isinstance(row, dict) else row[1]) or 0)
+            if at == 'ai_usage':
+                usage['ai']['resume'] += cnt
+                usage['ai_total'] += cnt
+            elif at == 'downloaded_pdf':
+                usage['download']['resume']['pdf'] += cnt
+            elif at == 'downloaded_docx':
+                usage['download']['resume']['docx'] += cnt
+            elif at == 'downloaded_txt':
+                usage['download']['resume']['txt'] += cnt
+            elif at == 'downloaded_cover_pdf':
+                usage['download']['cover']['pdf'] += cnt
+            elif at == 'downloaded_cover_docx':
+                usage['download']['cover']['docx'] += cnt
+            elif at == 'downloaded_cover_txt':
+                usage['download']['cover']['txt'] += cnt
+        usage['download_total']['resume'] = sum(usage['download']['resume'].values())
+        usage['download_total']['cover'] = sum(usage['download']['cover'].values())
+
+        recent = []
+        cursor.execute(f"""
+            SELECT activity_type, details,
+                   DATE_FORMAT(DATE_ADD(created_at, INTERVAL 330 MINUTE), '%%d %%b %%Y, %%h:%%i %%p') as when_str
+            FROM resume_activity
+            WHERE user_id = %s AND {_CLEAN_ACTIVITY_FILTER}
+            ORDER BY created_at DESC LIMIT 8
+        """, (user_id,))
+        act_labels = {
+            'created': 'Saved a resume',
+            'created_cover_letter': 'Saved a cover letter',
+            'ai_usage': 'Used AI writing assistance',
+            'downloaded_pdf': 'Downloaded resume as PDF',
+            'downloaded_docx': 'Downloaded resume as Word',
+            'downloaded_txt': 'Downloaded resume as Text',
+            'downloaded_cover_pdf': 'Downloaded cover letter as PDF',
+            'downloaded_cover_docx': 'Downloaded cover letter as Word',
+            'downloaded_cover_txt': 'Downloaded cover letter as Text',
+        }
+        for r in (cursor.fetchall() or []):
+            at = r.get('activity_type') or ''
+            recent.append({
+                'kind': 'ai' if 'ai' in at else 'download',
+                'label': act_labels.get(at, at.replace('_', ' ').title()),
+                'details': r.get('details') or '',
+                'when': r.get('when_str') or 'Recently',
+            })
+
+        # Purchased templates
+        purchased_templates, owned_resume, owned_cover = [], [], []
+        try:
+            cursor.execute("SELECT template_name, COALESCE(access_type, 'single') as access_type, DATE_FORMAT(purchase_date, '%%d %%b %%Y') as purchase_date FROM user_purchases WHERE user_id = %s ORDER BY purchase_date DESC", (user_id,))
+            purchased_templates = cursor.fetchall() or []
+            for p in purchased_templates:
+                tname = str(p.get('template_name') or '').strip().lower()
+                if tname.startswith('cover:'):
+                    cid = tname.split(':', 1)[1]
+                    if cid not in owned_cover:
+                        owned_cover.append(cid)
+                elif tname and tname not in owned_resume:
+                    owned_resume.append(tname)
+        except Exception as pe:
+            print(f"Purchases fetch error: {pe}")
+
+        # Downloaded Cloudinary PDFs
+        downloaded_pdfs = []
+        try:
+            cursor.execute("""
+                SELECT id, resume_title, template_name, pdf_url,
+                       DATE_FORMAT(DATE_ADD(downloaded_at, INTERVAL 330 MINUTE), '%%d %%b %%Y, %%h:%%i %%p') as downloaded_at
+                FROM user_downloaded_resumes
+                WHERE user_id = %s
+                ORDER BY downloaded_at DESC LIMIT 12
+            """, (user_id,))
+            downloaded_pdfs = cursor.fetchall() or []
+        except Exception as dl_err:
+            print(f"Downloaded PDFs fetch warning: {dl_err}")
+
+        # Billing orders / transactions
+        orders = []
+        try:
+            cursor.execute("""
+                SELECT id, plan_name, amount, transaction_id, payment_method, status,
+                       DATE_FORMAT(DATE_ADD(created_at, INTERVAL 330 MINUTE), '%%d %%b %%Y, %%h:%%i %%p') as created_at
+                FROM transactions
+                WHERE user_id = %s
+                ORDER BY created_at DESC LIMIT 30
+            """, (user_id,))
+            orders = cursor.fetchall() or []
+        except Exception as tx_err:
+            print(f"Transactions fetch warning: {tx_err}")
+
+        referral_count = 0
+        try:
+            cursor.execute("SELECT COUNT(*) as total_ref FROM referrals WHERE referrer_id = %s", (user_id,))
+            rd = cursor.fetchone()
+            referral_count = int((rd['total_ref'] if isinstance(rd, dict) else rd[0]) or 0) if rd else 0
+        except Exception as ref_err:
+            print(f"Referral fetch warning: {ref_err}")
+
+        is_lifetime = plan_type.lower() == 'lifetime'
+        ai_max = max(5, ai_credits) if ai_credits > 5 else 5
+        if plan_type.lower() == 'monthly':
+            ai_max = max(150, ai_credits)
+        elif plan_type.lower() == 'yearly':
+            ai_max = max(1500, ai_credits)
+
+        limits = [
+            {
+                'key': 'ai',
+                'icon': 'zap',
+                'label': 'AI credits',
+                'left': ai_credits,
+                'total': ai_max,
+                'unlimited': is_lifetime,
+                'low': (not is_lifetime) and ai_credits <= 1,
+                'sub': 'Unlimited priority AI access' if is_lifetime else f'{ai_credits} credits available for AI writing',
+                'cta_url': None if is_lifetime else f"{url_for('pricing')}#topups",
+                'cta_label': 'Get AI credits',
+            },
+            {
+                'key': 'dl',
+                'icon': 'download',
+                'label': 'Document downloads',
+                'left': resume_limit,
+                'total': max(3, resume_limit),
+                'unlimited': pro,
+                'low': (not pro) and resume_limit <= 1,
+                'sub': 'Unlimited PDF, Word & Text downloads while active' if pro else f'{resume_limit} downloads remaining (free + top-ups)',
+                'cta_url': None if pro else f"{url_for('pricing')}#topups",
+                'cta_label': 'Get more downloads',
+            },
+            {
+                'key': 'interview',
+                'icon': 'sparkles',
+                'label': 'AI Interview Prep',
+                'left': 1 if pro else 0,
+                'total': 1,
+                'unlimited': pro,
+                'low': False,
+                'unit': 'locked',
+                'sub': 'Full mock interview & STAR coaching unlocked' if pro else 'Included with Monthly, Yearly & Lifetime plans',
+                'cta_url': url_for('interview_prep') if pro else f"{url_for('pricing')}#plans",
+                'cta_label': 'Open Interview Prep' if pro else 'Unlock with Plan',
+            },
+        ]
+
+        return {
+            'user': user_data,
+            'plan_type': plan_type,
+            'pro': pro,
+            'limits': limits,
+            'usage': usage,
+            'resumes': resumes_out,
+            'letters': letters_out,
+            'n_resumes': len(resumes_out),
+            'n_letters': len(letters_out),
+            'recent': recent,
+            'owned': {'resume': owned_resume, 'cover': owned_cover},
+            'rnames': {k: v['name'] for k, v in r_specs.items()},
+            'cnames': {k: v['name'] for k, v in c_specs.items()},
+            'downloaded_pdfs': downloaded_pdfs,
+            'orders': orders,
+            'referral_count': referral_count,
+        }
+    finally:
+        cursor.close()
+        conn.close()
+
+
 @app.route('/dashboard')
 def user_dashboard():
     if 'user_id' not in session:
         return redirect(url_for('login_page'))
-    
+    ctx = _build_dashboard_context(session['user_id'])
+    if not ctx:
+        session.clear()
+        return redirect(url_for('login_page'))
+    return render_template('dashboard.html', **ctx)
+
+
+@app.route('/dashboard/my-resumes')
+def dashboard_my_resumes():
+    if 'user_id' not in session:
+        return redirect(url_for('login_page', next='/dashboard/my-resumes'))
+    ctx = _build_dashboard_context(session['user_id'])
+    if not ctx:
+        session.clear()
+        return redirect(url_for('login_page'))
+    return render_template('dashboard_my_resumes.html', **ctx)
+
+
+@app.route('/dashboard/billing')
+def dashboard_billing():
+    if 'user_id' not in session:
+        return redirect(url_for('login_page', next='/dashboard/billing'))
+    ctx = _build_dashboard_context(session['user_id'])
+    if not ctx:
+        session.clear()
+        return redirect(url_for('login_page'))
+    return render_template('dashboard_billing.html', **ctx)
+
+
+@app.route('/dashboard/settings')
+def dashboard_settings():
+    if 'user_id' not in session:
+        return redirect(url_for('login_page', next='/dashboard/settings'))
+    ctx = _build_dashboard_context(session['user_id'])
+    if not ctx:
+        session.clear()
+        return redirect(url_for('login_page'))
+    return render_template('dashboard_settings.html', **ctx)
+
+
+@app.route('/dashboard/resume/<int:rid>/duplicate', methods=['POST'])
+def dashboard_resume_duplicate(rid):
+    if 'user_id' not in session:
+        return redirect(url_for('login_page'))
     conn = get_db_connection()
-    cursor = None
-    
-    # Cursor setup (Dictionary Cursor Priority)
+    cursor = get_safe_cursor(conn)
     try:
-        import pymysql
-        cursor = conn.cursor(pymysql.cursors.DictCursor)
-    except:
-        try:
-            cursor = conn.cursor(dictionary=True)
-        except:
-            cursor = conn.cursor()
-    
-    try:
-        # 1. User Info Fetch (profile_pic explicitly included)
-        cursor.execute("""
-            SELECT *, 
-            COALESCE(ai_credits, 5) as ai_credits, 
-            COALESCE(resume_limit, 3) as resume_limit, 
-            COALESCE(plan_type, 'Free') as plan_type 
-            FROM users WHERE id = %s
-        """, (session['user_id'],))
-        raw_user = cursor.fetchone()
-
-        if not raw_user:
-            session.clear()
-            return redirect(url_for('login_page'))
-
-        # 🟢 Tuple to Dict Conversion (Agar fallback cursor chala ho)
-        if isinstance(raw_user, dict):
-            user_data = dict(raw_user)
-        else:
-            col_names = [desc[0] for desc in cursor.description]
-            user_data = dict(zip(col_names, raw_user))
-
-        # 🟢 Profile Picture Safe Check & Smart Monogram Fallback
-        user_pic = user_data.get('profile_pic')
-        u_name = user_data.get('full_name') or 'User'
-        
-        if not user_pic or not str(user_pic).strip().startswith('http'):
-            user_data['profile_pic'] = f"https://ui-avatars.com/api/?name={str(u_name).replace(' ', '+')}&background=4f46e5&color=fff&bold=true"
-
-        # Referral Code Generator (Agar empty ho)
-        ref_code = user_data.get('referral_code')
-        if not ref_code:
-            import secrets
-            new_code = secrets.token_hex(4).upper()
-            cursor.execute("UPDATE users SET referral_code = %s WHERE id = %s", (new_code, session['user_id']))
+        cursor.execute("SELECT title, template_name, resume_data FROM saved_resumes WHERE id = %s AND user_id = %s", (rid, session['user_id']))
+        row = cursor.fetchone()
+        if row:
+            new_title = f"{(row.get('title') or 'Untitled')[:130]} (copy)"
+            cursor.execute("INSERT INTO saved_resumes (user_id, template_name, title, resume_data) VALUES (%s, %s, %s, %s)",
+                           (session['user_id'], row.get('template_name') or 'default', new_title, row.get('resume_data') or '{}'))
             conn.commit()
-            user_data['referral_code'] = new_code
-                    
-        # 2. My Resumes Fetch
-        cursor.execute("""
-            SELECT * FROM saved_resumes 
-            WHERE user_id = %s 
-            ORDER BY updated_at DESC
-        """, (session['user_id'],))
-        my_resumes = cursor.fetchall()
-        
-        real_resume_count = len(my_resumes) if my_resumes else 0
-
-        # 3. Stats Fetch (exclude legacy duplicate 'Resume PDF' / '? ...' rows)
-        cursor.execute(f"""
-            SELECT activity_type, COUNT(*) as count 
-            FROM resume_activity 
-            WHERE user_id = %s AND {_CLEAN_ACTIVITY_FILTER}
-            GROUP BY activity_type
-        """, (session['user_id'],))
-        db_stats = cursor.fetchall()
-        
-        # 4. Stats Normalization
-        stats = []
-        if db_stats:
-            for s in db_stats:
-                act_type = s['activity_type'] if isinstance(s, dict) else s[0]
-                act_count = s['count'] if isinstance(s, dict) else s[1]
-                if act_type != 'created':
-                    stats.append({'activity_type': act_type, 'count': act_count})
-        stats.append({'activity_type': 'created', 'count': real_resume_count})
-
-        # --- LIMIT & PLAN LOGIC ---
-        raw_plan = user_data.get('plan_type')
-        if not raw_plan or str(raw_plan).strip() == '' or str(raw_plan).lower() == 'none':
-            plan_type = 'Free'
-        else:
-            plan_type = str(raw_plan).strip().capitalize()
-
-        raw_limit = user_data.get('resume_limit')
-        if raw_limit is None or str(raw_limit).strip() == '':
-            resume_limit = 3
-        else:
-            resume_limit = int(raw_limit)
-
-        if plan_type == 'Free':
-            limit_percent = (resume_limit / 3) * 100
-        else:
-            limit_percent = 100 
-            
-        user_data['plan_type'] = plan_type
-        user_data['resume_limit'] = resume_limit
-
-        # 5. Fetch Purchased Premium Templates
-        purchased_templates = []
-        try:
-            cursor.execute("""
-                SELECT template_name, access_type, DATE(purchase_date) as purchase_date 
-                FROM user_purchases 
-                WHERE user_id = %s 
-                ORDER BY purchase_date DESC
-            """, (session['user_id'],))
-            purchased_templates = cursor.fetchall() or []
-        except:
-            try:
-                cursor.execute("""
-                    SELECT template_name, 'single' as access_type, DATE(purchase_date) as purchase_date 
-                    FROM user_purchases 
-                    WHERE user_id = %s 
-                    ORDER BY purchase_date DESC
-                """, (session['user_id'],))
-                purchased_templates = cursor.fetchall() or []
-            except Exception as pe:
-                print(f"Purchases fetch error: {pe}")
-                purchased_templates = []
-
-        # 6. Fetch Referral Count
-        referral_count = 0
-        try:
-            cursor.execute("SELECT COUNT(*) as total_ref FROM referrals WHERE referrer_id = %s", (session['user_id'],))
-            ref_data = cursor.fetchone()
-            if ref_data:
-                referral_count = ref_data['total_ref'] if isinstance(ref_data, dict) else ref_data[0]
-        except Exception as ref_err:
-            print(f"⚠️ Referral fetch warning: {ref_err}")
-            referral_count = 0
-
-        return render_template('dashboard.html', 
-                               user=user_data, 
-                               stats=stats, 
-                               my_resumes=my_resumes,
-                               resume_limit=resume_limit, 
-                               plan_type=plan_type,
-                               limit_percent=limit_percent,
-                               purchased_templates=purchased_templates,
-                               referral_count=referral_count)
-        
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return f"<div style='padding:50px; font-family:sans-serif;'><h1>🚨 Dashboard me Error Aa Gaya!</h1><h2 style='color:red;'>{str(e)}</h2></div>"
+            flash("Resume duplicated.", "success")
     finally:
-        if cursor:
-            cursor.close()
-        if conn:
-            conn.close()
+        cursor.close()
+        conn.close()
+    return redirect(url_for('dashboard_my_resumes'))
+
+
+@app.route('/dashboard/resume/<int:rid>/delete', methods=['POST'])
+def dashboard_resume_delete(rid):
+    if 'user_id' not in session:
+        return redirect(url_for('login_page'))
+    conn = get_db_connection()
+    cursor = get_safe_cursor(conn)
+    try:
+        cursor.execute("DELETE FROM saved_resumes WHERE id = %s AND user_id = %s", (rid, session['user_id']))
+        conn.commit()
+        flash("Resume deleted.", "success")
+    finally:
+        cursor.close()
+        conn.close()
+    return redirect(url_for('dashboard_my_resumes'))
+
+
+@app.route('/dashboard/letter/<int:lid>/duplicate', methods=['POST'])
+def dashboard_letter_duplicate(lid):
+    if 'user_id' not in session:
+        return redirect(url_for('login_page'))
+    conn = get_db_connection()
+    cursor = get_safe_cursor(conn)
+    try:
+        ensure_cover_letters_table(cursor, conn)
+        cursor.execute("SELECT title, template_name, data FROM saved_cover_letters WHERE id = %s AND user_id = %s", (lid, session['user_id']))
+        row = cursor.fetchone()
+        if row:
+            new_title = f"{(row.get('title') or 'Untitled')[:130]} (copy)"
+            cursor.execute("INSERT INTO saved_cover_letters (user_id, title, template_name, data) VALUES (%s, %s, %s, %s)",
+                           (session['user_id'], new_title, row.get('template_name') or 'classic', row.get('data') or '{}'))
+            conn.commit()
+            flash("Cover letter duplicated.", "success")
+    finally:
+        cursor.close()
+        conn.close()
+    return redirect(url_for('dashboard_my_resumes') + '#letters')
+
+
+@app.route('/dashboard/letter/<int:lid>/delete', methods=['POST'])
+def dashboard_letter_delete(lid):
+    if 'user_id' not in session:
+        return redirect(url_for('login_page'))
+    conn = get_db_connection()
+    cursor = get_safe_cursor(conn)
+    try:
+        ensure_cover_letters_table(cursor, conn)
+        cursor.execute("DELETE FROM saved_cover_letters WHERE id = %s AND user_id = %s", (lid, session['user_id']))
+        conn.commit()
+        flash("Cover letter deleted.", "success")
+    finally:
+        cursor.close()
+        conn.close()
+    return redirect(url_for('dashboard_my_resumes') + '#letters')
                     
 # ==========================================
 # UPDATE PROFILE ROUTE
@@ -1117,7 +1357,7 @@ def track_activity():
                            (session['user_id'], template_name))
             purchased = cursor.fetchone()
             
-            if str(u_plan).capitalize() not in ['Premium', 'Lifetime'] and not purchased:
+            if not is_pro_plan(u_plan) and not purchased:
                 return jsonify({'success': False, 'message': 'Strictly Restricted: Premium Template!'}), 403
 
         # 3. Activity Table me log
@@ -1184,7 +1424,7 @@ def builder():
             u = cursor.fetchone()
             if u:
                 plan = (u['plan_type'] if isinstance(u, dict) else u[0]) or 'Free'
-                if plan.capitalize() in ['Premium', 'Lifetime', 'Standard']:
+                if is_pro_plan(plan):
                     is_pro_user = True
 
             cursor.execute("SELECT LOWER(template_name) as t_name FROM user_purchases WHERE user_id = %s", (user_id,))
@@ -1218,15 +1458,141 @@ def builder():
 def templates_section():
     return render_template('templates.html')
 
+def _user_has_subscription(user_id):
+    """Return True only when user has an active paid subscription plan (Monthly, Yearly, Lifetime, or active reward)."""
+    if not user_id:
+        return False
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = get_safe_cursor(conn)
+        cursor.execute("SELECT plan_type, pro_reward_until FROM users WHERE id = %s", (user_id,))
+        u = cursor.fetchone()
+        if not u:
+            return False
+        plan = u.get('plan_type') if isinstance(u, dict) else u[0]
+        reward_until = u.get('pro_reward_until') if isinstance(u, dict) else u[1]
+        return is_pro_plan(plan) or bool(reward_until and datetime.now() <= reward_until)
+    except Exception as exc:
+        print(f"Subscription check warning: {exc}")
+        return False
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
+
 @app.route('/interview-prep')
-@guest_cached
 def interview_prep():
-    return render_template('interview.html')
+    uid = session.get('user_id')
+    has_access = _user_has_subscription(uid) if uid else False
+    return render_template('interview.html', has_interview_access=has_access, is_logged_in=bool(uid))
+
+def _pricing_catalog_data():
+    """Build dynamic plans, top-ups, and premium resume/cover letter templates for /pricing."""
+    resume_items = {t['id']: dict(t) for t in resume_list_templates()}
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = get_safe_cursor(conn)
+        for row in _cached_template_rows(cursor):
+            tid = normalize_template_name(row.get('name'), default='')
+            if tid in resume_items:
+                resume_items[tid]['premium'] = bool(row.get('is_premium'))
+                if row.get('price') is not None:
+                    resume_items[tid]['price'] = int(float(row['price']))
+                if row.get('image_file'):
+                    resume_items[tid]['image_file'] = row['image_file']
+                if row.get('display_name'):
+                    resume_items[tid]['name'] = row['display_name']
+    except Exception as exc:
+        print(f"Pricing catalog DB warning: {exc}")
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
+    resume_tpls = []
+    for t in resume_items.values():
+        if t.get('premium') and int(t.get('price') or 0) > 0:
+            img_url = template_image_src(t.get('image_file')) if t.get('image_file') else url_for('static', filename=t.get('preview') or f"images/template-previews/{t['id']}.webp")
+            t['preview_url'] = img_url
+            resume_tpls.append(t)
+
+    cover_tpls = []
+    for t in cover_list_templates():
+        if t.get('premium') and int(t.get('price') or 0) > 0:
+            t['preview_url'] = url_for('static', filename=t['preview']) if t.get('preview') else ''
+            cover_tpls.append(t)
+
+    fan_previews = [t['preview_url'] for t in resume_tpls[:3]]
+    return resume_tpls, cover_tpls, fan_previews
+
+
+def _pricing_overview():
+    """Return user's current plan, credits, downloads, and unlocked templates for /pricing."""
+    uid = session.get('user_id')
+    if not uid:
+        return None
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = get_safe_cursor(conn)
+        cursor.execute(
+            "SELECT COALESCE(plan_type, 'Free') as plan_type, COALESCE(ai_credits, 5) as ai_credits, COALESCE(resume_limit, 3) as resume_limit FROM users WHERE id = %s",
+            (uid,),
+        )
+        u = cursor.fetchone()
+        if not u:
+            return None
+        plan_type = str(u.get('plan_type') or 'Free').strip()
+        pro = is_pro_plan(plan_type)
+        cursor.execute("SELECT LOWER(template_name) as t_name FROM user_purchases WHERE user_id = %s", (uid,))
+        owned_resume, owned_cover = [], []
+        for r in (cursor.fetchall() or []):
+            name = (r['t_name'] if isinstance(r, dict) else r[0]) or ''
+            if name.startswith('cover:'):
+                owned_cover.append(name.split(':', 1)[1])
+            else:
+                owned_resume.append(name)
+        return {
+            'plan_type': plan_type,
+            'pro': pro,
+            'ai_credits': int(u.get('ai_credits') or 0),
+            'downloads': int(u.get('resume_limit') or 0),
+            'owned': {'resume': owned_resume, 'cover': owned_cover},
+        }
+    except Exception as exc:
+        print(f"Pricing overview warning: {exc}")
+        return None
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
 
 @app.route('/pricing')
 @guest_cached
 def pricing():
-    return render_template('pricing.html')
+    resume_tpls, cover_tpls, fan_previews = _pricing_catalog_data()
+    saving = PLAN_CATALOG['monthly']['price'] * 12 - PLAN_CATALOG['yearly']['price']
+    return render_template(
+        'pricing.html',
+        plans=PLAN_CATALOG,
+        packs=TOPUP_PACKS,
+        free=FREE_ALLOWANCE,
+        saving=saving,
+        resume_tpls=resume_tpls,
+        cover_tpls=cover_tpls,
+        fan_previews=fan_previews,
+        ov=_pricing_overview(),
+    )
 
 # --- GOOGLE LOGIN ROUTES ---
 @app.route('/login/google')
@@ -2216,6 +2582,23 @@ def generate_ai_summary():
     if 'user_id' not in session:
         return jsonify({'error': 'Unauthorized'}), 401
 
+    data = request.get_json(silent=True) or {}
+    full_name = str(data.get('full_name') or '')
+    custom_prompt = str(data.get('custom_prompt') or '')
+    is_interview_req = (
+        str(data.get('source') or '').strip().lower() == 'interview_prep'
+        or full_name.strip().lower() in ('interview questions', 'interview answer')
+        or 'interview question' in custom_prompt.lower()
+    )
+    if is_interview_req and not _user_has_subscription(session['user_id']):
+        return jsonify({
+            'success': False,
+            'error': 'SUBSCRIPTION_REQUIRED',
+            'message': 'AI Interview Prep is available exclusively for paid plan subscribers. Upgrade to unlock!',
+            'url': '/pricing#plans',
+            'label': 'View Plans',
+        }), 403
+
     # 2. Credits Check & Deduct (-1)
     has_credits, remaining_credits = check_and_deduct_credits(session['user_id'])
     
@@ -2227,12 +2610,9 @@ def generate_ai_summary():
         }), 403
 
     try:
-        data = request.json
-        full_name = data.get('full_name', '')
         job_title = data.get('job_title', '')
         technical_skills = data.get('technical_skills', '')
         experience_count = data.get('experience_count', 0)
-        custom_prompt = data.get('custom_prompt', '')
         
         # If custom prompt is provided, use it
         if custom_prompt:
@@ -2690,12 +3070,280 @@ def ai_health_check():
     })
 
 # ==========================================
-# COVER LETTER ROUTE
+# COVER LETTER ROUTES (Builder, Gallery, Save/Load & Export)
 # ==========================================
+_cover_table_ensured = False
+_cover_table_lock = threading.Lock()
+
+
+def ensure_cover_letters_table(cursor, conn=None):
+    """Create saved_cover_letters table on first use if it does not already exist."""
+    global _cover_table_ensured
+    if _cover_table_ensured:
+        return
+    with _cover_table_lock:
+        if _cover_table_ensured:
+            return
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS saved_cover_letters (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                user_id INT NOT NULL,
+                title VARCHAR(160) NOT NULL DEFAULT 'Untitled cover letter',
+                template_name VARCHAR(64) NOT NULL DEFAULT 'classic',
+                data LONGTEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                INDEX idx_cover_user_updated (user_id, updated_at)
+            )
+        """)
+        if conn:
+            conn.commit()
+        _cover_table_ensured = True
+
+
+def _cover_entitlements():
+    """Return user Pro status and unlocked cover template IDs without crashing when DB is offline."""
+    user_id = session.get('user_id')
+    if not user_id:
+        return {'pro': False, 'cover': []}
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = get_safe_cursor(conn)
+        cursor.execute("SELECT plan_type FROM users WHERE id = %s", (user_id,))
+        u = cursor.fetchone()
+        plan = str((u.get('plan_type') if isinstance(u, dict) else u[0]) or 'Free').strip() if u else 'Free'
+        is_pro = is_pro_plan(plan)
+        cursor.execute("SELECT LOWER(template_name) as t_name FROM user_purchases WHERE user_id = %s", (user_id,))
+        rows = cursor.fetchall() or []
+        unlocked = []
+        for row in rows:
+            val = (row['t_name'] if isinstance(row, dict) else row[0]) or ''
+            if val.startswith('cover:'):
+                unlocked.append(val.split(':', 1)[1])
+            elif val in cover_all_specs():
+                unlocked.append(val)
+        return {'pro': is_pro, 'cover': unlocked}
+    except Exception as exc:
+        print(f"Cover entitlements warning: {exc}")
+        return {'pro': False, 'cover': []}
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
+
+def _check_cover_template_access(conn, tid):
+    """Return (allowed, error_code) for a cover letter template ID."""
+    spec = cover_all_specs().get(tid)
+    if not spec or not spec.get('premium'):
+        return True, None
+    user_id = session.get('user_id')
+    if not user_id:
+        return False, 'login_required'
+    cursor = get_safe_cursor(conn)
+    try:
+        cursor.execute("SELECT plan_type FROM users WHERE id = %s", (user_id,))
+        u = cursor.fetchone()
+        plan = str((u.get('plan_type') if isinstance(u, dict) else u[0]) or 'Free').strip() if u else 'Free'
+        if is_pro_plan(plan):
+            return True, None
+        cursor.execute(
+            "SELECT id FROM user_purchases WHERE user_id = %s AND LOWER(template_name) IN (%s, %s) LIMIT 1",
+            (user_id, f"cover:{tid}", tid),
+        )
+        if cursor.fetchone():
+            return True, None
+        return False, 'premium'
+    finally:
+        cursor.close()
+
+
+def _resolve_template_pricing(cursor, template_name, kind=''):
+    """Authoritative server-side price lookup for both resume and cover letter templates."""
+    raw = normalize_template_name(template_name, default='')
+    if not raw:
+        return '', None, False
+    if kind == 'cover' or raw.startswith('cover:'):
+        base_id = raw.split(':', 1)[1] if raw.startswith('cover:') else raw
+        spec = cover_all_specs().get(base_id)
+        if not spec:
+            return raw, None, False
+        return f"cover:{base_id}", float(spec.get('price') or 0), bool(spec.get('premium'))
+    cursor.execute("SELECT price, is_premium FROM templates WHERE LOWER(name) = %s LIMIT 1", (raw,))
+    row = cursor.fetchone()
+    if row:
+        price = float(row['price'] if isinstance(row, dict) else row[0] or 0)
+        is_prem = bool(row.get('is_premium') if isinstance(row, dict) else row[1])
+        return raw, price, is_prem
+    spec = all_specs().get(raw)
+    if not spec:
+        return raw, None, False
+    return raw, float(spec.get('price') or 0), bool(spec.get('premium'))
+
+
 @app.route('/cover-letter')
 @guest_cached
 def cover_letter_builder():
-    return render_template('cover_letter.html')
+    lid = request.args.get('id', type=int)
+    if lid and not session.get('user_id'):
+        return redirect(url_for('login_page', next=request.full_path.rstrip('?')))
+    tpl = normalize_template_name(request.args.get('template'), default='')
+    specs_map = cover_all_specs()
+    return render_template(
+        'cover_letter.html',
+        letter_id=lid,
+        initial_template=tpl if tpl in specs_map else '',
+        specs=cover_browser_specs(),
+        fonts=font_list(),
+        templates=cover_list_templates(),
+        ent=_cover_entitlements(),
+    )
+
+
+@app.route('/cover-letter/templates')
+@guest_cached
+def cover_letter_templates():
+    return render_template(
+        'cover_letter_templates.html',
+        templates=cover_list_templates(),
+        q=request.args.get('q', '')[:60],
+        ent=_cover_entitlements(),
+    )
+
+
+@app.route('/api/cover-letter/export/<fmt>', methods=['POST'])
+@rate_limit(30, 600, key_func=user_or_ip_key)
+def cover_letter_export(fmt):
+    exporters = {
+        'pdf': (render_cover_pdf, 'application/pdf', 'downloaded_cover_pdf'),
+        'docx': (render_cover_docx, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'downloaded_cover_docx'),
+        'txt': (render_cover_txt, 'text/plain; charset=utf-8', 'downloaded_cover_txt'),
+    }
+    if fmt not in exporters:
+        return jsonify({'error': 'not_found', 'message': 'Unsupported export format.'}), 404
+    if 'user_id' not in session:
+        return jsonify({'error': 'login_required', 'message': 'Log in to download your cover letter.',
+                        'url': '/login?tab=signup', 'label': 'Log in'}), 401
+
+    conn = get_db_connection()
+    cursor = get_safe_cursor(conn)
+    try:
+        body = request.get_json(silent=True) or {}
+        letter = clean_letter(body.get('data'))
+        tid = letter['design']['template']
+
+        allowed, err_code = _check_cover_template_access(conn, tid)
+        if not allowed:
+            spec = cover_all_specs()[tid]
+            return jsonify({
+                'error': 'premium',
+                'message': f"The {spec['name']} cover letter template is premium. Unlock it for ₹{spec['price']} or get Pro to download.",
+                'url': '/pricing',
+                'label': 'See pricing',
+            }), 403
+
+        cursor.execute("SELECT COALESCE(plan_type, 'Free') as plan_type, COALESCE(resume_limit, 3) as resume_limit FROM users WHERE id = %s", (session['user_id'],))
+        user = cursor.fetchone()
+        current_plan = str(user['plan_type']).strip().capitalize() if user else 'Free'
+        current_limit = int(user['resume_limit']) if user else 3
+        if current_plan == 'Free' and current_limit <= 0:
+            return jsonify({'error': 'limit', 'message': 'You have used all your free downloads. Upgrade to keep downloading.',
+                            'url': '/pricing', 'label': 'Get Pro'}), 402
+
+        render_fn, mime, activity_type = exporters[fmt]
+        out_bytes = render_fn(letter)
+        if not out_bytes:
+            return jsonify({'error': 'failed', 'message': 'Could not generate file.'}), 500
+
+        if current_plan == 'Free':
+            cursor.execute("UPDATE users SET resume_limit = %s WHERE id = %s", (current_limit - 1, session['user_id']))
+        cursor.execute("INSERT INTO resume_activity (user_id, activity_type, details, created_at) VALUES (%s, %s, %s, NOW())",
+                       (session['user_id'], activity_type, tid))
+        cursor.execute("UPDATE users SET last_active = NOW() WHERE id = %s", (session['user_id'],))
+        conn.commit()
+
+        safe_name = re.sub(r"[^A-Za-z0-9]+", "_", letter['sender'].get('name') or '').strip("_") or "My"
+        if fmt == 'pdf':
+            person_name = (letter['sender'].get('name') or '').strip()
+            archive_title = f"{person_name} Cover Letter" if person_name else "My Cover Letter"
+            threading.Thread(
+                target=_archive_pdf_async,
+                args=(session['user_id'], bytes(out_bytes), archive_title, f"cover:{tid}"),
+                daemon=True,
+            ).start()
+
+        return send_file(io.BytesIO(out_bytes), mimetype=mime, as_attachment=True, download_name=f"{safe_name}_Cover_Letter.{fmt}")
+    except Exception as e:
+        print(f"Cover letter export error ({fmt}): {e}")
+        return jsonify({'error': 'server_error', 'message': 'Download failed on server. Please try again.'}), 500
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
+
+@app.route('/api/cover-letter/save', methods=['POST'])
+def cover_letter_save():
+    if 'user_id' not in session:
+        return jsonify({'success': False, 'error': 'login_required', 'message': 'Log in to save your cover letter.'}), 401
+    body = request.get_json(silent=True) or {}
+    letter = clean_letter(body.get('data'))
+    title = " - ".join(x for x in (letter['job']['position'], letter['recipient']['company']) if x)[:150] or \
+        (letter['sender']['name'] + " cover letter").strip()[:150] or "Untitled cover letter"
+    payload = json.dumps(letter, separators=(",", ":"))
+    lid = body.get('id')
+
+    conn = get_db_connection()
+    cursor = get_safe_cursor(conn)
+    try:
+        ensure_cover_letters_table(cursor, conn)
+        if lid:
+            cursor.execute("SELECT id FROM saved_cover_letters WHERE id = %s AND user_id = %s", (int(lid), session['user_id']))
+            if not cursor.fetchone():
+                return jsonify({'success': False, 'error': 'not_found', 'message': 'Saved cover letter not found.'}), 404
+            cursor.execute(
+                "UPDATE saved_cover_letters SET title=%s, template_name=%s, data=%s, updated_at=NOW() WHERE id=%s AND user_id=%s",
+                (title, letter['design']['template'], payload, int(lid), session['user_id']),
+            )
+        else:
+            cursor.execute(
+                "INSERT INTO saved_cover_letters (user_id, title, template_name, data) VALUES (%s, %s, %s, %s)",
+                (session['user_id'], title, letter['design']['template'], payload),
+            )
+            lid = cursor.lastrowid
+            cursor.execute("INSERT INTO resume_activity (user_id, activity_type, details) VALUES (%s, 'created_cover_letter', %s)",
+                           (session['user_id'], letter['design']['template']))
+        conn.commit()
+        return jsonify({'success': True, 'id': int(lid), 'title': title})
+    except Exception as exc:
+        print(f"Cover letter save error: {exc}")
+        return jsonify({'success': False, 'message': 'Could not save cover letter right now.'}), 500
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@app.route('/api/cover-letter/load/<int:lid>')
+def cover_letter_load(lid):
+    if 'user_id' not in session:
+        return jsonify({'error': 'login_required', 'message': 'Log in to open your cover letter.'}), 401
+    conn = get_db_connection()
+    cursor = get_safe_cursor(conn)
+    try:
+        ensure_cover_letters_table(cursor, conn)
+        cursor.execute("SELECT data FROM saved_cover_letters WHERE id = %s AND user_id = %s", (lid, session['user_id']))
+        row = cursor.fetchone()
+        if not row:
+            return jsonify({'error': 'not_found'}), 404
+        raw = row['data'] if isinstance(row, dict) else row[0]
+        return jsonify({'id': lid, 'data': json.loads(raw)})
+    finally:
+        cursor.close()
+        conn.close()
 
 
 # ==========================================
@@ -3331,7 +3979,7 @@ def get_templates():
         elif t['name'] in purchased_templates:
             t['user_has_access'] = True
             
-        elif user_plan in ['Standard', 'Premium', 'Lifetime']: # 🟢 FIX: Lifetime added here
+        elif is_pro_plan(user_plan):
             t['user_has_access'] = True
         elif user_plan == 'Basic' and t['plan_level'] == 'Basic':
             t['user_has_access'] = True
@@ -3356,24 +4004,20 @@ def create_template_order():
         
     try:
         data = request.get_json(silent=True) or {}
-        template_name = normalize_template_name(data.get('template_name'), default='')
+        kind = str(data.get('kind', '') or '').strip().lower()
         plan_type = str(data.get('plan_type', '')).strip().lower() # 'single' or 'lifetime'
-        if not template_name or plan_type not in ('single', 'lifetime'):
+        if plan_type not in ('single', 'lifetime'):
             return jsonify({'success': False, 'message': 'Invalid template or purchase type.'}), 400
     
         conn = get_db_connection()
         cursor = get_safe_cursor(conn)
         try:
-            # 1. Database se asali price fetch karo (Security ke liye)
-            cursor.execute("SELECT price, is_premium FROM templates WHERE LOWER(name) = %s LIMIT 1", (template_name,))
-            template_data = cursor.fetchone()
-            
-            if not template_data:
+            # 1. Server-side authoritative price lookup (resume or cover letter template)
+            stored_name, base_price, is_premium = _resolve_template_pricing(cursor, data.get('template_name'), kind=kind)
+            if not stored_name or base_price is None:
                 return jsonify({'success': False, 'message': 'Template not found'}), 404
-            if not template_data.get('is_premium'):
+            if not is_premium:
                 return jsonify({'success': False, 'message': 'This template is already free.'}), 400
-                
-            base_price = float(template_data['price'] if isinstance(template_data, dict) else template_data[0])
             if base_price <= 0:
                 return jsonify({'success': False, 'message': 'Invalid template price configured.'}), 400
             
@@ -3387,7 +4031,7 @@ def create_template_order():
                 "currency": "INR",
                 "receipt": receipt_id,
                 "notes": {
-                    "template": template_name, 
+                    "template": stored_name, 
                     "user": str(session['user_id']),
                     "access_type": plan_type
                 }
@@ -3453,12 +4097,10 @@ def verify_template_payment():
 
         conn = get_db_connection()
         cursor = get_safe_cursor(conn)
-        cursor.execute("SELECT price FROM templates WHERE LOWER(name) = %s LIMIT 1", (template_name,))
-        template_data = cursor.fetchone()
-        if not template_data:
+        stored_name, base_price, _is_prem = _resolve_template_pricing(cursor, template_name)
+        if not stored_name or base_price is None:
             return jsonify({'success': False, 'message': 'Template not found.'}), 404
 
-        base_price = float(template_data['price'] if isinstance(template_data, dict) else template_data[0])
         final_price = base_price if plan_type == 'single' else base_price * 3
         expected_paise = int(round(final_price * 100))
 
@@ -3469,7 +4111,7 @@ def verify_template_payment():
         if not ok_entity:
             return jsonify({'success': False, 'message': err_msg}), 400
 
-        newly_done = fulfill_template_payment(conn, cursor, user_id, template_name, plan_type, final_price, payment_id)
+        newly_done = fulfill_template_payment(conn, cursor, user_id, stored_name, plan_type, final_price, payment_id)
         return jsonify({
             'success': True,
             'message': f'Template Unlocked for {plan_type}!' if newly_done else 'Payment already processed.'
@@ -4515,29 +5157,27 @@ def check_download_limit():
 
 @app.route('/checkout')
 def checkout():
-    # 🔒 Security: Sirf Login user hi aa sakta hai
     if 'user_id' not in session:
         return redirect(url_for('login_page'))
-    
-    plan = request.args.get('plan')
-    cycle = request.args.get('cycle')
-    
-    # Prices Set karo (Backend side validation)
-   # Prices Set karo (Backend side validation)
-    prices = {
-        'basic': {'monthly': 199, 'yearly': 1990},
-        'standard': {'monthly': 499, 'yearly': 4990},
-        'premium': {'monthly': 999, 'yearly': 9990},
-        'lifetime': {'monthly': 2000, 'yearly': 2000} 
-    }
-    
-    # Amount nikalo
-    amount = prices.get(plan, {}).get(cycle, 0)
-    
-    if amount == 0:
-        return redirect(url_for('pricing')) # Galat plan select kiya to wapas bhejo
-    
-    return render_template('payment/checkout.html', plan=plan, cycle=cycle, amount=amount)
+
+    plan = str(request.args.get('plan') or 'monthly').strip().lower()
+    default_cycle = 'one_time' if plan == 'lifetime' else ('yearly' if plan in ('yearly', 'pro_yearly') else 'monthly')
+    cycle = str(request.args.get('cycle') or default_cycle).strip().lower()
+    amount = expected_plan_amount_rupees(plan, cycle)
+    if not amount:
+        return redirect(url_for('pricing'))
+
+    db_plan = canonical_plan_name(plan, cycle)
+    meta = PLAN_CATALOG.get(db_plan.lower(), {'title': f'{db_plan} Plan', 'short': cycle.replace('_', ' '), 'ai': 150})
+    return render_template(
+        'payment/checkout.html',
+        plan=plan,
+        cycle=cycle,
+        amount=amount,
+        plan_title=meta['title'],
+        plan_short=meta['short'],
+        plan_ai=meta['ai'],
+    )
 
 @app.route('/api/process-payment', methods=['POST'])
 def process_payment():
@@ -4623,7 +5263,7 @@ def verify_razorpay_payment():
         if str(notes.get('user_id')) != str(user_id):
             return jsonify({'success': False, 'message': 'Payment order does not belong to this account.'}), 403
 
-        plan_name = str(notes.get('plan', '')).strip().capitalize()
+        plan_name = str(notes.get('plan', '')).strip().lower()
         cycle = str(notes.get('cycle', 'monthly')).strip().lower()
         expected_amount = expected_plan_amount_rupees(plan_name, cycle)
         if expected_amount is None or str(order.get('currency') or '').upper() != 'INR' or int(order.get('amount', 0)) != int(expected_amount * 100):
@@ -4692,7 +5332,7 @@ def razorpay_webhook():
         # Case 1: Subscription Plan purchase (notes.plan + notes.user_id)
         if notes.get('plan') and notes.get('user_id'):
             user_id = int(notes['user_id'])
-            plan_name = str(notes['plan']).strip().capitalize()
+            plan_name = str(notes['plan']).strip().lower()
             cycle = str(notes.get('cycle', 'monthly')).strip().lower()
             expected_amount = expected_plan_amount_rupees(plan_name, cycle)
             if expected_amount is None:
@@ -4714,17 +5354,30 @@ def razorpay_webhook():
                 return '', 200
             conn = get_db_connection()
             cursor = get_safe_cursor(conn)
-            cursor.execute("SELECT price FROM templates WHERE LOWER(name) = %s LIMIT 1", (template_name,))
-            tpl = cursor.fetchone()
-            if not tpl:
+            stored_name, base_price, _is_prem = _resolve_template_pricing(cursor, template_name)
+            if not stored_name or base_price is None:
                 return '', 200
-            base_price = float(tpl['price'] if isinstance(tpl, dict) else tpl[0])
             final_price = base_price if plan_type == 'single' else base_price * 3
             expected_paise = int(round(final_price * 100))
             ok_entity, _ = validate_payment_entity(payment_entity, order_id, expected_paise, require_captured=require_cap)
             if not ok_entity:
                 return '', 200
-            fulfill_template_payment(conn, cursor, user_id, template_name, plan_type, final_price, payment_id)
+            fulfill_template_payment(conn, cursor, user_id, stored_name, plan_type, final_price, payment_id)
+
+        # Case 3: Top-Up Pack purchase (notes.pack + notes.user_id)
+        elif notes.get('pack') and notes.get('user_id'):
+            user_id = int(notes['user_id'])
+            pack_id = str(notes['pack']).strip().lower()
+            pack = TOPUP_PACKS.get(pack_id)
+            if not pack:
+                return '', 200
+            expected_paise = int(round(pack['price'] * 100))
+            ok_entity, _ = validate_payment_entity(payment_entity, order_id, expected_paise, require_captured=require_cap)
+            if not ok_entity:
+                return '', 200
+            conn = get_db_connection()
+            cursor = get_safe_cursor(conn)
+            fulfill_pack_payment(conn, cursor, user_id, pack_id, pack['price'], payment_id)
     except Exception as e:
         if conn:
             conn.rollback()
@@ -4739,6 +5392,93 @@ def razorpay_webhook():
     return '', 200
 
 
+@app.route('/api/create-pack-order', methods=['POST'])
+@rate_limit(10, 60, key_func=user_or_ip_key)
+def create_pack_order():
+    if 'user_id' not in session:
+        return jsonify({'error': 'Please login first'}), 401
+    if not razorpay_client:
+        return jsonify({'success': False, 'message': 'Payment service is not configured.'}), 503
+    try:
+        data = request.get_json(silent=True) or {}
+        pack_id = str(data.get('pack_id') or '').strip().lower()
+        pack = TOPUP_PACKS.get(pack_id)
+        if not pack:
+            return jsonify({'success': False, 'message': 'Invalid top-up pack.'}), 400
+        amount_paise = int(round(pack['price'] * 100))
+        order = razorpay_client.order.create(data={
+            'amount': amount_paise,
+            'currency': 'INR',
+            'receipt': f"pack_{session['user_id']}_{secrets.token_hex(4)}",
+            'notes': {'pack': pack_id, 'user_id': str(session['user_id'])},
+        })
+        return jsonify({
+            'success': True,
+            'order_id': order['id'],
+            'amount': order['amount'],
+            'currency': order.get('currency', 'INR'),
+            'key_id': RAZORPAY_KEY_ID,
+            'title': pack['title'],
+        })
+    except Exception as exc:
+        print(f"Pack order error: {exc}")
+        return jsonify({'success': False, 'message': 'Unable to create top-up order.'}), 500
+
+
+@app.route('/api/verify-pack-payment', methods=['POST'])
+@rate_limit(10, 60, key_func=user_or_ip_key)
+def verify_pack_payment():
+    if 'user_id' not in session:
+        return jsonify({'error': 'Unauthorized'}), 401
+    if not razorpay_client or not RAZORPAY_KEY_SECRET:
+        return jsonify({'success': False, 'message': 'Payment service is not configured.'}), 503
+
+    conn = None
+    cursor = None
+    try:
+        data = request.get_json(silent=True) or {}
+        order_id = str(data.get('razorpay_order_id') or '').strip()
+        payment_id = str(data.get('razorpay_payment_id') or '').strip()
+        signature = str(data.get('razorpay_signature') or '').strip()
+        if not verify_payment_signature_strict(RAZORPAY_KEY_SECRET, order_id, payment_id, signature):
+            return jsonify({'success': False, 'message': 'Payment verification failed!'}), 400
+
+        user_id = session['user_id']
+        order = razorpay_client.order.fetch(order_id)
+        payment = razorpay_client.payment.fetch(payment_id)
+        notes = order.get('notes') or {}
+        if str(notes.get('user_id')) != str(user_id):
+            return jsonify({'success': False, 'message': 'Payment order does not belong to this account.'}), 403
+        pack_id = str(notes.get('pack') or '').strip().lower()
+        pack = TOPUP_PACKS.get(pack_id)
+        if not pack:
+            return jsonify({'success': False, 'message': 'Invalid top-up order.'}), 400
+        expected_paise = int(round(pack['price'] * 100))
+        if str(order.get('currency') or '').upper() != 'INR' or int(order.get('amount', 0)) != expected_paise:
+            return jsonify({'success': False, 'message': 'Payment amount mismatch.'}), 400
+        ok_entity, err_msg = validate_payment_entity(payment, order_id, expected_paise, require_captured=False)
+        if not ok_entity:
+            return jsonify({'success': False, 'message': err_msg}), 400
+
+        conn = get_db_connection()
+        cursor = get_safe_cursor(conn)
+        newly_done = fulfill_pack_payment(conn, cursor, user_id, pack_id, pack['price'], payment_id)
+        return jsonify({
+            'success': True,
+            'message': f"{pack['title']} added to your account!" if newly_done else 'Payment already processed.',
+        })
+    except Exception as exc:
+        if conn:
+            conn.rollback()
+        print(f"Pack verification error: {exc}")
+        return jsonify({'success': False, 'message': 'Payment verification failed.'}), 500
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
+
 # ==========================================
 # 🔍 SEO ROUTES (Dynamic Sitemap for Render)
 # ==========================================
@@ -4751,7 +5491,7 @@ def robots_txt():
 
 # Only real, public, indexable pages. (/login, /careers, /press are excluded: login is private,
 # careers/press are placeholder pages.)
-SITEMAP_PAGES = ['/', '/builder', '/templates', '/pricing', '/cover-letter', '/interview-prep', '/blog',
+SITEMAP_PAGES = ['/', '/builder', '/templates', '/pricing', '/cover-letter', '/cover-letter/templates', '/interview-prep', '/blog',
                  '/about', '/contact-us', '/help-center', '/privacy-policy', '/terms-of-service', '/refund-policy']
 
 

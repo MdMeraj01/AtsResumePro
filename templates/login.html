@@ -298,17 +298,9 @@
         </div>
     </div>
 
-    <footer class="main-footer">
-        <div class="footer-content">
-            <p>&copy; 2026 ATS Resume Builder Pro. All rights reserved.</p>
-            <div class="footer-links">
-                <a href="{{ url_for('privacy_policy') }}">Privacy Policy</a>
-                <a href="{{ url_for('terms') }}">Terms of Service</a>
-                <a href="{{ url_for('contact_us') }}">Contact Us</a>
-                <a href="{{ url_for('help_center') }}">Support</a>
-            </div>
-        </div>
-    </footer>
+    <div style="width:100%;margin-top:3rem;">
+        {% include 'partials/footer.html' %}
+    </div>
 
     <div class="toast-container" id="toast-container"></div>
 

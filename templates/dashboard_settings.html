@@ -1,0 +1,96 @@
+{% from "components/icons.html" import icon %}
+{% from "components/dash_widgets.html" import dash_nav %}
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Settings | ATS Resume Pro</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
+
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/notify.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+
+<body class="page-dash">
+    {% include 'partials/navbar.html' %}
+
+    <main id="main-content">
+        <div class="dash narrow">
+            <header class="d-head">
+                <div>
+                    <h1>Settings</h1>
+                    <p class="muted">Your account details and security password.</p>
+                </div>
+                <div class="d-cta">
+                    <a class="btn btn-secondary" href="{{ url_for('logout') }}">{{ icon("log-out", 18) }}<span>Log out</span></a>
+                </div>
+            </header>
+
+            {{ dash_nav('settings') }}
+
+            <section class="d-card set-card" aria-labelledby="acc-h">
+                <h2 id="acc-h" class="d-h3">Account</h2>
+                <div class="avatar-row">
+                    <img src="{{ user.profile_pic }}" alt="{{ user.full_name }}" class="avatar-lg" referrerpolicy="no-referrer">
+                    <div>
+                        <p><strong>{{ user.full_name }}</strong></p>
+                        <p class="muted small">{{ plan_type }} Plan &middot; {{ user.ai_credits }} AI credits</p>
+                    </div>
+                </div>
+                <dl class="set-list">
+                    <div><dt>Email</dt><dd>{{ user.email }}</dd></div>
+                    <div><dt>Active Plan</dt><dd>{{ plan_type }}</dd></div>
+                    <div><dt>Member since</dt><dd>{{ user.joined_at if user.joined_at else '2026' }}</dd></div>
+                </dl>
+            </section>
+
+            <section class="d-card set-card" aria-labelledby="prof-h">
+                <h2 id="prof-h" class="d-h3">Your name</h2>
+                <form id="settingsNameForm" class="set-form">
+                    <label>
+                        <span>Full name</span>
+                        <input type="text" id="settingsNameInput" value="{{ user.full_name }}" required maxlength="80" autocomplete="name">
+                    </label>
+                    <button class="btn btn-primary" type="submit">Save name</button>
+                </form>
+            </section>
+
+            <section class="d-card set-card" aria-labelledby="pw-h">
+                <h2 id="pw-h" class="d-h3">Change password</h2>
+                <form id="settingsPasswordForm" class="set-form">
+                    <label>
+                        <span>Current password</span>
+                        <input type="password" id="currentPassword" placeholder="Enter current password" required autocomplete="current-password">
+                    </label>
+                    <label>
+                        <span>New password</span>
+                        <input type="password" id="newPassword" placeholder="At least 8 chars (A-Z, a-z, 0-9, symbol)" required minlength="8" autocomplete="new-password">
+                    </label>
+                    <label>
+                        <span>Confirm new password</span>
+                        <input type="password" id="confirmPassword" placeholder="Re-enter new password" required minlength="8" autocomplete="new-password">
+                    </label>
+                    <button class="btn btn-primary" type="submit">Update password</button>
+                </form>
+            </section>
+        </div>
+    </main>
+
+    <div class="toasts" id="toasts" role="region" aria-label="Notifications"></div>
+    {% include 'partials/footer.html' %}
+
+    <script defer src="{{ url_for('static', filename='js/navbar.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/notify.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+
+</html>

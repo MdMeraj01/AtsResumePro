@@ -1,0 +1,28 @@
+/* Cover letter builder: layout comes from resume-builder.css and template-gallery.css. */
+.page-cover .builder{padding-top:8px}
+.g-hero.compact{padding:36px 40px;margin-bottom:28px}
+.g-hero.compact h1{font-size:clamp(28px,3.4vw,46px)}
+.g-hero.compact .g-lead{font-size:17px;margin-top:14px}
+.g-hero.compact .g-fan{height:270px}
+.g-hero .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.b-title{font-size:28px;line-height:1.2;letter-spacing:-.02em;color:var(--navy)}
+.len-bar{cursor:default}
+.len-note{margin:-2px 16px 10px;font-size:13.5px;color:var(--text-2);min-height:20px}
+.len-bar.good .meter-bar span{background:#0F766E}
+.len-bar.long .meter-bar span{background:#B45309}
+.resume-use{margin:0 0 16px;padding:10px 12px;border-radius:8px;background:var(--tint);border:1px solid var(--tint-2);font-size:14.5px;display:flex;align-items:center;gap:8px;color:var(--navy)}
+.resume-use[hidden]{display:none}
+.field select{width:100%;height:46px;padding:0 12px;border:1px solid var(--input-border,#CBD5E1);border-radius:var(--radius);background:#fff;color:var(--text);font:400 15.5px var(--font)}
+.field select:focus,.field textarea:focus{outline:2px solid var(--focus);border-color:var(--focus)}
+.field textarea{height:auto;padding:12px 14px;line-height:1.55;resize:vertical}
+#resume-fill{color:var(--blue);font-weight:500}
+.finish-actions{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 8px}
+.link-btn{background:none;border:0;padding:4px 0;color:var(--primary);font:500 14.5px var(--font);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.link-btn.inline{margin-left:6px;padding:0}
+@media (max-width:900px){.g-hero.compact{padding:24px 20px}.g-hero.compact .g-fan{height:230px}}
+@media (max-width:700px){
+  .page-cover .builder{padding:4px 14px 40px}
+  .b-title{font-size:24px}
+  .field select{height:52px;font-size:16.5px}
+  .g-hero .actions .btn{flex:1}
+}

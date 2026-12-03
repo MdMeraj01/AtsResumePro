@@ -1452,9 +1452,10 @@ body.light-mode .bg-slate-950\/30 h4 {
     .template-card > div:first-child > img {
         width: 100% !important;
         height: 100% !important;
-        object-fit: cover !important;
-        object-position: top !important;
-        padding: 0 !important;
+        object-fit: contain !important;
+        object-position: top center !important;
+        background: #ffffff !important;
+        padding: 4px !important;
         transition: filter 0.3s ease, transform 0.3s ease !important;
     }
 

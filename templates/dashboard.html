@@ -1,763 +1,220 @@
+{% from "components/icons.html" import icon %}
+{% from "components/dash_widgets.html" import dash_nav, limit_card, doc_card %}
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
+
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>User Dashboard | ATS Resume Builder Pro</title>
-    {% if tw_built('media') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.media.min.css') }}">{% else %}<script src="https://cdn.tailwindcss.com"></script>{% endif %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | ATS Resume Pro</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
+
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet';document.documentElement.classList.add('fa-ready')">
-    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"></noscript>
-    <style>html:not(.fa-ready) i[class*="fa-"]{display:inline-block;width:1em;text-align:center}@font-face{font-family:"Font Awesome 6 Free";font-style:normal;font-weight:900;font-display:swap;src:url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-solid-900.woff2) format("woff2")}@font-face{font-family:"Font Awesome 6 Free";font-style:normal;font-weight:400;font-display:swap;src:url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-regular-400.woff2) format("woff2")}@font-face{font-family:"Font Awesome 6 Brands";font-style:normal;font-weight:400;font-display:swap;src:url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-brands-400.woff2) format("woff2")}</style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
-     
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/notify.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
 </head>
-<body class="bg-slate-950 min-h-screen text-gray-100 selection:bg-blue-500/30 selection:text-blue-200">
 
-    <!-- Background Blur Effects -->
-    <div class="fixed inset-0 overflow-hidden pointer-events-none -z-10">
-        <div class="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-600/10 rounded-full blur-[100px] opacity-50"></div>
-        <div class="absolute bottom-0 left-0 w-[500px] h-[500px] bg-purple-600/10 rounded-full blur-[100px] opacity-50"></div>
-    </div>
-
-    <!-- Navigation (Unified Collapsible Sidebar + Mobile Drawer) -->
+<body class="page-dash">
     {% include 'partials/navbar.html' %}
 
-    <!-- Main Content -->
-    <main class="pt-6 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        
-        <!-- Header Section -->
-        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
-            <div>
-                <h1 class="text-3xl font-bold text-white mb-2">Dashboard</h1>
-                <p class="text-gray-400">Welcome back, {{ user.full_name }}! Here's what's happening with your resumes.</p>
+    <main id="main-content">
+        <div class="dash">
+            <header class="d-head">
+                <div>
+                    <h1>Welcome back, {{ (user.full_name or 'User').split()[0] }}</h1>
+                    <p class="muted">Here is what you have made and what is left on your plan.</p>
+                </div>
+                <div class="d-cta">
+                    <a class="btn btn-primary" href="{{ url_for('builder') }}">{{ icon("plus-circle", 18) }}<span>Create resume</span></a>
+                    <a class="btn btn-secondary" href="{{ url_for('cover_letter_builder') }}"><span>Write cover letter</span></a>
+                </div>
+            </header>
+
+            {{ dash_nav('overview') }}
+
+            {% for l in limits if l.low %}
+            <div class="d-alert" role="status">
+                {{ icon("zap", 18) }}
+                <span>{% if l.left == 0 %}You have no {{ l.label|lower }} left.{% else %}You have only {{ l.left }} {{ l.label|lower }} left.{% endif %}</span>
+                <a class="btn btn-primary sm" href="{{ url_for('pricing') }}#topups">Get more</a>
             </div>
-            <div class="flex gap-3">
-                <a href="{{ url_for('builder') }}" class="btn-gradient px-6 py-2.5 rounded-xl text-white font-semibold shadow-lg shadow-blue-500/20 hover:scale-105 transition-transform flex items-center gap-2">
-                    <i class="fas fa-plus"></i> Create New Resume
-                </a>
-            </div>
-        </div>
+            {% endfor %}
 
-        <!-- Stats Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
-            <!-- Plan Card -->
-            <div class="glass-card p-6 rounded-2xl relative overflow-hidden group">
-                <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                    <i class="fas fa-crown text-6xl text-yellow-500"></i>
+            <section class="d-plan" aria-label="Your plan">
+                <span class="d-plan-ic">{{ icon("crown" if pro else "user", 22) }}</span>
+                <div class="d-plan-text">
+                    <h2>{% if pro %}{{ plan_type }} plan{% else %}Free plan{% endif %}</h2>
+                    <p class="muted">{% if pro %}Unlimited PDF/Word/Text downloads, all premium templates, and AI Interview Prep unlocked.{% else %}Upgrade to Monthly (&#8377;149), Yearly (&#8377;799), or Lifetime (&#8377;1,999) for unlimited downloads, all templates &amp; AI Interview Prep.{% endif %}</p>
                 </div>
-                <div class="relative z-10">
-                    <p class="text-gray-400 text-xs font-semibold uppercase tracking-wider mb-1">Current Plan</p>
-                    <h3 class="text-2xl font-bold text-white mb-1" aria-level="2">{{ user.plan_type }}</h3>
-                    <a href="{{ url_for('pricing') }}" class="text-xs text-blue-400 hover:text-blue-300 flex items-center gap-1">
-                        Upgrade Plan <i class="fas fa-arrow-right"></i>
-                    </a>
-                </div>
-            </div>
-             
-            <!-- Resumes Created Card -->
-            <div class="glass-card p-6 rounded-2xl relative overflow-hidden group">
-                <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                    <i class="fas fa-file-alt text-6xl text-blue-500"></i>
-                </div>
-                <div class="relative z-10">
-                    <p class="text-gray-400 text-xs font-semibold uppercase tracking-wider mb-1">Resumes Created</p>
-                    <h3 class="text-2xl font-bold text-white mb-1">
-                        {% set ns = namespace(created=0) %}
-                        {% for stat in stats %}
-                            {% if stat.activity_type == 'created' %}
-                                {% set ns.created = stat.count %}
-                            {% endif %}
-                        {% endfor %}
-                        {{ ns.created }}
-                    </h3>
-                    <p class="text-xs text-gray-500">Total documents</p>
-                </div>
-            </div>
+                <a class="btn {{ 'btn-secondary' if pro else 'btn-primary' }}" href="{{ url_for('pricing') }}#plans">{{ 'Manage plan' if pro else 'Upgrade plan' }}</a>
+            </section>
 
-            <!-- Downloads Card -->
-            <div class="glass-card p-6 rounded-2xl relative overflow-hidden group">
-                <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                    <i class="fas fa-download text-6xl text-green-500"></i>
-                </div>
-                <div class="relative z-10">
-                    <p class="text-gray-400 text-xs font-semibold uppercase tracking-wider mb-1">Total Downloads</p>
-                    <h3 class="text-2xl font-bold text-white mb-1">
-                        {% set ns = namespace(downloads=0) %}
-                        {% for stat in stats %}
-                            {% if 'downloaded' in stat.activity_type %}
-                                {% set ns.downloads = ns.downloads + stat.count %}
-                            {% endif %}
-                        {% endfor %}
-                        {{ ns.downloads }}
-                    </h3>
-                    <p class="text-xs text-gray-500">PDF & DOCX</p>
-                </div>
-            </div>
+            <section class="d-sec" aria-labelledby="lim-h">
+                <h2 id="lim-h" class="d-h">Your limits</h2>
+                <div class="lims">{% for l in limits %}{{ limit_card(l) }}{% endfor %}</div>
+            </section>
 
-            <!-- Cover Letters Card -->
-            <div class="glass-card p-6 rounded-2xl relative overflow-hidden group">
-                <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                    <i class="fas fa-envelope-open-text text-6xl text-pink-500"></i>
-                </div>
-                <div class="relative z-10">
-                    <p class="text-gray-400 text-xs font-semibold uppercase tracking-wider mb-1">Cover Letters</p>
-                    <h3 class="text-2xl font-bold text-white mb-1">
-                        {% set ns = namespace(cl=0) %}
-                        {% for stat in stats %}
-                            {% if stat.activity_type == 'cover_letter_created' %}
-                                {% set ns.cl = stat.count %}
-                            {% endif %}
-                        {% endfor %}
-                        {{ ns.cl }}
-                    </h3>
-                    <p class="text-xs text-gray-500">Generated by AI</p>
-                </div>
-            </div>
-
-            <!-- AI Credits Card -->
-            <div class="glass-card p-6 rounded-2xl relative overflow-hidden group border border-purple-500/20">
-                <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                    <i class="fas fa-robot text-6xl text-purple-500"></i>
-                </div>
-                <div class="relative z-10">
-                    <div class="flex justify-between items-start mb-2">
-                        <p class="text-gray-400 text-xs font-semibold uppercase tracking-wider">AI Credits Left</p>
-                        <span class="bg-purple-500/20 text-purple-300 text-[10px] px-2 py-0.5 rounded-full border border-purple-500/30">
-                            PRO FEATURE
-                        </span>
-                    </div>
-                    
-                    <h3 class="text-3xl font-bold text-white mb-1 flex items-baseline gap-2">
-                        <span class="ai-credit-count">{{ user.ai_credits }}</span>
-                        <span class="text-sm text-gray-500 font-normal">/ 5</span>
-                    </h3>
-
-                    <div class="w-full bg-gray-700 h-1.5 rounded-full mt-3 overflow-hidden">
-                        {% set credit_pct = [100, [0, (((user.ai_credits or 0) | float) / 5.0 * 100)] | max] | min %}
-                        <div class="bg-gradient-to-r from-purple-500 to-pink-500 h-full rounded-full transition-all duration-500" 
-                             data-progress-width="{{ credit_pct | round(0) | int }}"></div>
-                    </div>
-                    
-                    <p class="text-xs text-gray-500 mt-2">
-                        {% if user.ai_credits == 0 %}
-                            <a href="{{ url_for('pricing') }}" class="text-red-400 hover:text-red-300 font-bold underline">
-                                Credits Empty! Upgrade Now
-                            </a>
-                        {% else %}
-                            Used for Cover Letter & Summary
-                        {% endif %}
-                    </p>
-                </div>
-            </div>
-
-            <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-lg mb-6 border border-gray-100 dark:border-gray-700">
-    <div class="flex justify-between items-center mb-4">
-        <div>
-            <h3 class="font-bold text-gray-900 dark:text-white">Current Plan</h3>
-            <span class="text-xs font-semibold px-2 py-1 rounded bg-blue-100 text-blue-600 uppercase">{{ plan_type }}</span>
-        </div>
-        
-        {% if plan_type == 'Free' %}
-            <div class="text-right">
-                <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ resume_limit }}<span class="text-sm text-gray-400">/3</span></p>
-                <p class="text-xs text-gray-500">Downloads Left</p>
-            </div>
-        {% else %}
-            <div class="text-right">
-                <span class="text-2xl font-bold text-green-500">∞</span>
-                <p class="text-xs text-gray-500">Unlimited</p>
-            </div>
-        {% endif %}
-    </div>
-
-    {% if plan_type == 'Free' %}
-        <div class="w-full bg-gray-200 rounded-full h-2.5 dark:bg-gray-700 mb-4">
-            <div class="bg-gradient-to-r from-blue-500 to-purple-600 h-2.5 rounded-full" data-progress-width="{{ limit_percent | default(0) }}"></div>
-        </div>
-        
-        {% if resume_limit == 0 %}
-            <a href="{{ url_for('pricing') }}" class="block w-full py-2 bg-red-600 text-white text-center text-sm font-bold rounded-lg hover:bg-red-700">
-                Upgrade Now to Download
-            </a>
-        {% endif %}
-    {% endif %}
-</div>
-        </div>
-
-        <!-- My Resumes Section -->
-        <section class="mt-8">
-            <div class="flex items-center justify-between mb-6">
-                <h2 class="text-2xl font-bold text-gray-900 dark:text-white">My Resumes</h2>
-                <a href="/builder" class="text-sm text-blue-600 hover:text-blue-700 font-medium">+ Create New</a>
-            </div>
-
-            {% if my_resumes %}
-            <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                {% for resume in my_resumes %}
-                <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-md transition-all group">
-                    <div class="h-40 bg-gray-100 dark:bg-gray-900 relative overflow-hidden">
-                       {% set tpl_slug = (resume.template_name or 'default') | lower %}
-                       <img src="{{ url_for('static', filename='images/template-previews/' + ('classic.png' if tpl_slug == 'default' else tpl_slug + '.png')) }}" 
-                        alt="{{ tpl_slug }}" 
-                        class="w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-500"
-                         onerror="this.onerror=null;this.src='https://via.placeholder.com/400x300/1e293b/ffffff?text=Resume+Preview';">
-                        
-                        <div class="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                            <a href="/builder?id={{ resume.id }}" class="bg-white text-blue-600 px-4 py-2 rounded-lg font-bold text-sm transform hover:scale-105 transition-transform">
-                                <i class="fas fa-edit mr-2"></i> Edit Now
-                            </a>
-                        </div>
-                    </div>
-
-                    <div class="p-4">
-                        <h3 class="font-bold text-gray-900 dark:text-white truncate">{{ resume.title }}</h3>
-                        <div class="flex justify-between items-center mt-2">
-                            <span class="text-xs text-gray-500 uppercase bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">{{ resume.template_name or 'default' }}</span>
-                            <span class="text-xs text-gray-400">{{ resume.updated_at.strftime('%d %b') if resume.updated_at else 'Recently' }}</span>
-                        </div>
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-            {% else %}
-            <div class="text-center py-12 bg-gray-50 dark:bg-slate-800/50 rounded-2xl border border-dashed border-gray-300 dark:border-gray-700">
-                <div class="w-16 h-16 bg-blue-100 dark:bg-blue-900/30 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <i class="fas fa-file-invoice text-2xl"></i>
-                </div>
-                <h3 class="text-lg font-medium text-gray-900 dark:text-white">No resumes created yet</h3>
-                <p class="text-gray-500 mb-6">Start building your professional resume now.</p>
-                <a href="/builder" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors">Create Resume</a>
-            </div>
-            {% endif %}
-        </section>
-
-        <section class="mt-8 mb-10">
-            <div class="flex items-center justify-between mb-6">
-                <div class="flex items-center gap-3">
-                    <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Premium Unlocked</h2>
-                    <span class="bg-yellow-500/20 text-yellow-500 border border-yellow-500/30 text-[10px] px-2 py-0.5 rounded-full font-bold">VIP</span>
-                </div>
-                <a href="{{ url_for('templates_section') }}" class="text-sm text-yellow-500 hover:text-yellow-400 font-medium transition-colors">
-                    Browse More <i class="fas fa-arrow-right ml-1"></i>
-                </a>
-            </div>
-
-            {% if purchased_templates %}
-            <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                {% for pt in purchased_templates %}
-                <div class="bg-slate-800/80 rounded-2xl border border-gray-700 overflow-hidden hover:border-yellow-500/50 hover:shadow-lg hover:shadow-yellow-500/10 transition-all relative group">
-                    
-                    {% if pt.access_type == 'lifetime' %}
-                    <div class="absolute top-0 right-0 bg-gradient-to-r from-purple-600 to-pink-500 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl shadow-md z-10 animate-pulse">
-                        <i class="fas fa-infinity mr-1"></i> LIFETIME
-                    </div>
-                    {% else %}
-                    <div class="absolute top-0 right-0 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl shadow-md z-10">
-                        <i class="fas fa-file-export mr-1"></i> SINGLE USE
-                    </div>
-                    {% endif %}
-
-                    <div class="p-5 flex flex-col h-full">
-                        <div class="w-12 h-12 bg-gradient-to-br from-yellow-400 to-orange-500 text-white rounded-xl flex items-center justify-center text-xl mb-4 shadow-lg group-hover:scale-110 transition-transform">
-                            <i class="fas fa-crown"></i>
-                        </div>
-                        
-                        <h3 class="font-bold text-white text-lg capitalize mb-1">{{ pt.template_name }}</h3>
-                        <p class="text-xs text-gray-400 mb-6">
-                            Unlocked on: <span class="text-gray-300 font-mono">{{ pt.purchase_date if pt.purchase_date else 'Recently' }}</span>
-                        </p>
-                        
-                        <div class="mt-auto">
-                            <a href="/builder?template={{ pt.template_name }}" class="w-full flex items-center justify-center gap-2 py-2.5 bg-white/5 hover:bg-yellow-500 hover:text-gray-900 text-yellow-500 border border-yellow-500/30 rounded-xl text-sm font-bold transition-all">
-                                <i class="fas fa-magic"></i> Use Template
-                            </a>
-                        </div>
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-            {% else %}
-            <div class="text-center py-12 glass-card rounded-3xl border border-dashed border-gray-700 relative overflow-hidden">
-                <div class="absolute inset-0 bg-gradient-to-r from-yellow-500/5 to-orange-500/5 pointer-events-none"></div>
-                <div class="w-20 h-20 bg-yellow-500/10 text-yellow-500 rounded-full flex items-center justify-center mx-auto mb-4 border border-yellow-500/20 shadow-[0_0_30px_rgba(234,179,8,0.2)]">
-                    <i class="fas fa-gem text-3xl"></i>
-                </div>
-                <h3 class="text-xl font-bold text-white mb-2">No Premium Templates Yet</h3>
-                <p class="text-gray-400 mb-6 max-w-md mx-auto">Upgrade your resume with our premium designs. Stand out from the crowd and get hired faster.</p>
-                <a href="{{ url_for('templates_section') }}" class="inline-flex items-center gap-2 bg-gradient-to-r from-yellow-500 to-orange-600 text-white px-8 py-3 rounded-xl hover:scale-105 transition-transform font-bold shadow-lg shadow-orange-500/20">
-                    <i class="fas fa-crown"></i> Explore Premium
-                </a>
-            </div>
-            {% endif %}
-        </section>
-         
-        <!-- Refer & Earn Card (With Live Dynamic User Link) -->
-{% set ref_code = user.referral_code or current_user.referral_code %}
-{% set user_referral_url = site_url ~ "/login?tab=signup&ref=" ~ ref_code %}
-
-<div class="bg-gradient-to-r from-indigo-900 via-purple-900 to-slate-900 rounded-3xl p-6 text-white shadow-2xl mt-8 border border-purple-500/30 relative overflow-hidden">
-    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 relative z-10">
-        
-        <!-- Left Side: Offer Details & Live Counter -->
-        <div class="max-w-xl">
-            <span class="bg-yellow-400 text-gray-950 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-md">
-                🎁 Refer & Earn Rewards
-            </span>
-            <h3 class="text-2xl font-bold mt-3 text-white">Invite 3 Friends, Get Free Premium Templates!</h3>
-            <p class="text-sm text-purple-200 mt-2 leading-relaxed">
-                • <b>3 Friends Sign Up:</b> Get 1 Premium Template Free.<br>
-                • <b>Any Friend Subscribes:</b> Get <b>15 Days Unlimited Pro Booster</b> (Credits + 3 Templates + Unlimited Downloads)!
-            </p>
-
-            <!-- 🎯 LIVE PROGRESS TRACKER BAR -->
-            <div class="mt-4 flex flex-wrap items-center gap-3">
-                <div class="bg-black/50 border border-purple-400/40 px-4 py-2 rounded-xl flex items-center gap-2.5 shadow-inner">
-                    <i class="fas fa-users text-yellow-400 text-base"></i>
-                    <span class="text-xs text-gray-300 font-semibold">Friends Joined:</span>
-                    <span class="text-lg font-black text-yellow-300">{{ referral_count | default(0) }}</span>
-                    <span class="text-xs text-gray-400 font-bold">/ 3</span>
+            <section class="d-sec" aria-labelledby="act-h">
+                <h2 id="act-h" class="d-h">Your activity</h2>
+                <div class="tiles">
+                    <article class="tile">
+                        <p class="tile-n">{{ usage.ai_total }}</p>
+                        <p class="tile-l">AI uses</p>
+                        <p class="tile-s">Resume {{ usage.ai.resume }} &middot; Cover letter {{ usage.ai.cover }}</p>
+                    </article>
+                    <article class="tile">
+                        <p class="tile-n">{{ usage.download_total.resume }}</p>
+                        <p class="tile-l">Resume downloads</p>
+                        <p class="tile-s">PDF {{ usage.download.resume.pdf }} &middot; Word {{ usage.download.resume.docx }} &middot; Text {{ usage.download.resume.txt }}</p>
+                    </article>
+                    <article class="tile">
+                        <p class="tile-n">{{ usage.download_total.cover }}</p>
+                        <p class="tile-l">Cover letter downloads</p>
+                        <p class="tile-s">PDF {{ usage.download.cover.pdf }} &middot; Word {{ usage.download.cover.docx }} &middot; Text {{ usage.download.cover.txt }}</p>
+                    </article>
+                    <article class="tile">
+                        <p class="tile-n">{{ n_resumes + n_letters }}</p>
+                        <p class="tile-l">Saved documents</p>
+                        <p class="tile-s">Resumes {{ n_resumes }} &middot; Cover letters {{ n_letters }}</p>
+                    </article>
                 </div>
 
-                {% if referral_count and referral_count >= 3 %}
-                    <span class="bg-gradient-to-r from-green-500 to-emerald-600 text-white text-xs px-3.5 py-2 rounded-xl font-bold flex items-center gap-1.5 shadow-lg animate-bounce">
-                        <i class="fas fa-check-circle"></i> 🎉 Reward Unlocked!
-                    </span>
-                {% else %}
-                    <span class="text-xs text-purple-300 bg-purple-950/70 border border-purple-500/30 px-3 py-2 rounded-xl">
-                        🔥 {{ 3 - (referral_count | default(0)) }} more friend(s) to unlock 1 Free Template!
-                    </span>
-                {% endif %}
-            </div>
-        </div>
-
-        <!-- Right Side: Referral Link & WhatsApp Share Box -->
-        <div class="bg-black/40 p-5 rounded-2xl border border-white/10 w-full lg:w-96 backdrop-blur-md shadow-lg space-y-3">
-            <div>
-                <p class="text-xs font-bold text-gray-300 mb-2 flex items-center justify-between">
-                    <span>Your Referral Link:</span>
-                    <span class="text-[10px] text-yellow-400 font-mono">100% Tracked</span>
-                </p>
-                <div class="flex items-center gap-2">
-                    <input type="text" readonly id="refLinkInput" 
-                           value="{{ user_referral_url }}" 
-                           data-ref-code="{{ user.referral_code or (current_user.referral_code if current_user else '') }}"
-                           class="bg-black/60 text-yellow-300 text-xs px-3.5 py-2.5 rounded-xl font-mono outline-none border border-purple-500/40 w-full select-all focus:border-yellow-400 transition-colors">
-                    <button onclick="copyRefLink(this)" class="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 flex items-center gap-1.5 flex-shrink-0">
-                        <i class="fas fa-copy"></i> Copy
-                    </button>
-                </div>
-            </div>
-
-            <!-- 🟢 Direct WhatsApp Send Button -->
-            <button onclick="shareUserReferralOnWhatsApp()" 
-                    class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-lg shadow-green-500/20 transition-all hover:scale-[1.02] active:scale-95">
-                <i class="fab fa-whatsapp text-lg"></i>
-                <span>Send on WhatsApp</span>
-            </button>
-        </div>
-    </div>
-</div>
-
-<script>
-function copyRefLink(btn) {
-    const input = document.getElementById('refLinkInput');
-    if (!input) return;
-    input.select();
-    navigator.clipboard.writeText(input.value);
-
-    const originalHTML = btn.innerHTML;
-    btn.innerHTML = '<i class="fas fa-check text-green-300"></i> Copied!';
-    setTimeout(() => {
-        btn.innerHTML = originalHTML;
-    }, 2000);
-}
-
-function shareUserReferralOnWhatsApp() {
-    const inputField = document.getElementById('refLinkInput');
-    const userReferralLink = inputField ? inputField.value.trim() : window.location.origin + '/login?tab=signup';
-    const userCode = inputField && inputField.dataset ? (inputField.dataset.refCode || '') : '';
-
-     const customMessage = `🎯 *Tired of Job Rejections? Beat the ATS Screening Bots Today!*
-
-I am using *ATS Resume Pro* to craft recruiter-tested, high-scoring resumes and tailored cover letters in under 5 minutes with Next-Gen AI.
-
-✨ *Key Platform Features:*
-✅ *20+ Recruiter-Approved Formats* (Single-column, Chronological & Hybrid designs)
-✅ *AI Bullet & Summary Writer* (Instant action-driven phrasing)
-✅ *Live ATS Keyword Matcher* (Identifies missing skill gaps against job descriptions)
-✅ *Instant PDF & Word Exports* (Zero formatting glitches)
-
-🎁 *Exclusive Joining Perk:*
-Sign up with my personal invite code *${userCode}* to unlock the *Luxury Pro Template* and get *50 Free AI Credits* instantly!
-
-👉 *Claim your free perks and build your CV here:*
-${userReferralLink}`;
-
-    const encodedURL = "https://api.whatsapp.com/send?text=" + encodeURIComponent(customMessage);
-    window.open(encodedURL, '_blank');
-}
-</script>
-
-        <!-- Dashboard Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <!-- Left Column -->
-            <div class="lg:col-span-1 space-y-6">
-                <!-- Profile Card -->
-                 <div class="glass-card rounded-3xl p-8 text-center relative overflow-hidden">
-    <div class="relative w-24 h-24 mx-auto rounded-full overflow-hidden ring-4 ring-indigo-500/40 shadow-2xl bg-slate-800 mb-4">
-        {% if user.profile_pic and user.profile_pic.startswith('http') %}
-            <img src="{{ user.profile_pic }}" 
-                 alt="{{ user.full_name }}" 
-                 class="w-full h-full object-cover" 
-                 referrerpolicy="no-referrer"
-                 onerror="this.src='https://ui-avatars.com/api/?name={{ user.full_name | urlencode }}&background=4f46e5&color=fff&bold=true'">
-        {% else %}
-            <img src="https://ui-avatars.com/api/?name={{ user.full_name | urlencode }}&background=4f46e5&color=fff&bold=true" 
-                 alt="{{ user.full_name }}" 
-                 class="w-full h-full object-cover">
-        {% endif %}
-    </div>
-
-    <h2 class="text-xl font-bold text-white">{{ user.full_name }}</h2>
-    <p class="text-gray-400 text-sm mb-6">{{ user.email }}</p>
-    
-    <div class="flex justify-center gap-3">
-        <button onclick="openEditModal()" class="px-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-sm font-medium transition-colors border border-white/10">Edit Profile</button>
-        <button onclick="openChangePasswordModal()" class="px-4 py-2 rounded-lg bg-yellow-500/10 hover:bg-yellow-500/20 text-yellow-400 text-sm font-medium transition-colors border border-yellow-500/20">
-            Change Pass
-        </button>
-        <a href="{{ url_for('logout') }}" class="px-4 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-sm font-medium transition-colors border border-red-500/20">Logout</a>
-    </div>
-</div>
-
-                <!-- Account Status Card -->
-                <div class="glass-card rounded-3xl p-6">
-                    <h3 class="font-bold text-white mb-4 flex items-center gap-2">
-                        <i class="fas fa-shield-alt text-blue-400"></i> Account Status
-                    </h3>
-                    <div class="space-y-4">
-                        <div class="flex justify-between items-center text-sm">
-                            <span class="text-gray-400">Member Since</span>
-                            <span class="text-white">{{ user.joined_at if user.joined_at else 'Jan 2026' }}</span>
-                        </div>
-                        <div class="flex justify-between items-center text-sm">
-                            <span class="text-gray-400">Plan Status</span>
-                            <span class="px-2 py-1 rounded bg-green-500/20 text-green-400 text-xs font-bold uppercase">{{ 'Active' }}</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Right Column -->
-            <div class="lg:col-span-2 space-y-6">
-                <!-- Quick Actions -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <a href="{{ url_for('builder') }}" class="glass-card p-6 rounded-2xl flex items-center gap-4 hover:bg-blue-600/10 cursor-pointer group">
-                        <div class="w-12 h-12 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center text-xl group-hover:scale-110 transition-transform">
-                            <i class="fas fa-pen-nib"></i>
-                        </div>
-                        <div>
-                            <h4 class="font-bold text-white">Resume Builder</h4>
-                            <p class="text-xs text-gray-400">Continue editing your resume</p>
-                        </div>
-                    </a>
-                    
-                    <a href="/cover-letter" class="glass-card p-6 rounded-2xl flex items-center gap-4 hover:bg-purple-600/10 cursor-pointer group">
-                        <div class="w-12 h-12 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center text-xl group-hover:scale-110 transition-transform">
-                            <i class="fas fa-envelope-open-text"></i>
-                        </div>
-                        <div>
-                            <h4 class="font-bold text-white">Cover Letter AI</h4>
-                            <p class="text-xs text-gray-400">Generate a cover letter instantly</p>
-                        </div>
-                    </a>
-                </div>
-
-                <!-- Recent Activity Table -->
-                <div class="glass-card rounded-3xl overflow-hidden">
-                    <div class="p-6 border-b border-gray-800 flex justify-between items-center">
-                        <h3 class="font-bold text-white">Recent Activity</h3>
-                        <span class="text-xs text-gray-500">Last 30 Days</span>
-                    </div>
-                    
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-sm text-left">
-                            <thead class="text-xs text-gray-400 uppercase bg-slate-900/50">
+                <div class="d-card">
+                    <h3 class="d-h3">Downloads by format</h3>
+                    <div class="d-table-wrap">
+                        <table class="d-table">
+                            <thead><tr><th scope="col">Document</th><th scope="col">PDF</th><th scope="col">Word</th><th scope="col">Text</th><th scope="col">Total</th></tr></thead>
+                            <tbody>
                                 <tr>
-                                    <th class="px-6 py-4">Activity</th>
-                                    <th class="px-6 py-4">Type</th>
-                                    <th class="px-6 py-4 text-right">Count</th>
+                                    <th scope="row" data-label="Document">Resume</th>
+                                    <td data-label="PDF">{{ usage.download.resume.pdf }}</td>
+                                    <td data-label="Word">{{ usage.download.resume.docx }}</td>
+                                    <td data-label="Text">{{ usage.download.resume.txt }}</td>
+                                    <td data-label="Total"><strong>{{ usage.download_total.resume }}</strong></td>
                                 </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-800">
-                                {% for stat in stats %}
-                                <tr class="hover:bg-white/5 transition-colors">
-                                    <td class="px-6 py-4 font-medium text-white">
-                                        {% if stat.activity_type == 'created' %}
-                                            Resume Saved
-                                        {% elif stat.activity_type == 'downloaded_pdf' %}
-                                            Downloaded Resume (PDF)
-                                        {% elif stat.activity_type == 'downloaded_docx' %}
-                                            Downloaded Resume (Word)
-                                        {% elif stat.activity_type == 'cover_letter_created' %}
-                                            Cover Letter Generated
-                                        {% elif 'ai' in stat.activity_type %}
-                                            AI Generation Used
-                                        {% else %}
-                                            {{ stat.activity_type | replace('_', ' ') | title }}
-                                        {% endif %}
-                                    </td>
-
-                                    <td class="px-6 py-4">
-                                        {% if stat.activity_type == 'created' %}
-                                            <span class="px-2 py-1 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 text-xs flex items-center w-fit gap-1">
-                                                <i class="fas fa-save"></i> Saved
-                                            </span>
-                                        {% elif 'downloaded' in stat.activity_type %}
-                                            <span class="px-2 py-1 rounded bg-green-500/10 text-green-400 border border-green-500/20 text-xs flex items-center w-fit gap-1">
-                                                <i class="fas fa-download"></i> Download
-                                            </span>
-                                        {% elif 'cover_letter' in stat.activity_type %}
-                                            <span class="px-2 py-1 rounded bg-pink-500/10 text-pink-400 border border-pink-500/20 text-xs flex items-center w-fit gap-1">
-                                                <i class="fas fa-envelope"></i> Cover Letter
-                                            </span>
-                                        {% else %}
-                                            <span class="px-2 py-1 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20 text-xs flex items-center w-fit gap-1">
-                                                <i class="fas fa-robot"></i> AI Tool
-                                            </span>
-                                        {% endif %}
-                                    </td>
-
-                                    <td class="px-6 py-4 text-right text-gray-300">
-                                        {{ stat.count }} times
-                                    </td>
-                                </tr>
-                                {% else %}
                                 <tr>
-                                    <td colspan="3" class="px-6 py-8 text-center text-gray-500">
-                                        <i class="fas fa-history mb-2 block text-xl"></i>
-                                        No recent activity found. Start building!
-                                    </td>
+                                    <th scope="row" data-label="Document">Cover letter</th>
+                                    <td data-label="PDF">{{ usage.download.cover.pdf }}</td>
+                                    <td data-label="Word">{{ usage.download.cover.docx }}</td>
+                                    <td data-label="Text">{{ usage.download.cover.txt }}</td>
+                                    <td data-label="Total"><strong>{{ usage.download_total.cover }}</strong></td>
                                 </tr>
-                                {% endfor %}
                             </tbody>
                         </table>
                     </div>
                 </div>
-            </div>
+            </section>
+
+            <section class="d-sec" aria-labelledby="res-h">
+                <div class="d-sec-head">
+                    <h2 id="res-h" class="d-h">Your resumes</h2>
+                    {% if n_resumes > 3 %}<a class="link" href="{{ url_for('dashboard_my_resumes') }}">View all {{ n_resumes }}</a>{% endif %}
+                </div>
+                {% if resumes %}
+                <div class="docs">{% for d in resumes[:3] %}{{ doc_card(d, 'resume') }}{% endfor %}</div>
+                {% else %}
+                <div class="d-empty"><p>You have not saved a resume yet.</p><a class="btn btn-primary" href="{{ url_for('builder') }}">Create your first resume</a></div>
+                {% endif %}
+            </section>
+
+            <section class="d-sec" aria-labelledby="cl-h">
+                <div class="d-sec-head">
+                    <h2 id="cl-h" class="d-h">Your cover letters</h2>
+                    {% if n_letters > 3 %}<a class="link" href="{{ url_for('dashboard_my_resumes') }}#letters">View all {{ n_letters }}</a>{% endif %}
+                </div>
+                {% if letters %}
+                <div class="docs">{% for d in letters[:3] %}{{ doc_card(d, 'cover') }}{% endfor %}</div>
+                {% else %}
+                <div class="d-empty"><p>You have not saved a cover letter yet.</p><a class="btn btn-primary" href="{{ url_for('cover_letter_builder') }}">Write a cover letter</a></div>
+                {% endif %}
+            </section>
+
+            <section class="d-sec" aria-labelledby="own-h">
+                <div class="d-sec-head">
+                    <h2 id="own-h" class="d-h">Your templates</h2>
+                    <a class="link" href="{{ url_for('pricing') }}#templates">Buy more templates</a>
+                </div>
+                {% if pro %}
+                <p class="muted">Your {{ plan_type }} plan unlocks every premium resume and cover letter template.</p>
+                {% elif owned.resume or owned.cover %}
+                <ul class="chips-row">
+                    {% for t in owned.resume|sort %}<li>{{ rnames.get(t, t|title) }} <small>resume</small></li>{% endfor %}
+                    {% for t in owned.cover|sort %}<li>{{ cnames.get(t, t|title) }} <small>cover letter</small></li>{% endfor %}
+                </ul>
+                {% else %}
+                <p class="muted">You have not bought a single template yet. Free templates are always available.</p>
+                {% endif %}
+            </section>
+
+            {% if downloaded_pdfs %}
+            <section class="d-sec" aria-labelledby="pdf-h">
+                <div class="d-sec-head"><h2 id="pdf-h" class="d-h">Downloaded PDF archive</h2></div>
+                <ul class="d-feed">
+                    {% for p in downloaded_pdfs[:5] %}
+                    <li>
+                        <span class="feed-ic">{{ icon("file-text", 16) }}</span>
+                        <span><strong>{{ p.resume_title }}</strong> &middot; <small class="muted">{{ p.template_name }}</small></span>
+                        <span class="d-feed-act"><a class="btn btn-secondary sm" href="{{ p.pdf_url }}" target="_blank" rel="noopener noreferrer">{{ icon("download", 14) }}<span>Open PDF</span></a></span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </section>
+            {% endif %}
+
+            <!-- Refer & Earn (Preserved for Admin/Referral Rewards) -->
+            {% set ref_code = user.referral_code or '' %}
+            {% set user_referral_url = site_url ~ "/login?tab=signup&ref=" ~ ref_code %}
+            <section class="d-sec" aria-labelledby="ref-h">
+                <div class="d-refer">
+                    <div>
+                        <span class="d-refer-badge">Refer &amp; Earn · {{ referral_count | default(0) }} Joined</span>
+                        <h2 id="ref-h">Invite friends, unlock free Pro perks</h2>
+                        <p>3 friends sign up = 1 Premium Template free. Any friend subscribes = 15 Days Unlimited Pro Booster + 50 AI credits.</p>
+                    </div>
+                    <div class="d-refer-box">
+                        <div class="d-refer-row">
+                            <input type="text" readonly id="refLinkInput" value="{{ user_referral_url }}" data-ref-code="{{ ref_code }}" aria-label="Your referral link">
+                            <button type="button" id="copyRefBtn" class="btn btn-secondary sm">Copy</button>
+                        </div>
+                        <div class="d-refer-btns">
+                            <button type="button" id="waShareBtn" class="btn btn-secondary sm"><i class="fab fa-whatsapp"></i> Share on WhatsApp</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="d-sec" aria-labelledby="rec-h">
+                <h2 id="rec-h" class="d-h">Recent activity</h2>
+                {% if recent %}
+                <ul class="d-feed">
+                    {% for e in recent %}
+                    <li>
+                        <span class="feed-ic">{{ icon("zap" if e.kind == 'ai' else "download", 16) }}</span>
+                        <span>{{ e.label }}{% if e.details %} <small class="muted">({{ e.details }})</small>{% endif %}</span>
+                        <time class="muted small">{{ e.when }}</time>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="muted">Nothing yet. Your AI use and downloads will show up here.</p>
+                {% endif %}
+            </section>
         </div>
     </main>
 
-    <!-- Edit Profile Modal -->
-    <div id="editProfileModal" class="fixed inset-0 z-[200] hidden">
-        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeEditModal()"></div>
-        
-        <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full max-w-md p-6">
-            <div class="glass-card rounded-2xl p-8 border border-white/10 shadow-2xl bg-slate-900/90">
-                <h2 class="text-2xl font-bold text-white mb-6">Edit Profile</h2>
-                
-                <form id="editProfileForm" onsubmit="handleProfileUpdate(event)">
-                    <div class="mb-4">
-                        <label class="block text-gray-400 text-sm mb-2">Full Name</label>
-                        <input type="text" id="editFullName" value="{{ user.full_name }}" 
-                               class="w-full bg-slate-800/50 border border-gray-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors" required>
-                    </div>
-                    
-                    <div class="mb-6">
-                        <label class="block text-gray-400 text-sm mb-2">Email (Read Only)</label>
-                        <input type="email" value="{{ user.email }}" disabled 
-                               class="w-full bg-slate-800/30 border border-gray-700 rounded-lg px-4 py-3 text-gray-500 cursor-not-allowed">
-                    </div>
+    <div class="toasts" id="toasts" role="region" aria-label="Notifications"></div>
+    {% include 'partials/footer.html' %}
 
-                    <div class="flex gap-3">
-                        <button type="button" onclick="closeEditModal()" class="flex-1 py-3 rounded-xl border border-gray-600 text-gray-300 hover:bg-gray-800 transition-colors">
-                            Cancel
-                        </button>
-                        <button type="submit" class="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition-colors shadow-lg shadow-blue-500/30">
-                            Save Changes
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- Change Password Modal -->
-    <div id="changePasswordModal" class="fixed inset-0 z-[200] hidden">
-        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeChangePasswordModal()"></div>
-        
-        <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full max-w-md p-6">
-            <div class="glass-card rounded-2xl p-8 border border-white/10 shadow-2xl bg-slate-900/90">
-                <h2 class="text-2xl font-bold text-white mb-6">Change Password</h2>
-                
-                <form onsubmit="handleChangePassword(event)">
-                    <div class="mb-4">
-                        <label class="block text-gray-400 text-sm mb-2">Current Password</label>
-                        <input type="password" id="currentPassword" placeholder="Enter current password"
-                               class="w-full bg-slate-800/50 border border-gray-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-yellow-500 transition-colors" required>
-                    </div>
-                    
-                    <div class="mb-6">
-                        <label class="block text-gray-400 text-sm mb-2">New Password</label>
-                        <input type="password" id="newPassword" placeholder="Enter new password"
-                               class="w-full bg-slate-800/50 border border-gray-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-yellow-500 transition-colors" required>
-                    </div>
-
-                    <div class="flex gap-3">
-                        <button type="button" onclick="closeChangePasswordModal()" class="flex-1 py-3 rounded-xl border border-gray-600 text-gray-300 hover:bg-gray-800 transition-colors">
-                            Cancel
-                        </button>
-                        <button type="submit" class="flex-1 py-3 rounded-xl bg-yellow-600 hover:bg-yellow-700 text-white font-bold transition-colors shadow-lg shadow-yellow-500/30">
-                            Update Password
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- Scripts -->
     <script defer src="{{ url_for('static', filename='js/navbar.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/activity_tracker.js') }}"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            document.querySelectorAll('[data-progress-width]').forEach(function (el) {
-                const val = Math.max(0, Math.min(100, parseFloat(el.dataset.progressWidth) || 0));
-                el.style.width = val + '%';
-            });
-
-            const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-            const mobileCloseBtn = document.getElementById('mobileCloseBtn');
-            const mobileMenu = document.getElementById('mobileMenu');
-
-            if (!mobileMenuBtn || !mobileCloseBtn || !mobileMenu) return;
-
-            // OPEN MENU
-            mobileMenuBtn.addEventListener('click', () => {
-                mobileMenu.classList.remove('translate-x-full');
-                mobileMenu.classList.add('translate-x-0');
-                document.body.classList.add('overflow-hidden');
-            });
-
-            // CLOSE MENU
-            mobileCloseBtn.addEventListener('click', () => {
-                mobileMenu.classList.remove('translate-x-0');
-                mobileMenu.classList.add('translate-x-full');
-                document.body.classList.remove('overflow-hidden');
-            });
-
-            // CLOSE ON LINK CLICK
-            mobileMenu.querySelectorAll('a').forEach(link => {
-                link.addEventListener('click', () => {
-                    mobileMenu.classList.add('translate-x-full');
-                    mobileMenu.classList.remove('translate-x-0');
-                    document.body.classList.remove('overflow-hidden');
-                });
-            });
-        });
-
-        // --- EDIT PROFILE FUNCTIONS ---
-        function openEditModal() {
-            const modal = document.getElementById('editProfileModal');
-            modal.classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
-        }
-
-        function closeEditModal() {
-            const modal = document.getElementById('editProfileModal');
-            modal.classList.add('hidden');
-            document.body.style.overflow = 'auto';
-        }
-
-        async function handleProfileUpdate(event) {
-            event.preventDefault();
-            
-            const newName = document.getElementById('editFullName').value;
-            const saveBtn = event.target.querySelector('button[type="submit"]');
-            const originalText = saveBtn.innerText;
-
-            // Show Loading State
-            saveBtn.innerText = "Saving...";
-            saveBtn.disabled = true;
-
-            try {
-                const response = await fetch('/api/user/update-profile', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ full_name: newName })
-                });
-
-                const data = await response.json();
-
-                if (data.success) {
-                    window.location.reload();
-                } else {
-                    alert("Error: " + data.message);
-                }
-            } catch (error) {
-                console.error('Error:', error);
-                alert("Something went wrong!");
-            } finally {
-                saveBtn.innerText = originalText;
-                saveBtn.disabled = false;
-            }
-        }
-
-        // --- CHANGE PASSWORD FUNCTIONS ---
-        function openChangePasswordModal() {
-            document.getElementById('changePasswordModal').classList.remove('hidden');
-        }
-
-        function closeChangePasswordModal() {
-            document.getElementById('changePasswordModal').classList.add('hidden');
-            document.getElementById('currentPassword').value = '';
-            document.getElementById('newPassword').value = '';
-        }
-
-        async function handleChangePassword(event) {
-            event.preventDefault();
-            
-            const currentPassword = document.getElementById('currentPassword').value;
-            const newPassword = document.getElementById('newPassword').value;
-            const saveBtn = event.target.querySelector('button[type="submit"]');
-            const originalText = saveBtn.innerText;
-
-            saveBtn.innerText = "Updating...";
-            saveBtn.disabled = true;
-
-            try {
-                const response = await fetch('/api/user/change-password', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ 
-                        current_password: currentPassword,
-                        new_password: newPassword
-                    })
-                });
-
-                const data = await response.json();
-
-                if (data.success) {
-                    alert("Success: " + data.message);
-                    closeChangePasswordModal();
-                } else {
-                    alert("Error: " + data.message);
-                }
-            } catch (error) {
-                console.error('Error:', error);
-                alert("System Error! Check console.");
-            } finally {
-                saveBtn.innerText = originalText;
-                saveBtn.disabled = false;
-            }
-        }
-    </script>
+    <script defer src="{{ url_for('static', filename='js/activity_tracker.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/notify.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 </body>
+
 </html>

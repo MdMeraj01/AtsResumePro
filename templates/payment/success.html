@@ -69,7 +69,8 @@
         }
     </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+<body class="min-h-screen flex flex-col justify-between relative overflow-x-hidden">
+    <div class="flex-1 flex items-center justify-center p-4 w-full relative">
     
     <!-- Animated Confetti -->
     <div class="confetti">
@@ -173,6 +174,11 @@
                 </button>
             </div>
         </div>
+    </div>
+    </div>
+
+    <div class="w-full relative z-10">
+        {% include 'partials/footer.html' %}
     </div>
 
     <script>

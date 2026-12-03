@@ -1,0 +1,75 @@
+{% from "components/icons.html" import icon %}
+{% from "components/dash_widgets.html" import dash_nav, doc_card %}
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Documents | ATS Resume Pro</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
+
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/notify.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+
+<body class="page-dash">
+    {% include 'partials/navbar.html' %}
+
+    <main id="main-content">
+        <div class="dash">
+            <header class="d-head">
+                <div>
+                    <h1>My Resumes &amp; Cover Letters</h1>
+                    <p class="muted">Everything you saved. Open one to edit it, duplicate it, or delete it.</p>
+                </div>
+                <div class="d-cta">
+                    <a class="btn btn-primary" href="{{ url_for('builder') }}">{{ icon("plus-circle", 18) }}<span>New resume</span></a>
+                    <a class="btn btn-secondary" href="{{ url_for('cover_letter_builder') }}"><span>New cover letter</span></a>
+                </div>
+            </header>
+
+            {{ dash_nav('docs') }}
+
+            {% with messages = get_flashed_messages() %}
+            {% if messages %}
+            <div class="d-alert" role="status">{{ icon("check", 18) }}<span>{{ messages[0] }}</span></div>
+            {% endif %}
+            {% endwith %}
+
+            <section class="d-sec" aria-labelledby="r-h">
+                <h2 id="r-h" class="d-h">Resumes <span class="count">{{ n_resumes }}</span></h2>
+                {% if resumes %}
+                <div class="docs">{% for d in resumes %}{{ doc_card(d, 'resume') }}{% endfor %}</div>
+                {% else %}
+                <div class="d-empty"><p>No saved resumes yet. Click Save in the resume builder to keep one here.</p><a class="btn btn-primary" href="{{ url_for('builder') }}">Create a resume</a></div>
+                {% endif %}
+            </section>
+
+            <section class="d-sec" id="letters" aria-labelledby="l-h">
+                <h2 id="l-h" class="d-h">Cover letters <span class="count">{{ n_letters }}</span></h2>
+                {% if letters %}
+                <div class="docs">{% for d in letters %}{{ doc_card(d, 'cover') }}{% endfor %}</div>
+                {% else %}
+                <div class="d-empty"><p>No saved cover letters yet. Click Save in the cover letter builder to keep one here.</p><a class="btn btn-primary" href="{{ url_for('cover_letter_builder') }}">Write a cover letter</a></div>
+                {% endif %}
+            </section>
+        </div>
+    </main>
+
+    <div class="toasts" id="toasts" role="region" aria-label="Notifications"></div>
+    {% include 'partials/footer.html' %}
+
+    <script defer src="{{ url_for('static', filename='js/navbar.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/notify.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+
+</html>

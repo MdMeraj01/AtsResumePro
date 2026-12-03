@@ -1,576 +1,279 @@
+{% from "components/icons.html" import icon %}
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <!-- Primary SEO Indexing Engine Headers -->
-    <title>ATS Resume Builder Pricing | Free, Premium & Lifetime Access Plans</title>
-    
-    <meta name="description" content="Explore fair, transparent pricing plans for ATS Resume Pro. Unlock premium professional templates, unlimited AI resume builder tools, continuous system score analysis, and lifetime access setups with zero recurring fees.">
-    <meta name="keywords" content="ATS resume pricing, resume builder plans, buy resume templates, premium CV builder plans, AI resume builder subscription, lifetime resume builder, ATS resume premium, upgrade resume builder, basic standard subscription, career toolkit plans">
+    <title>ATS Resume &amp; Cover Letter Pricing | Free, Monthly, Yearly &amp; Lifetime Plans</title>
+    <meta name="description"
+        content="Start free with AI credits and downloads. Upgrade to Monthly (₹149), Yearly (₹799), Lifetime Pro (₹1,999), AI/Download top-ups, or single resume &amp; cover letter templates.">
     <meta name="robots" content="index, follow">
-    <meta name="author" content="Meraj.Dev">
     <link rel="canonical" href="{{ site_url }}/pricing">
-    
-    <!-- Open Graph Framework / Facebook & LinkedIn Organic Reach Boosters -->
-    <meta property="og:title" content="ATS Resume Builder Pricing | Flexible Plans for Job Seekers">
-    <meta property="og:description" content="Upgrade your career journey with premium compliance layouts and high-density AI metrics. Compare our Basic, Standard, Premium, and cost-effective Lifetime access tracks today.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="{{ site_url }}/pricing">
-    <meta property="og:image" content="{{ site_url }}/static/images/template-previews/modern.png">
-    <meta property="og:site_name" content="ATS Resume Builder Pro">
-    
-    <!-- Twitter Engine Conversion Optimization -->
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Resume Builder Pricing | Premium Templates & Lifetime Access Plans">
-    <meta name="twitter:description" content="Get premium resume formats, smart cover letter generation blocks, and continuous AI credits with no hidden fees. Save 40% on flexible billing layouts.">
-    <meta name="twitter:image" content="{{ site_url }}/static/images/template-previews/modern.png">
+    <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
 
-    <!-- CDN & Script Asset Vectors -->
-    {% if tw_built('media') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.media.min.css') }}">{% else %}<script defer src="https://cdn.tailwindcss.com"></script>{% endif %}
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet';document.documentElement.classList.add('fa-ready')">
-    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"></noscript>
-    <style>html:not(.fa-ready) i[class*="fa-"]{display:inline-block;width:1em;text-align:center}@font-face{font-family:"Font Awesome 6 Free";font-style:normal;font-weight:900;font-display:swap;src:url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-solid-900.woff2) format("woff2")}@font-face{font-family:"Font Awesome 6 Free";font-style:normal;font-weight:400;font-display:swap;src:url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-regular-400.woff2) format("woff2")}@font-face{font-family:"Font Awesome 6 Brands";font-style:normal;font-weight:400;font-display:swap;src:url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-brands-400.woff2) format("woff2")}</style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
-    
-    <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
-    <link href="{{ url_for('static', filename='css/pricing.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/notify.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/template-gallery.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pricing.css') }}">
 </head>
-<body class="antialiased font-sans bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 min-h-screen transition-colors duration-500">
-{% include 'partials/theme_boot.html' %}
 
-    <!-- Animated Background -->
-    <div class="fixed inset-0 overflow-hidden pointer-events-none">
-        <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full mix-blend-multiply filter blur-3xl animate-pulse"></div>
-        <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full mix-blend-multiply filter blur-3xl animate-pulse" style="animation-delay: 1s"></div>
-        <div class="absolute top-3/4 left-3/4 w-64 h-64 bg-cyan-500/10 rounded-full mix-blend-multiply filter blur-3xl animate-pulse" style="animation-delay: 2s"></div>
-    </div>
+<body class="page-pricing" data-user="{{ 1 if current_user else 0 }}" data-login-url="/login?next=/pricing">
+    {% include 'partials/navbar.html' %}
 
-    <!-- ========== NAVBAR ========== -->
-       {% include 'partials/navbar.html' %}
+    {% set pro = ov and ov.pro %}
+    {% set own = ov.owned if ov else {'resume': [], 'cover': []} %}
+
     <main id="main-content">
+        <section class="g-hero compact" aria-labelledby="pr-title">
+            <div class="g-hero-copy">
+                <p class="g-eyebrow">ATSResumePro &middot; Pricing</p>
+                <h1 id="pr-title">Simple pricing. Pay only for what you need.</h1>
+                <p class="g-lead">Start free with AI credits and downloads. Need more? Top up, unlock a single resume or cover letter template, or pick Monthly, Yearly, or Lifetime Pro.</p>
+                <ul class="g-points">
+                    <li>{{ icon("check", 20) }}Free plan included</li>
+                    <li>{{ icon("check", 20) }}No auto-renewal</li>
+                    <li>{{ icon("check", 20) }}Buy a template once, keep it</li>
+                </ul>
+                <div class="actions">
+                    <a class="btn btn-primary" href="#plans">See plans</a>
+                    <a class="btn btn-secondary" href="#topups">Top-ups</a>
+                    <a class="btn btn-secondary" href="#templates">Single templates</a>
+                </div>
+            </div>
+            <div class="g-fan" aria-hidden="true">
+                {% for img in fan_previews[:3] %}
+                <img class="f{{ loop.index }}" src="{{ img }}" alt="" width="480" height="679">
+                {% endfor %}
+            </div>
+        </section>
 
-    <!-- ========== MAIN CONTENT ========== -->
-    <div class="pricing-page-content pt-24 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        <!-- Header -->
-        <div class="text-center mb-16 fade-in-up">
-            <div class="inline-flex items-center px-4 py-2 rounded-full glass-panel mb-6">
-                <span class="w-2 h-2 rounded-full bg-green-400 mr-2 animate-pulse"></span>
-                <span class="text-sm text-blue-300 font-semibold">💰 Transparent Pricing • No Hidden Fees</span>
-            </div>
-            <h1 class="text-5xl md:text-6xl font-bold text-white mb-6">
-                Simple, <span class="gradient-text">Fair Pricing</span>
-            </h1>
-            <p class="text-xl text-gray-400 max-w-3xl mx-auto mb-10">
-                Choose the perfect plan for your career journey. All plans include our core features with no limitations on downloads.
-            </p>
-            
-            <!-- Billing Toggle -->
-            <div class="inline-flex items-center p-1 rounded-xl glass-panel mb-12">
-                <button id="monthlyBtn" class="px-6 py-3 rounded-lg text-white font-semibold bg-gradient-to-r from-blue-500 to-purple-600">Monthly</button>
-                <button id="yearlyBtn" class="px-6 py-3 rounded-lg text-gray-400 font-semibold hover:text-white transition-colors">Yearly</button>
-                <span class="ml-3 px-3 py-1 text-xs bg-green-500/20 text-green-400 rounded-full">Save 40%</span>
-            </div>
-        </div>
+        {% if ov %}
+        <section class="pr-balance" aria-label="Your balance">
+            <strong>Your balance</strong>
+            <span>{{ icon("zap", 16) }}{{ ov.ai_credits }} AI credits</span>
+            <span>{{ icon("download", 16) }}{{ 'Unlimited' if pro else ov.downloads }} downloads</span>
+            <span>{{ icon("shield", 16) }}Plan: <strong>{{ ov.plan_type }}</strong></span>
+            <a class="link" href="{{ url_for('user_dashboard') }}">Open dashboard</a>
+        </section>
+        {% endif %}
 
-        <!-- Pricing Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16 fade-in-up" style="animation-delay: 100ms">
-            
-            <div class="glass-panel rounded-2xl p-6 relative overflow-hidden border border-gray-700 hover:border-blue-500 transition-all flex flex-col">
-                <div class="text-center mb-6">
-                    <h3 class="text-xl font-bold text-white mb-2" aria-level="2">Basic</h3>
-                    <p class="text-gray-400 text-sm mb-4">For freshers & students</p>
-                    <div class="text-4xl font-bold text-white mb-1"><span class="monthly-price">₹199</span><span class="yearly-price hidden">₹1,990</span></div>
-                    <div class="text-sm text-gray-400 mb-4"><span class="monthly-text">/month</span><span class="yearly-text hidden">/year</span></div>
-                    <a href="#" data-plan="basic" class="buy-plan-btn block w-full py-2.5 rounded-xl bg-gray-700 hover:bg-gray-600 text-white font-semibold transition-all">Get Basic</a>
-                </div>
-                <div class="space-y-3 text-sm flex-1">
-                    <div class="flex items-start text-gray-300"><i class="fas fa-check text-green-400 mr-2 mt-1"></i> 8 Basic Templates</div>
-                    <div class="flex items-start text-gray-300"><i class="fas fa-check text-green-400 mr-2 mt-1"></i> Unlimited Downloads</div>
-                    <div class="flex items-start text-gray-500"><i class="fas fa-times mr-2 mt-1"></i> No Premium Templates</div>
-                </div>
-            </div>
-            
-            <div class="glass-panel rounded-2xl p-6 relative overflow-hidden border-2 border-blue-500 transform lg:scale-105 shadow-xl shadow-blue-500/20 flex flex-col z-10">
-                <div class="absolute top-0 right-0 bg-blue-600 text-white text-[10px] font-bold px-2 py-1 rounded-bl-lg tracking-wider">POPULAR</div>
-                <div class="text-center mb-6">
-                    <h3 class="text-xl font-bold text-white mb-2">Standard</h3>
-                    <p class="text-gray-400 text-sm mb-4">Best for professionals</p>
-                    <div class="text-4xl font-bold text-blue-400 mb-1"><span class="monthly-price">₹499</span><span class="yearly-price hidden">₹4,990</span></div>
-                    <div class="text-sm text-gray-400 mb-4"><span class="monthly-text">/month</span><span class="yearly-text hidden">/year</span></div>
-                    <a href="#" data-plan="standard" class="buy-plan-btn block w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white font-bold transition-all hover:shadow-lg">Get Standard</a>
-                </div>
-                <div class="space-y-3 text-sm flex-1">
-                    <div class="flex items-start text-white"><i class="fas fa-check text-blue-400 mr-2 mt-1"></i> All 20+ Templates</div>
-                    <div class="flex items-start text-white"><i class="fas fa-check text-blue-400 mr-2 mt-1"></i> AI Resume Writer</div>
-                    <div class="flex items-start text-white"><i class="fas fa-check text-blue-400 mr-2 mt-1"></i> Cover Letter Builder</div>
-                </div>
-            </div>
-            
-            <div class="glass-panel rounded-2xl p-6 relative overflow-hidden border border-yellow-500/50 hover:border-yellow-500 transition-all flex flex-col">
-                <div class="text-center mb-6">
-                    <h3 class="text-xl font-bold text-white mb-2">Premium</h3>
-                    <p class="text-gray-400 text-sm mb-4">For career acceleration</p>
-                    <div class="text-4xl font-bold text-yellow-400 mb-1"><span class="monthly-price">₹999</span><span class="yearly-price hidden">₹9,990</span></div>
-                    <div class="text-sm text-gray-400 mb-4"><span class="monthly-text">/month</span><span class="yearly-text hidden">/year</span></div>
-                    <a href="#" data-plan="premium" class="buy-plan-btn block w-full py-2.5 rounded-xl bg-gradient-to-r from-yellow-500 to-orange-600 text-white font-bold transition-all hover:shadow-lg">Get Premium</a>
-                </div>
-                <div class="space-y-3 text-sm flex-1">
-                    <div class="flex items-start text-gray-300"><i class="fas fa-check text-yellow-400 mr-2 mt-1"></i> Everything in Standard</div>
-                    <div class="flex items-start text-gray-300"><i class="fas fa-check text-yellow-400 mr-2 mt-1"></i> LinkedIn Optimization</div>
-                    <div class="flex items-start text-gray-300"><i class="fas fa-check text-yellow-400 mr-2 mt-1"></i> Priority Support</div>
-                </div>
-            </div>
+        <!-- Free + 3 Paid Plans -->
+        <section class="pr-section" id="plans" aria-labelledby="plans-h">
+            <h2 id="plans-h" class="pr-h">Choose a plan</h2>
+            <p class="pr-sub">Every account starts on Free. Paid plans are prepaid — no auto-renewal surprises.</p>
 
-            <div class="glass-panel rounded-2xl p-6 relative overflow-hidden border-2 border-emerald-500 bg-gradient-to-b from-emerald-900/20 to-transparent hover:shadow-emerald-500/20 hover:shadow-2xl transition-all flex flex-col">
-                <div class="absolute top-0 right-0 bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-[10px] font-bold px-2 py-1 rounded-bl-lg tracking-wider">BEST VALUE</div>
-                <div class="text-center mb-6">
-                    <h3 class="text-xl font-bold text-white mb-2">Lifetime</h3>
-                    <p class="text-emerald-300 text-sm mb-4">Pay once, use forever</p>
-                    <div class="text-4xl font-bold text-emerald-400 mb-1">₹2,000</div>
-                    <div class="text-sm text-gray-400 mb-4">One-time payment</div>
-                    <a href="#" data-plan="lifetime" class="buy-plan-btn block w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold transition-all hover:scale-105 shadow-lg shadow-emerald-500/30">Get Lifetime</a>
-                </div>
-                <div class="space-y-3 text-sm flex-1">
-                    <div class="flex items-start text-white"><i class="fas fa-infinity text-emerald-400 mr-2 mt-1"></i> Unlimited Everything</div>
-                    <div class="flex items-start text-white"><i class="fas fa-crown text-yellow-400 mr-2 mt-1"></i> Free Future Premium Templates</div>
-                    <div class="flex items-start text-white"><i class="fas fa-robot text-emerald-400 mr-2 mt-1"></i> Lifetime AI Access</div>
-                    <div class="flex items-start text-white"><i class="fas fa-headset text-emerald-400 mr-2 mt-1"></i> VIP 1-on-1 Support</div>
-                </div>
-            </div>
+            <div class="pr-plans">
+                <!-- FREE -->
+                <article class="pr-card">
+                    <h3>Free</h3>
+                    <p class="pr-tag-sub">Try everything before you upgrade</p>
+                    <p class="pr-price"><strong>&#8377;0</strong><span>forever</span></p>
+                    <p class="pr-note">No card required to start</p>
+                    <ul class="pr-list">
+                        <li>{{ icon("check", 18) }}<span><strong>{{ free.ai }} AI Credits:</strong> Try AI resume &amp; cover letter drafting</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>{{ free.dl_resume }} Downloads:</strong> Resume &amp; Cover Letter (PDF, Word &amp; Text)</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Free Templates:</strong> Access all free resume &amp; cover letter designs</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>ATS Score Checker:</strong> Live ATS readiness check</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Mobile &amp; Desktop Friendly:</strong> Edit &amp; save drafts anytime</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Privacy Protection:</strong> Private, secure account storage</span></li>
+                        <li>{{ icon("lock", 18) }}<span><strong>AI Interview Prep:</strong> Subscribers only (Monthly, Yearly or Lifetime)</span></li>
+                    </ul>
+                    {% if current_user %}
+                    <a class="btn btn-secondary" href="{{ url_for('user_dashboard') }}">Open Dashboard</a>
+                    {% else %}
+                    <a class="btn btn-secondary" href="{{ url_for('login_page') }}">Start Free</a>
+                    {% endif %}
+                </article>
 
-        </div>
+                <!-- PRO MONTHLY 149 -->
+                <article class="pr-card">
+                    <h3>Pro Monthly</h3>
+                    <p class="pr-tag-sub">Best for active 30-day job search</p>
+                    <p class="pr-price"><strong>&#8377;149</strong><span>for 30 days</span></p>
+                    <p class="pr-note">Prepaid 30 days · Renew only if needed</p>
+                    <ul class="pr-list">
+                        <li>{{ icon("check", 18) }}<span><strong>ATS Friendly &amp; Optimized:</strong> Formatted to pass ATS &amp; HRMS filters</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Unlimited PDF Downloads:</strong> Resume &amp; cover letter in PDF, Word &amp; Text</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>{{ plans.monthly.ai }} AI Credits:</strong> Industry-specific drafting for roles &amp; cover letters</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>All Premium Templates:</strong> Every resume &amp; cover letter template unlocked</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Customizable &amp; Instant Updates:</strong> Edit &amp; download latest version anytime</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Mobile &amp; Desktop Friendly:</strong> Edit smoothly on phone or laptop</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>AI Interview Prep:</strong> Role-specific AI mock questions &amp; STAR answers (30 days)</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>30-Day Support &amp; Privacy:</strong> Secure storage &amp; email help</span></li>
+                    </ul>
+                    <a href="/checkout?plan=monthly&cycle=monthly" data-plan="monthly" data-cycle="monthly" class="btn btn-secondary buy-plan-btn">Get Monthly &middot; &#8377;149</a>
+                </article>
+
+                <!-- PRO YEARLY 799 -->
+                <article class="pr-card featured">
+                    <p class="pr-flag">Best Value &middot; Save &#8377;{{ saving }}</p>
+                    <h3>Pro Yearly</h3>
+                    <p class="pr-tag-sub">Full-year career toolkit</p>
+                    <p class="pr-price"><strong>&#8377;799</strong><span>for 365 days</span></p>
+                    <p class="pr-note">Just &#8377;{{ (plans.yearly.price / 12)|round|int }}/month · Save &#8377;{{ saving }} vs Monthly</p>
+                    <ul class="pr-list">
+                        <li>{{ icon("check", 18) }}<span><strong>ATS Friendly &amp; Optimized:</strong> Formatted to pass both ATS &amp; HRMS</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Unlimited PDF, Word &amp; Text:</strong> Download whenever you need for 1 year</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>{{ "{:,}".format(plans.yearly.ai) }} AI Credits:</strong> Industry-specific drafting across roles</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>All Customizable Templates:</strong> Resume &amp; cover letter designs unlocked</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>AI Interview Prep:</strong> Unlimited mock interview practice &amp; AI answers (1 year)</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>1 Year Expert Support:</strong> Resume guidance &amp; feedback all year</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Instant Updates &amp; Builder Access:</strong> Update anytime during your year</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Social Sharing &amp; Privacy:</strong> Share on LinkedIn with full privacy control</span></li>
+                    </ul>
+                    <a href="/checkout?plan=yearly&cycle=yearly" data-plan="yearly" data-cycle="yearly" class="btn btn-primary buy-plan-btn">Get Yearly &middot; &#8377;799</a>
+                </article>
+
+                <!-- LIFETIME PRO 1999 (ALL 12 FEATURES) -->
+                <article class="pr-card lifetime">
+                    <p class="pr-flag gold">All-In-One Forever</p>
+                    <h3>Lifetime Pro</h3>
+                    <p class="pr-tag-sub">Pay once — keep every feature for life</p>
+                    <p class="pr-price"><strong>&#8377;1,999</strong><span>one-time</span></p>
+                    <p class="pr-note">Zero renewals · All future templates free</p>
+                    <ul class="pr-list">
+                        <li>{{ icon("check", 18) }}<span><strong>ATS Friendly &amp; Optimized:</strong> Tailored to pass both ATS &amp; HRMS</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Customizable Templates:</strong> Edit freely + <strong>all future templates free</strong></span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Lifetime Expert Support:</strong> VIP 1-on-1 resume guidance &amp; feedback</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Lifetime Access:</strong> Permanent secure access to your account forever</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Industry-Specific Drafting:</strong> Unlimited / priority AI writing access</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Resume Builder Access:</strong> Update, edit &amp; customize anytime for life</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Unlimited PDF Downloads:</strong> PDF, Word &amp; Text whenever you need</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Instant Updates:</strong> Download the latest version right after edits</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Digital Portfolio &amp; Profile:</strong> Personal web-ready profile sharing</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Mobile &amp; Desktop Friendly:</strong> Seamless editing on every screen</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Social Media Sharing:</strong> Easy LinkedIn &amp; job platform sharing</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>AI Interview Prep:</strong> Full lifetime mock interviews, STAR answers &amp; practice mode</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Privacy Protection:</strong> Full download control &amp; email alerts</span></li>
+                    </ul>
+                    <a href="/checkout?plan=lifetime&cycle=one_time" data-plan="lifetime" data-cycle="one_time" class="btn btn-gold buy-plan-btn">Get Lifetime &middot; &#8377;1,999</a>
+                </article>
+            </div>
+        </section>
 
         <!-- Comparison Table -->
-        <!-- Plan Comparison Section -->
-<div class="pricing-comparison glass-panel rounded-3xl p-4 sm:p-8 mb-16 border border-white/10 shadow-2xl backdrop-blur-xl bg-slate-900/60 mt-8">
-    <div class="text-center mb-8">
-        <span class="px-3 py-1 text-xs font-bold uppercase tracking-wider text-indigo-400 bg-indigo-500/10 rounded-full border border-indigo-500/20 inline-block mb-3">
-            Features Breakdown
-        </span>
-        <h2 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">Compare All Plans</h2>
-        <p class="text-xs sm:text-sm text-gray-400 mt-2 max-w-md mx-auto">Choose the tier that best fits your job search and career acceleration goals.</p>
-    </div>
-    
-    <!-- Table Container (pt-5 taaki badges na katein) -->
-    <div class="comparison-scroll overflow-x-auto pb-4 pt-5 custom-scrollbar">
-        <table class="w-full text-left border-collapse min-w-[700px]">
-            <thead>
-                <tr class="border-b border-white/10">
-                    <th class="py-5 px-4 text-xs sm:text-sm text-gray-400 font-bold sticky left-0 z-20 bg-slate-900/95 backdrop-blur-md w-[220px]">
-                        Plan Features
-                    </th>
-                    
-                    <!-- Basic -->
-                    <th class="text-center py-5 px-3 w-[120px]">
-                        <div class="font-bold text-white text-sm sm:text-base">Basic</div>
-                        <div class="text-xs sm:text-sm font-black text-indigo-400 mt-1">₹199<span class="text-[10px] font-normal text-gray-400">/mo</span></div>
-                    </th>
-                    
-                    <!-- Standard -->
-                    <th class="text-center py-5 px-3 w-[130px] bg-blue-500/5 rounded-t-2xl relative border-x border-t border-blue-500/30">
-                        <span class="absolute -top-3 left-1/2 -translate-x-1/2 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white bg-blue-600 rounded-full shadow-lg whitespace-nowrap">
-                            Popular
-                        </span>
-                        <div class="font-bold text-white text-sm sm:text-base">Standard</div>
-                        <div class="text-xs sm:text-sm font-black text-blue-400 mt-1">₹499<span class="text-[10px] font-normal text-gray-400">/mo</span></div>
-                    </th>
-                    
-                    <!-- Premium -->
-                    <th class="text-center py-5 px-3 w-[120px]">
-                        <div class="font-bold text-white text-sm sm:text-base">Premium</div>
-                        <div class="text-xs sm:text-sm font-black text-amber-400 mt-1">₹999<span class="text-[10px] font-normal text-gray-400">/mo</span></div>
-                    </th>
-                    
-                    <!-- Lifetime -->
-                    <th class="text-center py-5 px-3 w-[135px] bg-emerald-500/5 rounded-t-2xl relative border-x border-t border-emerald-500/30">
-                        <span class="absolute -top-3 left-1/2 -translate-x-1/2 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-slate-950 bg-emerald-400 rounded-full shadow-lg whitespace-nowrap">
-                            Best Value
-                        </span>
-                        <div class="font-bold text-white text-sm sm:text-base">Lifetime</div>
-                        <div class="text-xs sm:text-sm font-black text-emerald-400 mt-1">₹2,000<span class="text-[10px] font-normal text-gray-400"> once</span></div>
-                    </th>
-                </tr>
-            </thead>
-            
-            <tbody class="divide-y divide-white/5 text-xs sm:text-sm">
-                <!-- Templates -->
-                <tr class="hover:bg-white/[0.02] transition-colors">
-                    <td class="py-4 px-4 text-gray-200 font-medium sticky left-0 z-10 bg-slate-900/95 backdrop-blur-md">Resume Templates</td>
-                    <td class="text-center py-4 px-3 text-gray-400 font-semibold">8 Basic</td>
-                    <td class="text-center py-4 px-3 font-bold text-blue-400 bg-blue-500/5 border-x border-blue-500/30">All 20+</td>
-                    <td class="text-center py-4 px-3 font-bold text-amber-400">All 20+</td>
-                    <td class="text-center py-4 px-3 font-bold text-emerald-400 bg-emerald-500/5 border-x border-emerald-500/30">All + Future</td>
-                </tr>
-
-                <!-- PDF Downloads -->
-                <tr class="hover:bg-white/[0.02] transition-colors">
-                    <td class="py-4 px-4 text-gray-200 font-medium sticky left-0 z-10 bg-slate-900/95 backdrop-blur-md">PDF Downloads</td>
-                    <td class="text-center py-4 px-3"><span class="text-green-400 font-bold">Unlimited</span></td>
-                    <td class="text-center py-4 px-3 bg-blue-500/5 border-x border-blue-500/30"><span class="text-green-400 font-bold">Unlimited</span></td>
-                    <td class="text-center py-4 px-3"><span class="text-green-400 font-bold">Unlimited</span></td>
-                    <td class="text-center py-4 px-3 bg-emerald-500/5 border-x border-emerald-500/30"><span class="text-emerald-400 font-black">∞ Unlimited</span></td>
-                </tr>
-
-                <!-- ATS Audit -->
-                <tr class="hover:bg-white/[0.02] transition-colors">
-                    <td class="py-4 px-4 text-gray-200 font-medium sticky left-0 z-10 bg-slate-900/95 backdrop-blur-md">ATS Optimization Audit</td>
-                    <td class="text-center py-4 px-3"><i class="fas fa-check text-green-400 text-sm"></i></td>
-                    <td class="text-center py-4 px-3 bg-blue-500/5 border-x border-blue-500/30"><i class="fas fa-check text-green-400 text-sm"></i></td>
-                    <td class="text-center py-4 px-3"><i class="fas fa-check text-green-400 text-sm"></i></td>
-                    <td class="text-center py-4 px-3 bg-emerald-500/5 border-x border-emerald-500/30"><i class="fas fa-check text-emerald-400 text-sm font-black"></i></td>
-                </tr>
-
-                <!-- AI Resume Writer -->
-                <tr class="hover:bg-white/[0.02] transition-colors">
-                    <td class="py-4 px-4 text-gray-200 font-medium sticky left-0 z-10 bg-slate-900/95 backdrop-blur-md">AI Resume Writer & Tuning</td>
-                    <td class="text-center py-4 px-3"><i class="fas fa-times text-gray-600"></i></td>
-                    <td class="text-center py-4 px-3 bg-blue-500/5 border-x border-blue-500/30"><i class="fas fa-check text-green-400 text-sm"></i></td>
-                    <td class="text-center py-4 px-3"><i class="fas fa-check text-green-400 text-sm"></i></td>
-                    <td class="text-center py-4 px-3 bg-emerald-500/5 border-x border-emerald-500/30"><i class="fas fa-check text-emerald-400 text-sm font-black"></i></td>
-                </tr>
-
-                <!-- Cover Letter -->
-                <tr class="hover:bg-white/[0.02] transition-colors">
-                    <td class="py-4 px-4 text-gray-200 font-medium sticky left-0 z-10 bg-slate-900/95 backdrop-blur-md">Cover Letter Builder AI</td>
-                    <td class="text-center py-4 px-3"><i class="fas fa-times text-gray-600"></i></td>
-                    <td class="text-center py-4 px-3 bg-blue-500/5 border-x border-blue-500/30"><i class="fas fa-check text-green-400 text-sm"></i></td>
-                    <td class="text-center py-4 px-3"><i class="fas fa-check text-green-400 text-sm"></i></td>
-                    <td class="text-center py-4 px-3 bg-emerald-500/5 border-x border-emerald-500/30"><i class="fas fa-check text-emerald-400 text-sm font-black"></i></td>
-                </tr>
-
-                <!-- LinkedIn -->
-                <tr class="hover:bg-white/[0.02] transition-colors">
-                    <td class="py-4 px-4 text-gray-200 font-medium sticky left-0 z-10 bg-slate-900/95 backdrop-blur-md">LinkedIn Optimization</td>
-                    <td class="text-center py-4 px-3"><i class="fas fa-times text-gray-600"></i></td>
-                    <td class="text-center py-4 px-3 bg-blue-500/5 border-x border-blue-500/30"><i class="fas fa-times text-gray-600"></i></td>
-                    <td class="text-center py-4 px-3"><i class="fas fa-check text-green-400 text-sm"></i></td>
-                    <td class="text-center py-4 px-3 bg-emerald-500/5 border-x border-emerald-500/30"><i class="fas fa-check text-emerald-400 text-sm font-black"></i></td>
-                </tr>
-
-                <!-- Support -->
-                <tr class="hover:bg-white/[0.02] transition-colors">
-                    <td class="py-4 px-4 text-gray-200 font-medium sticky left-0 z-10 bg-slate-900/95 backdrop-blur-md">Support</td>
-                    <td class="text-center py-4 px-3 text-gray-400">Email</td>
-                    <td class="text-center py-4 px-3 text-blue-300 bg-blue-500/5 border-x border-blue-500/30">Priority Email</td>
-                    <td class="text-center py-4 px-3 text-amber-300">Priority Support</td>
-                    <td class="text-center py-4 px-3 text-emerald-300 font-bold bg-emerald-500/5 border-x border-emerald-500/30">VIP 1-on-1</td>
-                </tr>
-
-                <!-- Buttons Footer -->
-                <tr class="border-t border-white/10">
-                    <td class="py-5 px-4 sticky left-0 z-10 bg-slate-900/95 backdrop-blur-md"></td>
-                    
-                    <td class="text-center py-5 px-2">
-                        <button onclick="handlePlanClick('basic', 199)" class="w-full py-2.5 px-2 text-xs font-bold text-gray-300 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl transition-all">
-                            Get Basic
-                        </button>
-                    </td>
-                    
-                    <td class="text-center py-5 px-2 bg-blue-500/5 rounded-b-2xl border-x border-b border-blue-500/30">
-                        <button onclick="handlePlanClick('standard', 499)" class="w-full py-2.5 px-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 rounded-xl shadow-lg shadow-blue-500/20 transition-all">
-                            Get Standard
-                        </button>
-                    </td>
-                    
-                    <td class="text-center py-5 px-2">
-                        <button onclick="handlePlanClick('premium', 999)" class="w-full py-2.5 px-2 text-xs font-bold text-gray-900 bg-amber-500 hover:bg-amber-400 rounded-xl shadow-lg shadow-amber-500/20 transition-all">
-                            Get Premium
-                        </button>
-                    </td>
-                    
-                    <td class="text-center py-5 px-2 bg-emerald-500/5 rounded-b-2xl border-x border-b border-emerald-500/30">
-                        <button onclick="handlePlanClick('lifetime', 2000)" class="w-full py-2.5 px-2 text-xs font-black text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-xl shadow-lg shadow-emerald-500/20 transition-all">
-                            Get Lifetime
-                        </button>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-</div>
-
-        <!-- FAQ Section -->
-        <div class="mb-16 fade-in-up" style="animation-delay: 250ms">
-            <h2 class="text-3xl font-bold text-white mb-8 text-center">Frequently Asked Questions</h2>
-            
-            <div class="grid md:grid-cols-2 gap-6">
-                <div class="glass-panel rounded-2xl p-6">
-                    <h3 class="text-lg font-bold text-white mb-3">
-                        <i class="fas fa-question-circle text-blue-400 mr-2"></i>
-                        Can I change my plan later?
-                    </h3>
-                    <p class="text-gray-400">Yes, you can upgrade or downgrade your plan at any time. Changes will be reflected in your next billing cycle.</p>
-                </div>
-                
-                <div class="glass-panel rounded-2xl p-6">
-                    <h3 class="text-lg font-bold text-white mb-3">
-                        <i class="fas fa-question-circle text-blue-400 mr-2"></i>
-                        Is there a free trial?
-                    </h3>
-                    <p class="text-gray-400">We offer a 7-day free trial for all paid plans. No credit card required to start the trial.</p>
-                </div>
-                
-                <div class="glass-panel rounded-2xl p-6">
-                    <h3 class="text-lg font-bold text-white mb-3">
-                        <i class="fas fa-question-circle text-blue-400 mr-2"></i>
-                        What payment methods do you accept?
-                    </h3>
-                    <p class="text-gray-400">We accept all major credit/debit cards, UPI, Net Banking, and PayPal for international payments.</p>
-                </div>
-                
-                <div class="glass-panel rounded-2xl p-6">
-                    <h3 class="text-lg font-bold text-white mb-3">
-                        <i class="fas fa-question-circle text-blue-400 mr-2"></i>
-                        Can I cancel my subscription?
-                    </h3>
-                    <p class="text-gray-400">Yes, you can cancel anytime. Your subscription will remain active until the end of your billing period.</p>
-                </div>
-                
-                <div class="glass-panel rounded-2xl p-6">
-                    <h3 class="text-lg font-bold text-white mb-3">
-                        <i class="fas fa-question-circle text-blue-400 mr-2"></i>
-                        Do you offer refunds?
-                    </h3>
-                    <p class="text-gray-400">We offer a 14-day money-back guarantee. If you're not satisfied, we'll refund your payment.</p>
-                </div>
-                
-                <div class="glass-panel rounded-2xl p-6">
-                    <h3 class="text-lg font-bold text-white mb-3">
-                        <i class="fas fa-question-circle text-blue-400 mr-2"></i>
-                        Is my data secure?
-                    </h3>
-                    <p class="text-gray-400">Yes, we use bank-level encryption and never share your personal data with third parties.</p>
-                </div>
+        <section class="pr-section tint" id="compare" aria-labelledby="cmp-h">
+            <h2 id="cmp-h" class="pr-h">Compare plans</h2>
+            <p class="pr-sub">Clear breakdown across Free, Monthly (&#8377;149), Yearly (&#8377;799), and Lifetime (&#8377;1,999).</p>
+            <div class="pr-table-wrap">
+                <table class="pr-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Feature</th>
+                            <th scope="col">Free (&#8377;0)</th>
+                            <th scope="col">Monthly (&#8377;149)</th>
+                            <th scope="col" class="col-hl">Yearly (&#8377;799)</th>
+                            <th scope="col" class="col-hl">Lifetime (&#8377;1,999)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><th scope="row">ATS &amp; HRMS Friendly Formatting</th><td>Yes</td><td>Yes</td><td class="col-hl">Yes</td><td class="col-hl">Yes</td></tr>
+                        <tr><th scope="row">AI Credits (Industry-Specific Drafting)</th><td>{{ free.ai }} to start</td><td>{{ plans.monthly.ai }} credits</td><td class="col-hl">{{ "{:,}".format(plans.yearly.ai) }} credits</td><td class="col-hl">Unlimited / Priority</td></tr>
+                        <tr><th scope="row">PDF, Word &amp; Text Downloads</th><td>{{ free.dl_resume }} total</td><td>Unlimited (30d)</td><td class="col-hl">Unlimited (365d)</td><td class="col-hl">Unlimited Forever</td></tr>
+                        <tr><th scope="row">Customizable Templates</th><td>Free templates</td><td>All Unlocked</td><td class="col-hl">All Unlocked</td><td class="col-hl">All + Future Templates</td></tr>
+                        <tr><th scope="row">AI Interview Prep &amp; Mock Mode</th><td>Subscribers only</td><td>Included (30 Days)</td><td class="col-hl">Included (365 Days)</td><td class="col-hl">Included Forever</td></tr>
+                        <tr><th scope="row">Resume Builder &amp; Instant Updates</th><td>Yes</td><td>30 Days</td><td class="col-hl">365 Days</td><td class="col-hl">Lifetime Access</td></tr>
+                        <tr><th scope="row">Expert Guidance &amp; Support</th><td>Standard FAQ</td><td>30-Day Email</td><td class="col-hl">1 Year Expert Support</td><td class="col-hl">Lifetime VIP Support</td></tr>
+                        <tr><th scope="row">Digital Portfolio &amp; Profile Sharing</th><td>&mdash;</td><td>Basic Share</td><td class="col-hl">Yes</td><td class="col-hl">Full Access</td></tr>
+                        <tr><th scope="row">Mobile &amp; Desktop Friendly</th><td>Yes</td><td>Yes</td><td class="col-hl">Yes</td><td class="col-hl">Yes</td></tr>
+                        <tr><th scope="row">Social Media Sharing (LinkedIn)</th><td>Yes</td><td>Yes</td><td class="col-hl">Yes</td><td class="col-hl">Yes</td></tr>
+                        <tr><th scope="row">Privacy Protection &amp; Alerts</th><td>Yes</td><td>Yes</td><td class="col-hl">Yes</td><td class="col-hl">Yes</td></tr>
+                    </tbody>
+                </table>
             </div>
-        </div>
+        </section>
 
-        <!-- CTA Section -->
-        <div class="text-center fade-in-up" style="animation-delay: 300ms">
-            <div class="glass-panel rounded-2xl p-12 relative overflow-hidden">
-                <div class="absolute top-0 left-0 w-64 h-64 bg-blue-500/10 rounded-full -translate-x-1/2 -translate-y-1/2"></div>
-                <div class="absolute bottom-0 right-0 w-64 h-64 bg-purple-500/10 rounded-full translate-x-1/2 translate-y-1/2"></div>
-                
-                <div class="relative z-10">
-                    <h2 class="text-3xl md:text-4xl font-bold text-white mb-4">Ready to Boost Your Career?</h2>
-                    <p class="text-xl text-gray-400 mb-8 max-w-2xl mx-auto">
-                        Join thousands of successful professionals who landed their dream jobs with ATS Resume Builder Pro
-                    </p>
-                    
-                    <div class="flex flex-col sm:flex-row gap-4 justify-center">
-                        <a href="#" class="px-8 py-4 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-xl font-bold text-lg hover:scale-105 transition-transform duration-300 shadow-2xl">
-                            <i class="fas fa-rocket mr-2"></i>Start 7-Day Free Trial
-                        </a>
-                        <a href="#" class="px-8 py-4 glass-panel text-white rounded-xl font-semibold text-lg hover:bg-white/10 transition-all duration-300">
-                            <i class="fas fa-question-circle mr-2"></i>Contact Sales
-                        </a>
+        <!-- Top-Ups (ATSResumePro) -->
+        <section class="pr-section" id="topups" aria-labelledby="top-h">
+            <h2 id="top-h" class="pr-h">Need a little more?</h2>
+            <p class="pr-sub">Top-ups never expire and work on the Free plan too. Pay only when you need extra AI credits or downloads.</p>
+            <div class="pr-packs">
+                {% for p in packs.values() %}
+                <article class="pr-pack">
+                    <span class="pr-pack-ic">{{ icon("zap" if p.kind == "ai" else "download", 22) }}</span>
+                    <h3>{{ p.title }}</h3>
+                    <p class="pr-pack-desc">{{ 'Use for resume & cover AI writing' if p.kind == 'ai' else 'Valid for PDF, Word & Text exports' }}</p>
+                    <p class="pr-price small"><strong>&#8377;{{ p.price }}</strong></p>
+                    <button type="button" class="btn btn-secondary buy-pack-btn" data-pack="{{ p.id }}" data-price="{{ p.price }}" data-title="{{ p.title }}">Buy now</button>
+                </article>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- Single Templates: Resume + Cover Letter (ATSResumePro) -->
+        <section class="pr-section tint" id="templates" aria-labelledby="tpl-h">
+            <h2 id="tpl-h" class="pr-h">Single templates</h2>
+            <p class="pr-sub">Love one design? Buy just that template once and keep it forever. {% if pro %}Your active plan already unlocks all of them.{% else %}Any paid plan unlocks all of them.{% endif %}</p>
+
+            <h3 class="pr-h3">Resume templates</h3>
+            <ul class="pr-tpls">
+                {% for t in resume_tpls %}
+                <li class="pr-tpl">
+                    <div class="pr-tpl-thumb">
+                        {% if t.preview_url %}<img src="{{ t.preview_url }}" alt="{{ t.name }} resume template" loading="lazy">{% endif %}
                     </div>
-                    
-                    <p class="text-gray-500 text-sm mt-6">No credit card required • Cancel anytime</p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ========== ADVANCED PRICING SEO KNOWLEDGE BLOCK ========== -->
-    <section class="mt-16 mb-12 fade-in-up" style="animation-delay: 400ms">
-        <div class="glass-panel rounded-2xl p-8 md:p-12 border border-gray-800 bg-slate-900/40 backdrop-blur-md mx-auto max-w-7xl">
-            
-            <!-- Section Header -->
-            <div class="text-center mb-16">
-                <h2 class="text-3xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">
-                    Strategic <span class="gradient-text">Subscription Plans</span> Analysis
-                </h2>
-                <p class="text-gray-400 text-lg max-w-3xl mx-auto">
-                    A data-driven breakdown of algorithmic career services, return-on-investment parameters, and premium tool access layers.
-                </p>
-            </div>
-
-            <!-- Plans Overview -->
-            <div class="mb-12 p-6 md:p-8 rounded-xl bg-slate-950/50 border border-white/5">
-                <h3 class="text-xl font-bold text-white mb-4 flex items-center">
-                    <i class="fas fa-layer-group text-blue-400 mr-3"></i>Subscription Plans Architecture Overview
-                </h3>
-                <p class="text-gray-400 text-sm leading-relaxed">
-                    Our platform architecture utilizes a granular, multi-tiered subscription matrix engineered to scale seamlessly across distinct stages of your professional journey. From academic freshers requiring core standard formatting compliance to elite team architects seeking continuous automated optimization, our pricing tiers balance investment constraints with premium utility distribution. 
-                </p>
-                <p class="text-gray-400 text-sm leading-relaxed mt-3">
-                    By segmenting feature sets across the Basic, Standard, Premium, and Lifetime blocks, we isolate explicit tools—such as advanced language models, continuous scanning logs, and cross-functional templates—into customized operational modules. This configuration guarantees you only deploy capital for the processing pipelines your current target job stream requires.
-                </p>
-            </div>
-
-            <!-- Features Comparison Matrix -->
-            <div class="mb-12 p-6 md:p-8 rounded-xl bg-slate-950/50 border border-white/5">
-                <h3 class="text-xl font-bold text-white mb-4 flex items-center">
-                    <i class="fas fa-table text-purple-400 mr-3"></i>Granular Tier Capability Comparison
-                </h3>
-                <p class="text-gray-400 text-sm leading-relaxed">
-                    The baseline **Basic Plan** provides fundamental structure access, distributing standard resume models optimized for pristine alphabetical system parsing. Stepping up to our flagship **Standard Tier** triggers the artificial intelligence layer, provisioning active keyword gap scanning systems and unlocking the complete cover letter generation asset tree. 
-                </p>
-                <p class="text-gray-400 text-sm leading-relaxed mt-3">
-                    The **Premium Tier** maximizes application impact by implementing advanced optimization arrays and routing priority support communication lines directly to top engineering tiers. Finally, our elite **Lifetime Pass** merges every current and future premium asset into a permanent one-time payment structure. This completely removes recurring subscription costs and ensures long-term deployment compatibility for continuous career tracking.
-                </p>
-            </div>
-
-            <!-- Grid: Why Upgrade & Who Should Buy -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-12">
-                
-                <!-- Why Upgrade -->
-                <div class="pricing-seo-card p-6 rounded-xl bg-slate-950/50 border border-white/5 transition-all duration-300">
-                    <h3 class="text-xl font-bold text-white mb-4 flex items-center">
-                        <i class="fas fa-chart-line text-emerald-400 mr-3"></i>Why Upgrade to Premium Utility Layers?
-                    </h3>
-                    <p class="text-gray-400 text-sm leading-relaxed">
-                        Relying on restrictive baseline accounts introduces critical operational limits during high-volume employment campaigns. Standard free tools restrict your document choice, limiting your profile presentation to basic visual layouts. Upgrading to a premium operational tier gives your profile instant access to advanced algorithmic models that automatically align your text blocks with Fortune 500 screening filters. 
-                    </p>
-                    <p class="text-gray-400 text-sm leading-relaxed mt-3">
-                        Premium features unlock deep analytical matrices that map missing skill variables, provide robust multi-format document compile options, and automate structural validation testing. This strategic enhancement significantly cuts down application failure rates, shortens career search loops, and directly places your tech profile in premium shortlist queues monitored by human technical recruiters.
-                    </p>
-                </div>
-
-                <!-- Who Should Buy -->
-                <div class="pricing-seo-card p-6 rounded-xl bg-slate-950/50 border border-white/5 transition-all duration-300">
-                    <h3 class="text-xl font-bold text-white mb-4 flex items-center">
-                        <i class="fas fa-users text-orange-400 mr-3"></i>Target Mapping: Who Should Invest?
-                    </h3>
-                    <p class="text-gray-400 text-sm leading-relaxed">
-                        Our alternative tiers cater perfectly to defined candidate categories. Final-year students and freshers entering technical fields benefit immensely from the focused, entry-level compliance frameworks found in our Basic tier. Active mid-level full-stack developers and engineering consultants require the advanced language parsing options and real-time review models packaged within our Standard and Premium options.
-                    </p>
-                    <p class="text-gray-400 text-sm leading-relaxed mt-3">
-                        For long-term career managers, continuous network builders, and lifetime stack architects, the elite Lifetime plan stands out as the ultimate asset. It functions as a permanent operational toolkit, backing your professional growth across subsequent engineering transitions with absolute financial efficiency.
-                    </p>
-                </div>
-            </div>
-
-            <!-- Horizontal Separator Layer -->
-            <hr class="border-gray-800 my-12">
-
-            <!-- Frequently Asked Questions -->
-            <div>
-                <h3 class="text-2xl font-bold text-white mb-8 text-center flex items-center justify-center">
-                    <i class="fas fa-question-circle text-yellow-400 mr-3"></i>Subscription FAQ Archive
-                </h3>
-                <div class="space-y-6 max-w-4xl mx-auto text-sm">
-                    <div class="p-5 rounded-xl bg-slate-950/30 border border-white/5">
-                        <h4 class="text-white font-bold mb-2 text-base">How does the 14-day money-back guarantee protect my upgrade investment?</h4>
-                        <p class="text-gray-400 leading-relaxed">
-                            If our advanced language generation tools or premium system formatting structures fail to match your strategic workflow needs, you can trigger a full operational refund within 14 days of purchase. The system processes your request automatically, guaranteeing absolute capital security as you evaluate our next-generation career toolkits.
-                        </p>
+                    <div class="pr-tpl-info">
+                        <h4>{{ t.name }}</h4>
+                        <p class="pr-price small"><strong>&#8377;{{ t.price }}</strong></p>
+                        {% if pro or t.id in own.resume %}
+                        <span class="owned-tag">{{ 'Included in Plan' if pro else 'Owned' }}</span>
+                        {% else %}
+                        <button type="button" class="btn btn-secondary buy-tpl-btn" data-tpl="{{ t.id }}" data-kind="resume" data-price="{{ t.price }}" data-name="{{ t.name }}">Buy &#8377;{{ t.price }}</button>
+                        {% endif %}
                     </div>
-                    <div class="p-5 rounded-xl bg-slate-950/30 border border-white/5">
-                        <h4 class="text-white font-bold mb-2 text-base">What are the absolute financial advantages of choosing the Lifetime plan?</h4>
-                        <p class="text-gray-400 leading-relaxed">
-                            Bhai, our Lifetime plan entirely eliminates monthly recurring subscription fees by consolidating your access layer into a single, permanent payment step. This plan permanently shields your profile from future rate adjustments, grants absolute access to all upcoming framework additions, and provides ongoing AI processing updates without data-credit caps.
-                        </p>
+                </li>
+                {% endfor %}
+            </ul>
+
+            <h3 class="pr-h3">Cover letter templates</h3>
+            <ul class="pr-tpls">
+                {% for t in cover_tpls %}
+                <li class="pr-tpl">
+                    <div class="pr-tpl-thumb">
+                        {% if t.preview_url %}<img src="{{ t.preview_url }}" alt="{{ t.name }} cover letter template" loading="lazy">{% endif %}
                     </div>
-                    <div class="p-5 rounded-xl bg-slate-950/30 border border-white/5">
-                        <h4 class="text-white font-bold mb-2 text-base">Can I smoothly modify my billing cycles between monthly and yearly formats?</h4>
-                        <p class="text-gray-400 leading-relaxed">
-                            Yes, your user account panel allows you to dynamically adjust your subscription cycles at any moment. Transitioning to a yearly processing layout instantly applies a 40% discount across your select framework tier, adjusting your upcoming invoice balance automatically at the next billing cycle change.
-                        </p>
+                    <div class="pr-tpl-info">
+                        <h4>{{ t.name }}</h4>
+                        <p class="pr-price small"><strong>&#8377;{{ t.price }}</strong></p>
+                        {% if pro or t.id in own.cover %}
+                        <span class="owned-tag">{{ 'Included in Plan' if pro else 'Owned' }}</span>
+                        {% else %}
+                        <button type="button" class="btn btn-secondary buy-tpl-btn" data-tpl="{{ t.id }}" data-kind="cover" data-price="{{ t.price }}" data-name="{{ t.name }}">Buy &#8377;{{ t.price }}</button>
+                        {% endif %}
                     </div>
-                </div>
+                </li>
+                {% endfor %}
+            </ul>
+
+            <p class="pr-sub small">You can try any premium template for free in the builder. Unlocking is only needed when you download.</p>
+        </section>
+
+        <!-- FAQ (ATSResumePro) -->
+        <section class="pr-section" id="faq" aria-labelledby="faq-h">
+            <h2 id="faq-h" class="pr-h">Questions</h2>
+            <div class="pr-faq">
+                <details><summary>What does the Free plan include?</summary><p>Every account starts free with {{ free.ai }} AI credits, {{ free.dl_resume }} resume/cover letter downloads (PDF, Word or Text), free templates, live ATS score checking, and saved drafts.</p></details>
+                <details><summary>What counts as a download?</summary><p>Each PDF, Word or text file you download uses 1 download. Opening live preview, editing, and saving drafts are always free.</p></details>
+                <details><summary>What is the difference between Monthly (&#8377;149), Yearly (&#8377;799), and Lifetime (&#8377;1,999)?</summary><p>Monthly gives 30 days of Pro + 150 AI credits, Yearly gives 365 days + 1,500 AI credits + 1 Year Expert Support (saving &#8377;{{ saving }}), and Lifetime gives permanent access, all 12 pro features, VIP support, and every future premium template with zero renewals.</p></details>
+                <details><summary>Is AI Interview Prep included in the Free plan?</summary><p>No. AI Interview Prep &amp; Practice Interview Mode are exclusive to active subscription holders — included with Pro Monthly (&#8377;149), Pro Yearly (&#8377;799), and Lifetime Pro (&#8377;1,999).</p></details>
+                <details><summary>Do AI credits and top-up packs expire?</summary><p>No. Top-up packs ({{ packs.ai_25.title }}, {{ packs.ai_100.title }}, {{ packs.dl_resume_10.title }}, {{ packs.dl_cover_10.title }}) and single templates you buy stay in your account forever.</p></details>
+                <details><summary>How do I pay?</summary><p>All plans, top-ups, and single templates use Razorpay's encrypted checkout supporting UPI, cards, netbanking, and wallets. Instant activation with automatic webhook backup.</p></details>
             </div>
+        </section>
+    </main>
 
-        </div>
-    </section>
-    
-    <!-- ========== FOOTER ========== -->
-        </main>
-{% set footer_theme = 'navbar' %}{% include 'partials/footer.html' %}
+    <div class="toasts" id="toasts" role="region" aria-label="Notifications"></div>
+    {% include 'partials/footer.html' %}
 
-    <!-- ========== MODALS & LOADERS ========== -->
-    <!-- Loader -->
-    <div id="globalLoader" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 hidden">
-        <div class="text-center">
-            <div class="w-20 h-20 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <div class="text-white text-lg font-medium">Processing...</div>
-            <div class="text-gray-400 text-sm mt-2">Redirecting to payment gateway</div>
-        </div>
-    </div>
-
-    <!-- Toast -->
-   <div id="toast" class="fixed bottom-24 md:bottom-6 right-6 bg-gradient-to-r from-green-500 to-emerald-600 text-white px-6 py-4 rounded-xl shadow-xl transform translate-x-full transition-transform duration-500 z-[110]">
-    <div class="flex items-center">
-        <i class="fas fa-check-circle text-xl mr-3"></i>
-        <div>
-            <div class="font-semibold">Notification</div>
-            <div id="toastMessage" class="text-sm">Action successful</div>
-        </div>
-    </div>
-</div>
-
-    <script src="{{ url_for('static', filename='js/pricing.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/navbar.js') }}"></script>
-
-    <script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const monthlyBtn = document.getElementById('monthlyBtn');
-        const yearlyBtn = document.getElementById('yearlyBtn');
-        const buyButtons = document.querySelectorAll('.buy-plan-btn'); 
-        
-        let currentCycle = 'monthly';
-
-        function updateLinks() {
-            buyButtons.forEach(btn => {
-                const plan = btn.getAttribute('data-plan'); // html me data-plan="basic" hona chahiye
-                // 👇 LINK GENERATION (Redirect to checkout)
-                btn.href = `/checkout?plan=${plan}&cycle=${currentCycle}`;
-            });
-        }
-
-        // Toggle Logic (Purana wala same rakho, bas last me updateLinks call karo)
-        monthlyBtn.addEventListener('click', () => {
-            currentCycle = 'monthly';
-            // ... (Color change logic) ...
-            updateLinks();
-        });
-
-        yearlyBtn.addEventListener('click', () => {
-            currentCycle = 'yearly';
-            // ... (Color change logic) ...
-            updateLinks();
-        });
-
-        // Init
-        updateLinks();
-    });
-    // Universal Bridge: Trigger payment from Compare Table
-function handlePlanClick(planName, amount) {
-    // 1. Check if direct function exists
-    if (typeof initiatePayment === 'function') {
-        initiatePayment(planName, amount);
-        return;
-    }
-    if (typeof checkoutPlan === 'function') {
-        checkoutPlan(planName, amount);
-        return;
-    }
-    if (typeof buyPlan === 'function') {
-        buyPlan(planName, amount);
-        return;
-    }
-
-    // 2. Fallback: Upper Cards me se match hone wale button par automatic click karo
-    const cardButtons = document.querySelectorAll('.pricing-card button, [data-plan] button');
-    for (let btn of cardButtons) {
-        const text = btn.innerText.toLowerCase();
-        if (text.includes(planName.toLowerCase())) {
-            btn.click();
-            return;
-        }
-    }
-
-    // 3. Agar user logged in nahi hai toh checkout page / login par redirect
-    window.location.href = `/checkout?plan=${planName}&amount=${amount}`;
-}
-</script>
+    <script defer src="{{ url_for('static', filename='js/navbar.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/notify.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/pricing.js') }}"></script>
 </body>
+
 </html>

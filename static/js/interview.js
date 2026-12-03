@@ -225,6 +225,7 @@ document.getElementById('questionsSkeleton')?.classList.add('hidden'); // Hide S
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
+                source: "interview_prep",
                 full_name: "Interview Questions",
                 job_title: jobTitle,
                 technical_skills: skills,
@@ -232,8 +233,20 @@ document.getElementById('questionsSkeleton')?.classList.add('hidden'); // Hide S
                 custom_prompt: prompt
             })
         });
-        
-        const result = await response.json();
+
+        const result = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+            window.location.href = '/login?next=/interview-prep';
+            return;
+        }
+        if (response.status === 403 || result.error === 'SUBSCRIPTION_REQUIRED') {
+            showToast(result.message || 'AI Interview Prep requires a paid plan subscription.', 'error');
+            setTimeout(() => { window.location.href = result.url || '/pricing#plans'; }, 1000);
+            return;
+        }
+        if (!response.ok) {
+            throw new Error(result.message || 'Failed to generate interview questions.');
+        }
         
         let questions;
         if (typeof result.summary === 'string') {
@@ -530,6 +543,7 @@ async function generateAIAnswer() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
+                source: "interview_prep",
                 full_name: "Interview Answer",
                 job_title: jobTitle || "Candidate",
                 technical_skills: skills || "",
@@ -537,8 +551,20 @@ async function generateAIAnswer() {
                 custom_prompt: prompt
             })
         });
-        
-        const result = await response.json();
+
+        const result = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+            window.location.href = '/login?next=/interview-prep';
+            return;
+        }
+        if (response.status === 403 || result.error === 'SUBSCRIPTION_REQUIRED') {
+            showToast(result.message || 'AI Interview Prep requires a paid plan subscription.', 'error');
+            setTimeout(() => { window.location.href = result.url || '/pricing#plans'; }, 1000);
+            return;
+        }
+        if (!response.ok) {
+            throw new Error(result.message || 'Failed to generate interview answer.');
+        }
         
         let answer;
         if (typeof result.summary === 'string') {

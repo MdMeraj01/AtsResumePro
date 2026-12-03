@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <!-- Primary SEO Indexing Engine Headers -->
-    <title>Free AI Interview Prep Online | Mock Interview Questions & Answers</title>
+    <title>AI Interview Prep | Subscriber Exclusive — Mock Questions & Answers</title>
     
-    <meta name="description" content="Prepare for high-stakes tech job interviews online with AI. Practice real-world mock interview questions, generate data-dense behavioral and technical answers using the STAR method, and leverage voice prep arrays to crack any technical engineering panel.">
+    <meta name="description" content="Subscriber-exclusive AI Interview Prep tool. Practice role-based mock interview questions, STAR answers, and interactive timed interview coaching with Monthly, Yearly, or Lifetime plans.">
     <meta name="keywords" content="AI interview prep, mock interview questions and answers, interview practice online free, job interview preparation, behavioral interview questions, technical interview questions, interview tips for freshers, AI mock interview tool, STAR response framework, algorithmic screening practice, cloud architect mock evaluation">
     <meta name="robots" content="index, follow">
     <meta name="author" content="Meraj.Dev">
@@ -85,6 +85,62 @@
     <!-- ========== NAVBAR ========== -->
      {% include 'partials/navbar.html' %}
     <main id="main-content">
+    {% if not has_interview_access %}
+    <section class="py-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
+        <div class="rounded-3xl p-8 sm:p-12 border text-center" style="background:#FFFFFF;border-color:#D1FAE5;box-shadow:0 20px 50px rgba(15,118,110,0.08);">
+            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider mb-6" style="background:#ECFDF5;color:#0F766E;border:1px solid #A7F3D0;">
+                <i class="fas fa-crown"></i> Subscriber Exclusive Feature
+            </span>
+            <h1 class="text-3xl sm:text-5xl font-extrabold mb-4" style="color:#111827;">
+                Unlock AI Interview Prep
+            </h1>
+            <p class="text-base sm:text-lg max-w-2xl mx-auto mb-8" style="color:#475569;">
+                AI Interview Prep &amp; Mock Practice Mode is reserved exclusively for paid plan subscribers. Upgrade to any plan to practice role-specific questions, STAR answers, and live timed coaching.
+            </p>
+
+            <div class="grid sm:grid-cols-3 gap-4 text-left mb-8">
+                <div class="p-4 rounded-2xl border" style="background:#F8FAFC;border-color:#E2E8F0;">
+                    <i class="fas fa-robot mb-2 text-lg" style="color:#0F766E;"></i>
+                    <h2 class="font-bold text-sm mb-1" style="color:#111827;">Role-Specific Questions</h2>
+                    <p class="text-xs" style="color:#64748B;">Custom technical, HR &amp; behavioral questions tailored to your job title and skills.</p>
+                </div>
+                <div class="p-4 rounded-2xl border" style="background:#F8FAFC;border-color:#E2E8F0;">
+                    <i class="fas fa-star mb-2 text-lg" style="color:#0F766E;"></i>
+                    <h2 class="font-bold text-sm mb-1" style="color:#111827;">AI STAR Sample Answers</h2>
+                    <p class="text-xs" style="color:#64748B;">Structured high-impact sample responses tailored to your target role.</p>
+                </div>
+                <div class="p-4 rounded-2xl border" style="background:#F8FAFC;border-color:#E2E8F0;">
+                    <i class="fas fa-microphone mb-2 text-lg" style="color:#0F766E;"></i>
+                    <h2 class="font-bold text-sm mb-1" style="color:#111827;">Timed Practice Mode</h2>
+                    <p class="text-xs" style="color:#64748B;">Rehearse with a 2-minute interview timer and voice dictation.</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-2 mb-8 text-xs font-semibold">
+                <span class="px-3 py-1.5 rounded-full" style="background:#ECFDF5;color:#0F766E;border:1px solid #D1FAE5;">Pro Monthly &middot; &#8377;149</span>
+                <span class="px-3 py-1.5 rounded-full" style="background:#ECFDF5;color:#0F766E;border:1px solid #D1FAE5;">Pro Yearly &middot; &#8377;799</span>
+                <span class="px-3 py-1.5 rounded-full" style="background:#ECFDF5;color:#0F766E;border:1px solid #D1FAE5;">Lifetime Pro &middot; &#8377;1,999</span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row justify-center gap-3">
+                <a href="{{ url_for('pricing') }}#plans" class="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-bold text-white transition-all" style="background:#0F766E;">
+                    <i class="fas fa-unlock-alt"></i>
+                    <span>Choose a Subscription Plan</span>
+                </a>
+                {% if not is_logged_in %}
+                <a href="/login?next=/interview-prep" class="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-semibold border transition-all" style="background:#F8FAFC;color:#111827;border-color:#CBD5E1;">
+                    <i class="fas fa-right-to-bracket"></i>
+                    <span>Already Subscribed? Log in</span>
+                </a>
+                {% else %}
+                <a href="{{ url_for('user_dashboard') }}" class="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-semibold border transition-all" style="background:#F8FAFC;color:#111827;border-color:#CBD5E1;">
+                    <span>Back to Dashboard</span>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+    {% else %}
     <!-- ========== MAIN CONTENT ========== -->
     <div class="pt-24 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <!-- Header -->
@@ -470,10 +526,12 @@
         </div>
     </section>
     
+    {% endif %}
     <!-- ========== FOOTER ========== -->
         </main>
 {% set footer_theme = 'navbar' %}{% include 'partials/footer.html' %}
 
+    {% if has_interview_access %}
     <!-- ========== MODALS & LOADERS ========== -->
     <!-- Loader -->
     <div id="globalLoader" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 hidden">
@@ -541,6 +599,7 @@
     </div>
 
     <script src="{{ url_for('static', filename='js/interview.js') }}"></script>
+    {% endif %}
     <script src="{{ url_for('static', filename='js/navbar.js') }}"></script>
 </body>
 </html>

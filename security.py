@@ -102,9 +102,9 @@ def check_user_template_access(conn, template_name):
 
         cursor.execute("SELECT plan_type FROM users WHERE id = %s", (session['user_id'],))
         user = cursor.fetchone()
-        plan = str(user.get('plan_type', 'Free')).strip().capitalize() if user else 'Free'
+        plan = str(user.get('plan_type', 'Free')).strip().lower() if user else 'free'
 
-        if plan in ['Standard', 'Premium', 'Pro', 'Lifetime']:
+        if plan in ['monthly', 'pro monthly', 'pro_monthly', 'yearly', 'pro yearly', 'pro_yearly', 'pro', 'standard', 'premium', 'lifetime']:
             return True, True, "PLAN_UNLOCKED", display_title
 
         cursor.execute(
