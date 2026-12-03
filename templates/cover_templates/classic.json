@@ -1,0 +1,28 @@
+{
+  "id": "classic",
+  "name": "Classic",
+  "description": "Centered header with a black rule. Formal and traditional.",
+  "defaults": {
+    "accent": "#000000",
+    "font": "times"
+  },
+  "header": {
+    "align": "center",
+    "name_size": 22,
+    "name_color": "ink",
+    "title_color": "muted",
+    "contact": "line",
+    "rule": {
+      "color": "ink",
+      "width": 1
+    }
+  },
+  "subject": {
+    "style": "bold"
+  },
+  "body": {
+    "size": 11,
+    "ink": "#111111",
+    "muted": "#444444"
+  }
+}

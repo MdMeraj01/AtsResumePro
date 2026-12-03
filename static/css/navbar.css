@@ -1,1128 +1,357 @@
-/* Font Awesome 6 ships its fonts with font-display:block, which keeps icons (and sometimes layout) invisible
-   while the font downloads. These later @font-face rules replace that with swap. Same files, same names. */
+/* Collapsible Left Sidebar (Desktop) + Sticky Mobile Bar & Drawer
+   Night Mode default + Light Mode (.light-mode) synced across all pages */
+
 @font-face{font-family:"Font Awesome 6 Free";font-style:normal;font-weight:900;font-display:swap;src:url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-solid-900.woff2) format("woff2")}
 @font-face{font-family:"Font Awesome 6 Free";font-style:normal;font-weight:400;font-display:swap;src:url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-regular-400.woff2) format("woff2")}
 @font-face{font-family:"Font Awesome 6 Brands";font-style:normal;font-weight:400;font-display:swap;src:url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-brands-400.woff2) format("woff2")}
 
-/* ============================================
-   ATS PRO — PREMIUM NAVBAR + MOBILE DRAWER
-   Full CSS (Dark/Light Mode + Animations)
-   ============================================ */
+:root{
+  --sb-w:252px;
+  --sb-w-collapsed:72px;
+  --sb-r:8px;
+  --sb-t:180ms cubic-bezier(0.4,0,0.2,1);
+  --sb-bg:#0f172a;
+  --sb-border:rgba(148,163,184,0.16);
+  --sb-text:#94a3b8;
+  --sb-text-strong:#f8fafc;
+  --sb-hover:rgba(99,102,241,0.12);
+  --sb-active:rgba(79,70,229,0.20);
+  --sb-accent:#6366f1;
+  --sb-tip-bg:#1e293b;
+  --sb-tip-text:#f8fafc;
+  --sb-focus:#6366f1;
+}
+
+body.light-mode{
+  --sb-bg:#ffffff;
+  --sb-border:#E5E7EB;
+  --sb-text:#626262;
+  --sb-text-strong:#1D3557;
+  --sb-hover:#EAF1F8;
+  --sb-active:#EAF1F8;
+  --sb-accent:#1D3557;
+  --sb-tip-bg:#171717;
+  --sb-tip-text:#ffffff;
+  --sb-focus:#426A91;
+}
+
+.sidebar *, .mobile-bar *{box-sizing:border-box}
+.sidebar ul, .sidebar ol{margin:0;padding:0;list-style:none}
+
+/* Fixed Left Sidebar */
+.sidebar{
+  position:fixed;
+  inset:0 auto 0 0;
+  width:var(--sb-w);
+  background:var(--sb-bg);
+  border-right:1px solid var(--sb-border);
+  display:flex;
+  flex-direction:column;
+  padding:12px;
+  z-index:1100;
+  transition:width var(--sb-t),transform var(--sb-t),background var(--sb-t);
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+
+html[data-sidebar="collapsed"] .sidebar{width:var(--sb-w-collapsed)}
+
+.sidebar-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  height:48px;
+  margin-bottom:14px;
+  flex:none;
+}
+
+.sb-brand{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  text-decoration:none;
+  min-width:0;
+}
+.sb-brand img{height:30px;width:auto;max-width:160px;display:block}
+.sb-brand .logo-mark{display:none;width:28px;height:28px}
+html[data-sidebar="collapsed"] .sidebar .logo-full{display:none}
+html[data-sidebar="collapsed"] .sidebar .logo-mark{display:block}
+
+.sb-icon-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:38px;
+  height:38px;
+  border:0;
+  background:transparent;
+  border-radius:var(--sb-r);
+  color:var(--sb-text);
+  cursor:pointer;
+  transition:background var(--sb-t),color var(--sb-t);
+  flex:none;
+}
+.sb-icon-btn:hover{background:var(--sb-hover);color:var(--sb-text-strong)}
+.sb-icon-btn:focus-visible{outline:2px solid var(--sb-focus);outline-offset:2px}
+
+.when-mobile,.when-collapsed{display:none}
+html[data-sidebar="collapsed"] .when-expanded{display:none}
+html[data-sidebar="collapsed"] .when-collapsed{display:inline-flex}
+
+.sb-nav{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+.sb-nav ul{display:grid;gap:4px}
+
+.sb-divider{
+  border:0;
+  border-top:1px solid var(--sb-border);
+  margin:14px 4px 10px;
+}
 
-/* --- Root Variables --- */
-:root {
-    --nav-blur: 24px;
-    --nav-transition: cubic-bezier(0.34, 1.56, 0.64, 1);
-    --nav-ease: cubic-bezier(0.4, 0, 0.2, 1);
+.nav-group{
+  margin:0 0 6px;
+  padding:0 12px;
+  font-size:11.5px;
+  font-weight:700;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  color:var(--sb-text);
+  opacity:.8;
+}
+html[data-sidebar="collapsed"] .nav-group{display:none}
+
+.sb-link{
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  width:100%;
+  min-height:42px;
+  padding:0 12px;
+  border:0;
+  background:transparent;
+  border-radius:var(--sb-r);
+  text-decoration:none;
+  font-family:inherit;
+  font-size:14.5px;
+  font-weight:500;
+  color:var(--sb-text);
+  cursor:pointer;
+  text-align:left;
+  white-space:nowrap;
+  transition:background var(--sb-t),color var(--sb-t);
+}
+.sb-link .icon{flex:none}
+.sb-fa-wrap{
+  width:20px;
+  height:20px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:none;
+  font-size:15px;
+}
+.sb-link:hover{background:var(--sb-hover);color:var(--sb-text-strong)}
+.sb-link:focus-visible{outline:2px solid var(--sb-focus);outline-offset:1px}
+.sb-link.active,
+.sb-link[aria-current="page"]{
+  background:var(--sb-active);
+  color:var(--sb-text-strong);
+  font-weight:600;
+  box-shadow:inset 3px 0 0 var(--sb-accent);
+}
+
+.sb-label-row{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;flex:1}
+.sb-new-pill{
+  font-size:10px;
+  font-weight:800;
+  padding:2px 6px;
+  border-radius:999px;
+  background:linear-gradient(135deg,#ec4899,#6366f1);
+  color:#fff;
+  line-height:1.2;
+}
+
+.sidebar-foot{
+  border-top:1px solid var(--sb-border);
+  padding-top:10px;
+  margin-top:8px;
+  display:grid;
+  gap:4px;
+  flex:none;
+}
+
+.sb-profile{min-height:50px}
+.sb-profile-meta{display:grid;line-height:1.25;overflow:hidden;min-width:0}
+.sb-profile-meta strong{font-size:13.5px;color:var(--sb-text-strong);overflow:hidden;text-overflow:ellipsis}
+.sb-profile-meta small{font-size:11.5px;color:var(--sb-text)}
+.chev{margin-left:auto;color:var(--sb-text);display:inline-flex}
+
+.sb-avatar, .sb-avatar-img{
+  flex:none;
+  width:30px;
+  height:30px;
+  border-radius:50%;
+  object-fit:cover;
+}
+.sb-avatar{
+  display:grid;
+  place-items:center;
+  background:var(--sb-accent);
+  color:#fff;
+  font-size:13px;
+  font-weight:700;
+}
+
+.sb-logout{color:#f87171}
+.sb-logout:hover{background:rgba(239,68,68,.12);color:#ef4444}
+body.light-mode .sb-logout{color:#B42318}
+body.light-mode .sb-logout:hover{background:#FEF3F2;color:#B42318}
+
+.sb-signup{
+  background:var(--sb-accent);
+  color:#fff !important;
+  justify-content:flex-start;
+}
+.sb-signup:hover{opacity:.92;background:var(--sb-accent)}
+
+/* Collapsed desktop sidebar state + tooltips */
+html[data-sidebar="collapsed"] .sidebar .label{
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip:rect(0 0 0 0);
+  white-space:nowrap;
+}
+html[data-sidebar="collapsed"] .sidebar-head{
+  flex-direction:column;
+  height:auto;
+  gap:10px;
+}
+html[data-sidebar="collapsed"] .sidebar-head .sb-brand{order:2}
+html[data-sidebar="collapsed"] .sidebar-head .sb-icon-btn{order:1}
+html[data-sidebar="collapsed"] .sb-link{justify-content:center;padding:0}
+html[data-sidebar="collapsed"] .sb-nav{overflow:visible}
+html[data-sidebar="collapsed"] .sb-link[aria-current="page"],
+html[data-sidebar="collapsed"] .sb-link.active{
+  box-shadow:none;
+  outline:1px solid var(--sb-border);
+}
+html[data-sidebar="collapsed"] .sb-link::after{
+  content:attr(data-tip);
+  position:absolute;
+  left:calc(100% + 10px);
+  top:50%;
+  transform:translateY(-50%);
+  background:var(--sb-tip-bg);
+  color:var(--sb-tip-text);
+  font-size:12.5px;
+  font-weight:500;
+  padding:5px 10px;
+  border-radius:6px;
+  box-shadow:0 6px 18px rgba(0,0,0,.22);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity var(--sb-t);
+  white-space:nowrap;
+  z-index:1200;
+}
+html[data-sidebar="collapsed"] .sb-link:hover::after,
+html[data-sidebar="collapsed"] .sb-link:focus-visible::after{opacity:1}
+
+/* Desktop layout offset so every page content aligns right of sidebar */
+.mobile-bar,.sb-scrim{display:none}
+@media (min-width:901px){
+  html.has-sidebar body{
+    padding-left:var(--sb-w) !important;
+    transition:padding-left var(--sb-t);
+  }
+  html.has-sidebar[data-sidebar="collapsed"] body{
+    padding-left:var(--sb-w-collapsed) !important;
+  }
+}
+
+/* Mobile Top Bar + Slide-Out Drawer (<= 900px) */
+@media (max-width:900px){
+  html.has-sidebar body{
+    padding-left:0 !important;
+    padding-top:58px !important;
+  }
+  .mobile-bar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    position:fixed;
+    top:0;
+    left:0;
+    right:0;
+    z-index:1000;
+    height:58px;
+    padding:0 12px;
+    background:var(--sb-bg);
+    border-bottom:1px solid var(--sb-border);
+    backdrop-filter:blur(12px);
+  }
+  .mb-left,.mb-right{display:flex;align-items:center;gap:8px}
+  .mb-avatar-link{display:inline-flex;align-items:center;text-decoration:none}
+  .mb-login-pill{
+    display:inline-flex;
+    align-items:center;
+    height:34px;
+    padding:0 12px;
+    border-radius:8px;
+    background:var(--sb-accent);
+    color:#fff;
+    font-size:13px;
+    font-weight:600;
+    text-decoration:none;
+  }
+
+  .sidebar,
+  html[data-sidebar="collapsed"] .sidebar{
+    width:min(300px,85vw);
+    transform:translateX(-100%);
+    transition:transform var(--sb-t);
+    z-index:1150;
+  }
+  html[data-drawer] .sidebar{
+    transform:none;
+    box-shadow:0 0 40px rgba(0,0,0,.35);
+  }
+  html[data-drawer] body{overflow:hidden}
+
+  html[data-sidebar="collapsed"] .sidebar .label{
+    position:static;
+    width:auto;
+    height:auto;
+    clip:auto;
+    overflow:visible;
+  }
+  html[data-sidebar="collapsed"] .sb-link{
+    justify-content:flex-start;
+    padding:0 12px;
+  }
+  html[data-sidebar="collapsed"] .sb-link::after{display:none}
+  html[data-sidebar="collapsed"] .sidebar-head{
+    flex-direction:row;
+    height:48px;
+  }
+  html[data-sidebar="collapsed"] .nav-group{display:block}
+  html[data-sidebar="collapsed"] .sidebar-head .sb-brand,
+  html[data-sidebar="collapsed"] .sidebar-head .sb-icon-btn{order:0}
+  html[data-sidebar="collapsed"] .sidebar .logo-full{display:block}
+  html[data-sidebar="collapsed"] .sidebar .logo-mark{display:none}
+  .when-expanded,.when-collapsed,html[data-sidebar="collapsed"] .when-collapsed{display:none}
+  .when-mobile{display:inline-flex}
+
+  .sb-scrim{
+    display:block;
+    position:fixed;
+    inset:0;
+    background:rgba(2,6,23,.55);
+    backdrop-filter:blur(2px);
+    z-index:1120;
+  }
+  .sb-scrim[hidden]{display:none}
 }
-
-/* ============================================
-   BASE LAYOUT
-   ============================================ */
-.ats-header-wrapper {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    z-index: 1000;
-    padding: 0.5rem 0.75rem;
-    pointer-events: none;
-    transition: all 0.4s var(--nav-ease);
-}
-
-@media (min-width: 1024px) {
-    .ats-header-wrapper {
-        position: fixed;
-        padding: 0.85rem 1rem;
-    }
-}
-
-/* ============================================
-   BRAND LOGO
-   ============================================ */
-.ats-brand-img {
-    height: 30px;
-    width: auto;
-    object-fit: contain;
-    display: inline-block;
-    transition: transform 0.4s var(--nav-transition);
-}
-
-.ats-brand-logo:hover .ats-brand-img {
-    transform: rotate(-6deg) scale(1.08);
-}
-
-@media (min-width: 1024px) {
-    .ats-brand-img {
-        height: 36px;
-    }
-}
-
-/* ============================================
-   MAIN NAV PILL
-   ============================================ */
-.ats-nav-pill {
-    max-width: 1240px;
-    margin: 0 auto;
-    height: 56px;
-    padding: 0 1rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-radius: 9999px;
-    pointer-events: auto;
-    position: relative;
-    overflow: visible;
-    transition: all 0.4s var(--nav-ease);
-}
-
-/* Animated gradient border ring */
-.ats-nav-pill::before {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    border-radius: 9999px;
-    padding: 1px;
-    background: linear-gradient(135deg,
-        rgba(99, 102, 241, 0.6),
-        rgba(6, 182, 212, 0.5),
-        rgba(168, 85, 247, 0.5),
-        rgba(99, 102, 241, 0.6));
-    background-size: 300% 300%;
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-            mask-composite: exclude;
-    opacity: 0;
-    animation: gradientShift 8s ease infinite;
-    pointer-events: none;
-    transition: opacity 0.4s var(--nav-ease);
-}
-
-.ats-nav-pill:hover::before {
-    opacity: 1;
-}
-
-@keyframes gradientShift {
-    0%, 100% { background-position: 0% 50%; }
-    50%      { background-position: 100% 50%; }
-}
-
-/* 🌙 Dark Mode Pill */
-html.dark .ats-nav-pill,
-body:not(.light-mode) .ats-nav-pill {
-    background: rgba(15, 23, 42, 0.75);
-    backdrop-filter: blur(var(--nav-blur)) saturate(180%);
-    -webkit-backdrop-filter: blur(var(--nav-blur)) saturate(180%);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow:
-        0 10px 30px -10px rgba(0, 0, 0, 0.6),
-        0 0 0 1px rgba(255, 255, 255, 0.02) inset,
-        0 -1px 0 rgba(255, 255, 255, 0.05) inset;
-}
-
-html.dark .ats-nav-pill:hover,
-body:not(.light-mode) .ats-nav-pill:hover {
-    box-shadow:
-        0 20px 45px -12px rgba(0, 0, 0, 0.7),
-        0 0 30px -10px rgba(99, 102, 241, 0.3),
-        0 0 0 1px rgba(255, 255, 255, 0.04) inset;
-}
-
-/* ☀️ Light Mode Pill */
-html:not(.dark) .ats-nav-pill,
-body.light-mode .ats-nav-pill {
-    background: rgba(255, 255, 255, 0.85);
-    backdrop-filter: blur(var(--nav-blur)) saturate(180%);
-    -webkit-backdrop-filter: blur(var(--nav-blur)) saturate(180%);
-    border: 1px solid rgba(15, 23, 42, 0.06);
-    box-shadow:
-        0 10px 25px -5px rgba(15, 23, 42, 0.1),
-        0 0 0 1px rgba(255, 255, 255, 0.6) inset,
-        0 -1px 0 rgba(15, 23, 42, 0.03) inset;
-}
-
-html:not(.dark) .ats-nav-pill:hover,
-body.light-mode .ats-nav-pill:hover {
-    box-shadow:
-        0 20px 45px -12px rgba(15, 23, 42, 0.15),
-        0 0 30px -10px rgba(99, 102, 241, 0.2);
-}
-
-/* ============================================
-   RESPONSIVE HIDE / SHOW
-   ============================================ */
-.ats-desktop-only { display: none !important; }
-.ats-mobile-only  { display: flex !important; align-items: center; gap: 0.35rem; }
-
-@media (min-width: 1024px) {
-    .ats-nav-pill {
-        height: 64px;
-        padding: 0 1.25rem;
-    }
-    .ats-desktop-only { display: flex !important; }
-    .ats-mobile-only  { display: none !important; }
-}
-
-/* ============================================
-   BRAND
-   ============================================ */
-.ats-brand-logo {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    text-decoration: none;
-    flex-shrink: 0;
-    transition: transform 0.3s var(--nav-transition);
-}
-
-.ats-brand-logo:hover {
-    transform: translateY(-1px);
-}
-
-
-/* Logo Brand Container */
-.ats-brand-logo {
-    display: inline-flex;
-    align-items: center;
-    text-decoration: none;
-    flex-shrink: 0;
-}
-
-/* 🟢 Logo Image Size Fix */
-.ats-brand-img {
-    height: 40px;            /* Height badhai taaki icon aur text saaf dikhe */
-    width: auto;
-    max-width: 160px;
-    object-fit: contain;
-    display: block;
-    transition: transform 0.2s ease;
-}
-
-.ats-brand-logo:hover .ats-brand-img {
-    transform: scale(1.03);
-}
-
-/* Desktop screen par aur thoda clear */
-@media (min-width: 1024px) {
-    .ats-brand-img {
-        height: 46px;        /* Laptops par bold & readable */
-        max-width: 190px;
-    }
-}
-
-.ats-brand-badge {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #fff;
-    font-size: 0.85rem;
-    box-shadow: 0 4px 12px -2px rgba(79, 70, 229, 0.4);
-    transition: all 0.3s var(--nav-transition);
-}
-
-.ats-brand-logo:hover .ats-brand-badge {
-    box-shadow: 0 6px 20px -2px rgba(79, 70, 229, 0.6);
-    transform: rotate(-8deg) scale(1.05);
-}
-
-.ats-brand-title {
-    font-size: 1.1rem;
-    font-weight: 800;
-    letter-spacing: -0.4px;
-    transition: color 0.3s var(--nav-ease);
-}
-
-html.dark .ats-brand-title,
-body:not(.light-mode) .ats-brand-title { color: #fff; }
-
-html:not(.dark) .ats-brand-title,
-body.light-mode .ats-brand-title { color: #0f172a; }
-
-.ats-brand-pro {
-    background: linear-gradient(135deg, #00d4ff 0%, #6366f1 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-size: 200% 200%;
-    animation: gradientShift 4s ease infinite;
-}
-
-/* ============================================
-   DESKTOP LINKS
-   ============================================ */
-.ats-links-list {
-    align-items: center;
-    gap: 0.25rem;
-    background: transparent !important;
-}
-
-.ats-link-item {
-    font-size: 0.85rem;
-    font-weight: 600;
-    padding: 0.45rem 0.85rem;
-    border-radius: 9999px;
-    text-decoration: none;
-    position: relative;
-    transition: all 0.25s var(--nav-ease);
-    overflow: hidden;
-}
-
-.ats-link-item::after {
-    content: "";
-    position: absolute;
-    bottom: 6px;
-    left: 50%;
-    width: 0;
-    height: 2px;
-    background: linear-gradient(90deg, #6366f1, #06b6d4);
-    border-radius: 2px;
-    transform: translateX(-50%);
-    transition: width 0.3s var(--nav-ease);
-}
-
-.ats-link-item:hover::after {
-    width: 40%;
-}
-
-html.dark .ats-link-item,
-body:not(.light-mode) .ats-link-item { color: #94a3b8; }
-
-html.dark .ats-link-item:hover,
-body:not(.light-mode) .ats-link-item:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.06) !important;
-}
-
-html:not(.dark) .ats-link-item,
-body.light-mode .ats-link-item { color: #475569; }
-
-html:not(.dark) .ats-link-item:hover,
-body.light-mode .ats-link-item:hover {
-    color: #0f172a;
-    background: rgba(0, 0, 0, 0.04) !important;
-}
-
-/* ============================================
-   NAV PILL BUTTON (Cover Letter / Sign Up)
-   ============================================ */
-.ats-nav-pill-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.8rem;
-    font-weight: 700;
-    padding: 0.5rem 0.95rem;
-    border-radius: 9999px;
-    text-decoration: none;
-    position: relative;
-    overflow: hidden;
-    background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(6, 182, 212, 0.15));
-    border: 1px solid rgba(99, 102, 241, 0.3);
-    color: #a5b4fc;
-    transition: all 0.3s var(--nav-ease);
-    margin-left: 0.5rem;
-}
-
-.ats-nav-pill-btn::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, #6366f1, #06b6d4);
-    opacity: 0;
-    transition: opacity 0.3s var(--nav-ease);
-    z-index: -1;
-}
-
-.ats-nav-pill-btn:hover {
-    color: #fff;
-    transform: translateY(-1px);
-    box-shadow: 0 8px 20px -6px rgba(99, 102, 241, 0.5);
-    border-color: transparent;
-}
-
-.ats-nav-pill-btn:hover::before {
-    opacity: 1;
-}
-
-.ats-tag-alert {
-    font-size: 0.55rem;
-    font-weight: 800;
-    padding: 2px 6px;
-    border-radius: 9999px;
-    background: linear-gradient(135deg, #f43f5e, #ec4899);
-    color: #fff;
-    letter-spacing: 0.5px;
-    animation: pulseNew 2s ease-in-out infinite;
-}
-
-@keyframes pulseNew {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.6); }
-    50%      { box-shadow: 0 0 0 6px rgba(244, 63, 94, 0); }
-}
-
-/* ============================================
-   ICON BUTTONS
-   ============================================ */
-.ats-icon-btn {
-    width: 38px;
-    height: 38px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    font-size: 1rem;
-    position: relative;
-    transition: all 0.3s var(--nav-transition);
-}
-
-.ats-icon-btn:hover {
-    transform: rotate(15deg) scale(1.1);
-}
-
-html.dark .ats-icon-btn,
-body:not(.light-mode) .ats-icon-btn { color: #cbd5e1; }
-
-html.dark .ats-icon-btn:hover,
-body:not(.light-mode) .ats-icon-btn:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: #fff;
-}
-
-html:not(.dark) .ats-icon-btn,
-body.light-mode .ats-icon-btn { color: #334155; }
-
-html:not(.dark) .ats-icon-btn:hover,
-body.light-mode .ats-icon-btn:hover {
-    background: rgba(0, 0, 0, 0.05);
-    color: #0f172a;
-}
-
-/* ============================================
-   THEME TOGGLE BUTTON
-   ============================================ */
-.theme-toggle-btn {
-    width: 38px;
-    height: 38px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    position: relative;
-    transition: all 0.3s var(--nav-transition);
-}
-
-.theme-toggle-btn:hover {
-    transform: rotate(180deg) scale(1.1);
-}
-
-html.dark .theme-toggle-btn,
-body:not(.light-mode) .theme-toggle-btn {
-    color: #fbbf24;
-    background: rgba(251, 191, 36, 0.08);
-}
-
-html.dark .theme-toggle-btn:hover,
-body:not(.light-mode) .theme-toggle-btn:hover {
-    background: rgba(251, 191, 36, 0.15);
-    color: #fcd34d;
-}
-
-html:not(.dark) .theme-toggle-btn,
-body.light-mode .theme-toggle-btn {
-    color: #6366f1;
-    background: rgba(99, 102, 241, 0.08);
-}
-
-html:not(.dark) .theme-toggle-btn:hover,
-body.light-mode .theme-toggle-btn:hover {
-    background: rgba(99, 102, 241, 0.15);
-    color: #4f46e5;
-}
-
-/* ============================================
-   USER CAPSULE
-   ============================================ */
-.ats-user-capsule {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.35rem 0.75rem 0.35rem 0.35rem;
-    border-radius: 9999px;
-    background: transparent;
-    border: 1px solid transparent;
-    cursor: pointer;
-    transition: all 0.3s var(--nav-ease);
-}
-
-html.dark .ats-user-capsule,
-body:not(.light-mode) .ats-user-capsule {
-    color: #e2e8f0;
-    border-color: rgba(255, 255, 255, 0.08);
-}
-
-html.dark .ats-user-capsule:hover,
-body:not(.light-mode) .ats-user-capsule:hover {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(99, 102, 241, 0.4);
-}
-
-html:not(.dark) .ats-user-capsule,
-body.light-mode .ats-user-capsule {
-    color: #1e293b;
-    border-color: rgba(15, 23, 42, 0.08);
-}
-
-html:not(.dark) .ats-user-capsule:hover,
-body.light-mode .ats-user-capsule:hover {
-    background: rgba(0, 0, 0, 0.03);
-    border-color: rgba(99, 102, 241, 0.4);
-}
-
-.ats-user-avatar-img {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid rgba(99, 102, 241, 0.5);
-}
-
-.ats-user-avatar-text {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #6366f1, #06b6d4);
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-    font-size: 0.8rem;
-    flex-shrink: 0;
-}
-
-/* Dropdown enhancement */
-.relative.group > .absolute {
-    animation: dropIn 0.25s var(--nav-transition);
-}
-
-@keyframes dropIn {
-    from { opacity: 0; transform: translateY(-8px) scale(0.96); }
-    to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-/* ============================================
-   MOBILE DRAWER — Premium (FIXED)
-   ============================================ */
-
-/* --- Full-height fix for mobile browsers --- */
-#mobileMenu {
-    height: 100vh;
-    height: 100dvh;
-    transition: transform 0.45s var(--nav-transition);
-    overscroll-behavior: contain;
-}
-
-#mobileMenu a {
-    text-decoration: none;
-}
-
-.mobile-drawer {
-    background: #0B0F19;
-}
-
-html:not(.dark) .mobile-drawer,
-body.light-mode .mobile-drawer {
-    background: #ffffff;
-}
-
-.mobile-drawer-scroll {
-    height: 100%;
-    -webkit-overflow-scrolling: touch;
-}
-
-/* --- Animated Background (subtle, no grid) --- */
-.mobile-drawer-bg {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-    z-index: 0;
-}
-
-.glow-orb {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(100px);
-    opacity: 0.35;
-    animation: floatOrb 14s ease-in-out infinite;
-}
-
-.glow-orb-1 {
-    width: 280px;
-    height: 280px;
-    background: radial-gradient(circle, rgba(99, 102, 241, 0.8), transparent 70%);
-    top: -100px;
-    right: -100px;
-}
-
-.glow-orb-2 {
-    width: 240px;
-    height: 240px;
-    background: radial-gradient(circle, rgba(6, 182, 212, 0.6), transparent 70%);
-    bottom: -80px;
-    left: -100px;
-    animation-delay: -7s;
-}
-
-html:not(.dark) .glow-orb,
-body.light-mode .glow-orb {
-    opacity: 0.15;
-}
-
-@keyframes floatOrb {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    50%      { transform: translate(20px, -30px) scale(1.1); }
-}
-
-/* --- Stagger Animation --- */
-.drawer-item {
-    opacity: 0;
-    transform: translateX(24px);
-    transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-#mobileMenu:not(.translate-x-full) .drawer-item {
-    opacity: 1;
-    transform: translateX(0);
-    transition-delay: var(--delay, 0s);
-}
-
-/* --- Drawer Title / Text Colors --- */
-.mobile-drawer-title {
-    color: #ffffff;
-}
-
-html:not(.dark) .mobile-drawer-title,
-body.light-mode .mobile-drawer-title {
-    color: #0f172a;
-}
-
-/* --- Close Button --- */
-.mobile-close-btn {
-    color: #94a3b8;
-    background: transparent;
-}
-
-.mobile-close-btn:hover,
-.mobile-close-btn:active {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.08);
-}
-
-html:not(.dark) .mobile-close-btn,
-body.light-mode .mobile-close-btn {
-    color: #475569;
-}
-
-html:not(.dark) .mobile-close-btn:hover,
-body.light-mode .mobile-close-btn:hover {
-    color: #0f172a;
-    background: rgba(0, 0, 0, 0.05);
-}
-
-/* --- Border colors per theme --- */
-.mobile-drawer .border-white\/10 {
-    border-color: rgba(255, 255, 255, 0.08);
-}
-
-html:not(.dark) .mobile-drawer .border-white\/10,
-body.light-mode .mobile-drawer .border-white\/10 {
-    border-color: rgba(15, 23, 42, 0.08);
-}
-
-/* --- Mobile Nav Links --- */
-.mobile-nav-link {
-    color: #ffffff;
-    background: transparent;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    border: 1px solid transparent;
-}
-
-html:not(.dark) .mobile-nav-link,
-body.light-mode .mobile-nav-link {
-    color: #0f172a;
-}
-
-.mobile-nav-link:hover,
-.mobile-nav-link:active {
-    transform: translateX(4px);
-    background: rgba(99, 102, 241, 0.08);
-    border-color: rgba(99, 102, 241, 0.25);
-}
-
-html:not(.dark) .mobile-nav-link:hover,
-body.light-mode .mobile-nav-link:hover,
-html:not(.dark) .mobile-nav-link:active,
-body.light-mode .mobile-nav-link:active {
-    background: rgba(99, 102, 241, 0.06);
-    border-color: rgba(99, 102, 241, 0.2);
-}
-
-/* --- Icon Circle --- */
-.mobile-link-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.9rem;
-    flex-shrink: 0;
-    transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.mobile-nav-link:hover .mobile-link-icon,
-.mobile-nav-link:active .mobile-link-icon {
-    transform: rotate(-6deg) scale(1.08);
-}
-
-/* --- Drawer Logo Pulse --- */
-.drawer-logo {
-    animation: logoPulse 3s ease-in-out infinite;
-}
-
-@keyframes logoPulse {
-    0%, 100% { box-shadow: 0 4px 15px -3px rgba(99, 102, 241, 0.5); }
-    50%      { box-shadow: 0 4px 25px -3px rgba(99, 102, 241, 0.9); }
-}
-
-/* --- User Card (in drawer) --- */
-.mobile-user-card {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-html:not(.dark) .mobile-user-card,
-body.light-mode .mobile-user-card {
-    background: rgba(99, 102, 241, 0.05);
-    border-color: rgba(99, 102, 241, 0.12);
-}
-
-/* --- Login Button (in drawer) --- */
-.mobile-login-btn {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.mobile-login-btn:hover {
-    background: rgba(255, 255, 255, 0.1);
-}
-
-html:not(.dark) .mobile-login-btn,
-body.light-mode .mobile-login-btn {
-    color: #0f172a;
-    background: rgba(15, 23, 42, 0.04);
-    border-color: rgba(15, 23, 42, 0.08);
-}
-
-html:not(.dark) .mobile-login-btn:hover,
-body.light-mode .mobile-login-btn:hover {
-    background: rgba(15, 23, 42, 0.08);
-}
-
-/* --- Drawer Scrollbar --- */
-.mobile-drawer-scroll::-webkit-scrollbar {
-    width: 3px;
-}
-
-.mobile-drawer-scroll::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.mobile-drawer-scroll::-webkit-scrollbar-thumb {
-    background: rgba(99, 102, 241, 0.3);
-    border-radius: 3px;
-}
-
-/* --- Safe area for iPhones --- */
-@supports (padding: max(0px)) {
-    .mobile-drawer-scroll {
-        padding-bottom: max(0px, env(safe-area-inset-bottom));
-    }
-}
-
-/* ============================================
-   REDUCED MOTION
-   ============================================ */
-@media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        transition-duration: 0.01ms !important;
-    }
-}
-
-/* ============================================
-   ACTIVE PAGE HIGHLIGHT — Desktop + Mobile
-   ============================================ */
-
-/* --- Desktop: Active link --- */
-.ats-link-item.active {
-    position: relative;
-}
-
-/* Desktop dark mode active */
-html.dark .ats-link-item.active,
-body:not(.light-mode) .ats-link-item.active {
-    color: #ffffff;
-    background: rgba(99, 102, 241, 0.12) !important;
-    box-shadow: 0 0 20px -8px rgba(99, 102, 241, 0.6);
-}
-
-/* Desktop light mode active */
-html:not(.dark) .ats-link-item.active,
-body.light-mode .ats-link-item.active {
-    color: #4f46e5;
-    background: rgba(99, 102, 241, 0.08) !important;
-    box-shadow: 0 0 20px -8px rgba(99, 102, 241, 0.4);
-}
-
-/* Active link bottom line (always visible) */
-.ats-link-item.active::after {
-    width: 60%;
-    background: linear-gradient(90deg, #6366f1, #06b6d4);
-    box-shadow: 0 0 10px rgba(99, 102, 241, 0.8);
-    animation: activeLinePulse 2.4s ease-in-out infinite;
-}
-
-/* Text glow on active (dark only) */
-html.dark .ats-link-item.active,
-body:not(.light-mode) .ats-link-item.active {
-    text-shadow: 0 0 12px rgba(99, 102, 241, 0.6);
-}
-
-html:not(.dark) .ats-link-item.active,
-body.light-mode .ats-link-item.active {
-    text-shadow: 0 0 10px rgba(99, 102, 241, 0.3);
-}
-
-@keyframes activeLinePulse {
-    0%, 100% { opacity: 1;    box-shadow: 0 0 10px rgba(99, 102, 241, 0.8); }
-    50%      { opacity: 0.85; box-shadow: 0 0 18px rgba(6, 182, 212, 0.9);  }
-}
-
-/* Small dot indicator under active (extra flair) */
-.ats-link-item.active::before {
-    content: "";
-    position: absolute;
-    bottom: 2px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #6366f1, #06b6d4);
-    box-shadow: 0 0 8px rgba(99, 102, 241, 0.9);
-    animation: activeDotPulse 2s ease-in-out infinite;
-}
-
-@keyframes activeDotPulse {
-    0%, 100% { transform: translateX(-50%) scale(1);   opacity: 1;   }
-    50%      { transform: translateX(-50%) scale(1.4); opacity: 0.7; }
-}
-
-/* ============================================
-   MOBILE: Active link highlight
-   ============================================ */
-
-/* Dark mode mobile active */
-html.dark .mobile-nav-link.active,
-body:not(.light-mode) .mobile-nav-link.active {
-    background: linear-gradient(90deg, rgba(99, 102, 241, 0.18), rgba(6, 182, 212, 0.06));
-    border-color: rgba(99, 102, 241, 0.35);
-    box-shadow: 0 0 24px -10px rgba(99, 102, 241, 0.6);
-}
-
-html.dark .mobile-nav-link.active .mobile-link-icon,
-body:not(.light-mode) .mobile-nav-link.active .mobile-link-icon {
-    box-shadow: 0 0 20px -4px rgba(99, 102, 241, 0.7);
-    transform: scale(1.05);
-}
-
-/* Light mode mobile active */
-html:not(.dark) .mobile-nav-link.active,
-body.light-mode .mobile-nav-link.active {
-    background: linear-gradient(90deg, rgba(99, 102, 241, 0.10), rgba(6, 182, 212, 0.04));
-    border-color: rgba(99, 102, 241, 0.25);
-    box-shadow: 0 0 24px -10px rgba(99, 102, 241, 0.3);
-}
-
-html:not(.dark) .mobile-nav-link.active .mobile-link-icon,
-body.light-mode .mobile-nav-link.active .mobile-link-icon {
-    box-shadow: 0 0 20px -4px rgba(99, 102, 241, 0.4);
-    transform: scale(1.05);
-}
-
-/* Left accent bar on mobile active link */
-.mobile-nav-link.active::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 20%;
-    bottom: 20%;
-    width: 3px;
-    border-radius: 0 3px 3px 0;
-    background: linear-gradient(180deg, #6366f1, #06b6d4);
-    box-shadow: 0 0 12px rgba(99, 102, 241, 0.9);
-    animation: accentBarPulse 2s ease-in-out infinite;
-}
-
-@keyframes accentBarPulse {
-    0%, 100% { opacity: 1;   transform: scaleY(1);   }
-    50%      { opacity: 0.6; transform: scaleY(0.85); }
-}
-
-/* Ensure chevron shows on active */
-.mobile-nav-link.active .fa-chevron-right {
-    opacity: 0.7 !important;
-    transform: translateX(2px);
-}
-
-/* ============================================
-   HOVER should NOT override active styles
-   ============================================ */
-.ats-link-item.active:hover {
-    transform: none;
-}
-
-.mobile-nav-link.active:hover {
-    transform: translateX(2px);
-}
-
-/* ============================================
-   BUILDER & TOOLS DROPDOWN (Desktop Click)
-   ============================================ */
-
-.dropdown-parent.dropdown-open .dropdown-chevron {
-    transform: rotate(180deg);
-}
-
-.ats-dropdown-menu {
-    animation: dropIn 0.2s var(--nav-transition);
-}
-
-/* Active state for parent when child is active */
-.dropdown-parent .ats-link-item.active {
-    color: #ffffff;
-    background: rgba(99, 102, 241, 0.12) !important;
-    box-shadow: 0 0 20px -8px rgba(99, 102, 241, 0.6);
-}
-
-html:not(.dark) .dropdown-parent .ats-link-item.active,
-body.light-mode .dropdown-parent .ats-link-item.active {
-    color: #4f46e5;
-    background: rgba(99, 102, 241, 0.08) !important;
-    box-shadow: 0 0 20px -8px rgba(99, 102, 241, 0.4);
-}
-
-.dropdown-parent .ats-link-item.active::after {
-    width: 60%;
-    background: linear-gradient(90deg, #6366f1, #06b6d4);
-    box-shadow: 0 0 10px rgba(99, 102, 241, 0.8);
-}
-
-/* ============================================
-   MOBILE ACCORDION (Builder & Tools)
-   ============================================ */
-
-.mobile-accordion-toggle.accordion-open {
-    background: rgba(99, 102, 241, 0.08);
-    border-color: rgba(99, 102, 241, 0.25);
-}
-
-html:not(.dark) .mobile-accordion-toggle.accordion-open,
-body.light-mode .mobile-accordion-toggle.accordion-open {
-    background: rgba(99, 102, 241, 0.06);
-}
-
-.mobile-accordion-content {
-    animation: accordionSlide 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-@keyframes accordionSlide {
-    from { opacity: 0; transform: translateY(-8px); }
-    to   { opacity: 1; transform: translateY(0); }
-}
-
-/* Smaller icon for nested accordion items */
-.mobile-link-icon.sm-icon {
-    width: 30px;
-    height: 30px;
-    border-radius: 9px;
-    font-size: 0.75rem;
-}
-
-/* Keep mobile accordion open when navigating within it */
-.mobile-accordion .mobile-nav-link.active {
-    background: rgba(99, 102, 241, 0.12);
-    border-color: rgba(99, 102, 241, 0.3);
-}
-
-/* ============================================
-   ☀️ FIX: DROPDOWN THEME-AWARE STYLES (Light & Dark)
-   ============================================ */
-
-/* 🌙 DARK MODE DROPDOWN */
-html.dark .ats-dropdown-menu,
-body:not(.light-mode) .ats-dropdown-menu,
-html.dark .ats-user-dropdown-menu,
-body:not(.light-mode) .ats-user-dropdown-menu {
-    background: rgba(11, 15, 25, 0.95);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.7);
-}
-
-html.dark .dropdown-item-title,
-body:not(.light-mode) .dropdown-item-title,
-html.dark .user-menu-name,
-body:not(.light-mode) .user-menu-name {
-    color: #ffffff;
-}
-
-html.dark .dropdown-item-sub,
-body:not(.light-mode) .dropdown-item-sub {
-    color: #94a3b8;
-}
-
-html.dark .ats-dropdown-item,
-body:not(.light-mode) .ats-dropdown-item {
-    color: #cbd5e1;
-}
-
-html.dark .ats-dropdown-item:hover,
-body:not(.light-mode) .ats-dropdown-item:hover {
-    background: rgba(255, 255, 255, 0.06);
-    color: #ffffff;
-}
-
-/* ☀️ LIGHT MODE DROPDOWN (Matches Screenshot 3) */
-html:not(.dark) .ats-dropdown-menu,
-body.light-mode .ats-dropdown-menu,
-html:not(.dark) .ats-user-dropdown-menu,
-body.light-mode .ats-user-dropdown-menu {
-    background: #ffffff !important;
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid #e2e8f0 !important;
-    box-shadow: 0 20px 40px -8px rgba(15, 23, 42, 0.15) !important;
-}
-
-html:not(.dark) .dropdown-item-title,
-body.light-mode .dropdown-item-title,
-html:not(.dark) .user-menu-name,
-body.light-mode .user-menu-name {
-    color: #0f172a !important; /* Bold crisp black */
-}
-
-html:not(.dark) .dropdown-item-sub,
-body.light-mode .dropdown-item-sub {
-    color: #64748b !important; /* Muted readable gray */
-}
-
-html:not(.dark) .ats-dropdown-item,
-body.light-mode .ats-dropdown-item {
-    color: #334155 !important;
-}
-
-html:not(.dark) .ats-dropdown-item:hover,
-body.light-mode .ats-dropdown-item:hover {
-    background: #f1f5f9 !important; /* Smooth light hover */
-    color: #2563eb !important;
-}
-/* ---- Phones: backdrop-filter (frosted glass) is one of the most expensive effects to paint (Lighthouse showed seconds of
-   "Style & Layout / Rendering" on phones). Panels keep their translucent background, they just stop blurring.
-   :not(#x) raises the specificity so this also wins over the light-mode rules that switched the blur back on.
-   Delete this block to get the blur back. ---- */
-@media (max-width: 767px) {
-    html body *:not(#x) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-}
-
-/* ===========================================================================
-   Light mode: readable text colours (fixes the Lighthouse colour-contrast failures).
-   Tailwind classes like text-blue-300 / text-green-400 are pastel colours made for dark backgrounds.
-   In light mode they get a darker twin of the same hue (all >= 4.5:1 on white and on #f1f5f9).
-   =========================================================================== */
-body.light-mode .text-blue-300,
-body.light-mode .text-blue-400 { color: #1d4ed8 !important; }
-body.light-mode .text-sky-300,
-body.light-mode .text-sky-400 { color: #0369a1 !important; }
-body.light-mode .text-cyan-300,
-body.light-mode .text-cyan-400 { color: #0e7490 !important; }
-body.light-mode .text-teal-300,
-body.light-mode .text-teal-400 { color: #0f766e !important; }
-body.light-mode .text-emerald-300,
-body.light-mode .text-emerald-400 { color: #047857 !important; }
-body.light-mode .text-green-300,
-body.light-mode .text-green-400 { color: #15803d !important; }
-body.light-mode .text-lime-300,
-body.light-mode .text-lime-400 { color: #4d7c0f !important; }
-body.light-mode .text-yellow-300,
-body.light-mode .text-yellow-400 { color: #854d0e !important; }
-body.light-mode .text-amber-300,
-body.light-mode .text-amber-400 { color: #b45309 !important; }
-body.light-mode .text-orange-300,
-body.light-mode .text-orange-400 { color: #c2410c !important; }
-body.light-mode .text-red-300,
-body.light-mode .text-red-400 { color: #b91c1c !important; }
-body.light-mode .text-rose-300,
-body.light-mode .text-rose-400 { color: #be123c !important; }
-body.light-mode .text-pink-300,
-body.light-mode .text-pink-400 { color: #be185d !important; }
-body.light-mode .text-purple-300,
-body.light-mode .text-purple-400 { color: #7e22ce !important; }
-body.light-mode .text-violet-300,
-body.light-mode .text-violet-400 { color: #6d28d9 !important; }
-body.light-mode .text-indigo-300,
-body.light-mode .text-indigo-400 { color: #4338ca !important; }
-body.light-mode .text-fuchsia-300,
-body.light-mode .text-fuchsia-400 { color: #a21caf !important; }
-body.light-mode .text-gray-400,
-body.light-mode .text-gray-500,
-body.light-mode .text-slate-400,
-body.light-mode .text-slate-500 { color: #475569 !important; }
-/* white text on a coloured button/badge must stay white (a generic light-mode rule turned it dark) */
-body.light-mode .bg-blue-600.text-white, body.light-mode .bg-blue-600 .text-white,
-body.light-mode .bg-blue-700.text-white, body.light-mode .bg-blue-700 .text-white,
-body.light-mode .bg-indigo-600.text-white, body.light-mode .bg-indigo-600 .text-white,
-body.light-mode .bg-indigo-700.text-white, body.light-mode .bg-indigo-700 .text-white,
-body.light-mode .bg-purple-600.text-white, body.light-mode .bg-purple-600 .text-white,
-body.light-mode .bg-purple-700.text-white, body.light-mode .bg-purple-700 .text-white,
-body.light-mode .bg-green-700.text-white, body.light-mode .bg-green-700 .text-white,
-body.light-mode .bg-emerald-700.text-white, body.light-mode .bg-emerald-700 .text-white,
-body.light-mode .bg-red-600.text-white, body.light-mode .bg-red-600 .text-white,
-body.light-mode .bg-red-700.text-white, body.light-mode .bg-red-700 .text-white,
-body.light-mode .bg-gray-600.text-white, body.light-mode .bg-gray-600 .text-white,
-body.light-mode .bg-gray-700.text-white, body.light-mode .bg-gray-700 .text-white,
-body.light-mode .bg-gray-800.text-white, body.light-mode .bg-gray-800 .text-white,
-body.light-mode .bg-slate-600.text-white, body.light-mode .bg-slate-600 .text-white,
-body.light-mode .bg-slate-700.text-white, body.light-mode .bg-slate-700 .text-white,
-body.light-mode .bg-slate-800.text-white, body.light-mode .bg-slate-800 .text-white,
-body.light-mode .bg-slate-900.text-white, body.light-mode .bg-slate-900 .text-white { color: #ffffff !important; }
-body.light-mode .btn-primary-glow, body.light-mode .btn-primary-glow *, body.light-mode #install-banner, body.light-mode #install-banner * { color: #ffffff !important; }
-/* small helpers */
-body.light-mode .cmdk-hint { background: #e2e8f0 !important; color: #334155 !important; }
-body.light-mode .question-tag.technical { color: #1d4ed8 !important; } body.light-mode .question-tag.behavioral { color: #15803d !important; }
-body.light-mode .question-tag.situational { color: #92400e !important; } body.light-mode .question-tag.hr { color: #6d28d9 !important; }
-body.light-mode .difficulty-badge.easy { color: #166534 !important; } body.light-mode .difficulty-badge.medium { color: #92400e !important; } body.light-mode .difficulty-badge.hard { color: #b91c1c !important; }

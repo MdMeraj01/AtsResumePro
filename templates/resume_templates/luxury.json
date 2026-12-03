@@ -1,0 +1,43 @@
+{
+  "id": "luxury",
+  "name": "Luxury",
+  "description": "Serif capitals with gold detail.",
+  "defaults": {
+    "accent": "#B8962E",
+    "font": "lora"
+  },
+  "header": {
+    "align": "center",
+    "name_size": 26,
+    "name_case": "upper",
+    "name_color": "ink",
+    "title_case": "upper",
+    "title_color": "accent",
+    "contact": "line",
+    "rule": {
+      "color": "accent",
+      "width": 0.75
+    }
+  },
+  "section": {
+    "case": "upper",
+    "size": 11,
+    "color": "ink",
+    "style": "short",
+    "rule_color": "accent",
+    "rule_width": 2
+  },
+  "entry": {
+    "dates": "right",
+    "sub_color": "muted"
+  },
+  "body": {
+    "size": 10,
+    "ink": "#333333",
+    "muted": "#666666"
+  },
+  "gap": 12,
+  "preview": "images/template-previews/luxury.webp",
+  "premium": true,
+  "price": 29
+}

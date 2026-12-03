@@ -1,0 +1,35 @@
+{
+  "id": "classic",
+  "name": "Classic",
+  "description": "Traditional layout with a centered name and black rules.",
+  "defaults": {
+    "accent": "#000000",
+    "font": "times"
+  },
+  "header": {
+    "align": "center",
+    "name_size": 24,
+    "name_weight": "bold",
+    "name_color": "ink",
+    "title_color": "ink",
+    "contact": "line"
+  },
+  "section": {
+    "case": "title",
+    "size": 12,
+    "color": "ink",
+    "style": "rule",
+    "rule_color": "ink",
+    "rule_width": 1.2
+  },
+  "entry": {
+    "dates": "right",
+    "sub_color": "muted"
+  },
+  "body": {
+    "size": 9.5,
+    "ink": "#111111",
+    "muted": "#333333"
+  },
+  "preview": "images/template-previews/classic.webp"
+}

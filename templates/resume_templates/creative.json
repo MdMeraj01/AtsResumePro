@@ -1,0 +1,38 @@
+{
+  "id": "creative",
+  "name": "Creative",
+  "description": "Soft grey page with a bold blue name and ruled headings.",
+  "defaults": {
+    "accent": "#1F4E8C",
+    "font": "arial"
+  },
+  "page_bg": "#EEF1F6",
+  "header": {
+    "align": "left",
+    "name_size": 20,
+    "name_case": "upper",
+    "name_color": "accent",
+    "title_color": "muted",
+    "contact": "stack"
+  },
+  "section": {
+    "case": "upper",
+    "size": 10,
+    "color": "accent",
+    "style": "rule",
+    "rule_color": "accent",
+    "rule_width": 0.75
+  },
+  "entry": {
+    "dates": "right",
+    "sub_color": "muted"
+  },
+  "preview": "images/template-previews/creative.webp",
+  "photo": {
+    "shape": "square",
+    "size": 76,
+    "where": "header-left"
+  },
+  "premium": true,
+  "price": 39
+}

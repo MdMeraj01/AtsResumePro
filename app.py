@@ -1,7 +1,24 @@
 from flask import Flask, render_template, request, jsonify, send_file, send_from_directory, redirect, url_for, session, Response, make_response, flash
 from werkzeug.utils import secure_filename
 from werkzeug.security import safe_join
-from pdf import generate_text_based_pdf, build_resume_html, warm_up_in_background as _warm_pdf_engines
+from urllib.parse import urlparse
+from backend.pdf.pdf_service import render_resume_pdf
+from backend.pdf.pdf_renderer import render_pdf
+from backend.services.export_service import render_docx, render_txt
+from backend.services.resume_service import clean_resume
+from backend.services.template_service import all_specs, browser_specs, get_spec
+from backend.services.razorpay_security import (
+    PLAN_PRICES,
+    expected_plan_amount_rupees,
+    fulfill_subscription_payment,
+    fulfill_template_payment,
+    validate_payment_entity,
+    verify_payment_signature_strict,
+    verify_webhook_signature_strict,
+)
+from backend.pdf.fonts import public_list as font_list
+from backend.ai import ai_service
+from backend.ai.prompt_templates import TASKS as AI_TASKS
 from security import (
     validate_full_name, validate_real_email, check_user_template_access,
     validate_password, generate_secure_otp, rate_limit
@@ -103,6 +120,39 @@ blog_cache = perf_utils.TTLCache(ttl=60)    # which blog columns/tables exist, s
 # Template list changes only when an admin edits it: cache it for a minute (cleared on admin writes).
 templates_cache = perf_utils.TTLCache(ttl=60)
 
+_default_template_ensured = False
+_default_template_lock = threading.Lock()
+_CLEAN_ACTIVITY_FILTER = "COALESCE(details, '') != 'Resume PDF' AND LEFT(COALESCE(details, ''), 2) != '? '"
+
+def normalize_template_name(name, default='default'):
+    val = str(name or '').strip().lower()
+    if not val or val in ('none', 'undefined', 'null'):
+        return default
+    return val
+
+def ensure_default_template_row(cursor, conn=None):
+    """Ensure the built-in 'default' template has its own row in the templates table."""
+    global _default_template_ensured
+    if _default_template_ensured:
+        return
+    with _default_template_lock:
+        if _default_template_ensured:
+            return
+        try:
+            cursor.execute("SELECT id FROM templates WHERE LOWER(name) = 'default' LIMIT 1")
+            if not cursor.fetchone():
+                cursor.execute("""
+                    INSERT IGNORE INTO templates
+                    (name, display_name, category, description, image_file, badge, is_premium, downloads, sort_order, price, plan_level)
+                    VALUES ('default', 'Default Classic ATS', 'professional', 'Built-in clean ATS-friendly default resume layout', 'classic.png', 'Default', 0, 0, 0, 0, 'Basic')
+                """)
+                if conn:
+                    conn.commit()
+                templates_cache.clear()
+            _default_template_ensured = True
+        except Exception as e:
+            print(f"ensure_default_template_row warning: {e}")
+
 def _cached_template_rows(cursor):
     def load():
         cursor.execute("SELECT * FROM templates ORDER BY sort_order DESC, is_premium DESC")
@@ -145,6 +195,7 @@ if not app.config['SECRET_KEY']:
     raise RuntimeError("FLASK_SECRET_KEY is required in production")
 
 # Harden browser session cookies and request size.
+app.config['SESSION_COOKIE_NAME'] = 'ats_session'
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SECURE'] = os.getenv('FLASK_ENV', '').lower() == 'production' or os.getenv('RENDER') == 'true'
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
@@ -157,14 +208,59 @@ if os.getenv('RENDER') == 'true':
     from werkzeug.middleware.proxy_fix import ProxyFix
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=0, x_proto=1, x_host=0, x_prefix=0)
 
+_ALLOWED_ORIGIN_HOSTS = {
+    urlparse(o.strip()).netloc.lower()
+    for o in (os.getenv('CORS_ORIGINS', '') + ',' + SITE_URL).split(',')
+    if o.strip() and urlparse(o.strip()).netloc
+}
+
+SITE_CSP = (
+    "default-src 'self'; "
+    "img-src 'self' data: blob: https:; "
+    "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com https://cdn.tailwindcss.com; "
+    "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://checkout.razorpay.com https://cdn.jsdelivr.net https://unpkg.com; "
+    "font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com; "
+    "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://checkout.razorpay.com https://generativelanguage.googleapis.com; "
+    "frame-src https://api.razorpay.com https://checkout.razorpay.com; "
+    "object-src 'none'; "
+    "base-uri 'self'; "
+    "form-action 'self' https://api.razorpay.com https://accounts.google.com https://github.com; "
+    "frame-ancestors 'self'"
+)
+
+_SENSITIVE_HTML_PREFIXES = ('/dashboard', '/checkout', '/login', '/furqan', '/admin')
+
+
+@app.before_request
+def enforce_same_origin_csrf():
+    """Block cross-site state-changing requests (POST/PUT/PATCH/DELETE), except signed webhooks."""
+    if request.method not in ('POST', 'PUT', 'PATCH', 'DELETE'):
+        return None
+    if request.path == '/api/razorpay-webhook':
+        return None
+    sec_fetch_site = (request.headers.get('Sec-Fetch-Site') or '').strip().lower()
+    if sec_fetch_site == 'cross-site':
+        return jsonify({'success': False, 'error': 'csrf_blocked', 'message': 'Cross-site request blocked.'}), 403
+    origin = (request.headers.get('Origin') or '').strip()
+    if origin and origin != 'null':
+        origin_host = urlparse(origin).netloc.lower()
+        req_host = (request.host or '').lower()
+        if origin_host and origin_host != req_host and origin_host not in _ALLOWED_ORIGIN_HOSTS:
+            return jsonify({'success': False, 'error': 'csrf_blocked', 'message': 'Invalid request origin.'}), 403
+    return None
+
+
 @app.after_request
 def add_security_headers(response):
+    response.headers.setdefault('Content-Security-Policy', SITE_CSP)
     response.headers.setdefault('X-Content-Type-Options', 'nosniff')
     response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
     response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
     response.headers.setdefault('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
     if request.is_secure or request.headers.get('X-Forwarded-Proto', '').lower() == 'https':
         response.headers.setdefault('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+    if response.mimetype == 'text/html' and request.path.startswith(_SENSITIVE_HTML_PREFIXES):
+        response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, private'
     return response
 
 
@@ -238,8 +334,6 @@ def _static_with_webp(filename):
     return _original_static_view(filename=filename)
 
 app.view_functions['static'] = _static_with_webp
-
-_warm_pdf_engines()   # load WeasyPrint in the background so start-up stays fast
 
 
 def _warm_page_cache():
@@ -469,11 +563,11 @@ else:
     print("❌ GOOGLE_API_KEY NOT Found! Please check your .env file.")
     API_KEY = "your-google-api-key-here"
 
-# List of all available templates
+# List of all available JSON resume templates
 RESUME_TEMPLATES = [
-    'modern', 'classic', 'minimal', 'creative', 'professional', 'elegant',
-    'bold', 'compact', 'stylish', 'infographic', 'clean', 'formal',
-    'innovative', 'timeline', 'technical'
+    'default', 'modern', 'classic', 'minimal', 'creative',
+    'professional', 'elegant', 'emerald', 'executive', 'bold', 'compact',
+    'stylish', 'infographic', 'luxury', 'clean', 'simple'
 ]
 
 # --- CHANGED: Default max_tokens increased to 4096 ---
@@ -796,11 +890,11 @@ def user_dashboard():
         
         real_resume_count = len(my_resumes) if my_resumes else 0
 
-        # 3. Stats Fetch
-        cursor.execute("""
+        # 3. Stats Fetch (exclude legacy duplicate 'Resume PDF' / '? ...' rows)
+        cursor.execute(f"""
             SELECT activity_type, COUNT(*) as count 
             FROM resume_activity 
-            WHERE user_id = %s 
+            WHERE user_id = %s AND {_CLEAN_ACTIVITY_FILTER}
             GROUP BY activity_type
         """, (session['user_id'],))
         db_stats = cursor.fetchall()
@@ -981,15 +1075,29 @@ def track_activity():
         return jsonify({'success': False, 'message': 'Login required'}), 401
         
     data = request.get_json(silent=True) or {}
-    # Template name chahe details se aaye ya template_name se, pakad lo
-    template_name = str(data.get('template_name') or data.get('details') or '').strip().lower()
-    act_type = data.get('activity_type', 'downloaded_pdf')
+    act_type = str(data.get('activity_type', 'downloaded_pdf')).strip()
+    default_tpl = 'default' if act_type in ('downloaded_pdf', 'downloaded_docx') else ''
+    template_name = normalize_template_name(data.get('template_name') or data.get('details'), default=default_tpl)
     
     conn = get_db_connection()
     cursor = get_safe_cursor(conn)
     
     try:
-        # 1. Premium check (Safety net)
+        # 1. Prevent double-counting: /api/export/pdf already records downloaded_pdf
+        if act_type == 'downloaded_pdf':
+            cursor.execute("""
+                SELECT id FROM resume_activity
+                WHERE user_id = %s AND activity_type = 'downloaded_pdf'
+                  AND created_at >= DATE_SUB(NOW(), INTERVAL 15 SECOND)
+                LIMIT 1
+            """, (session['user_id'],))
+            if cursor.fetchone():
+                return jsonify({'success': True, 'deduplicated': True})
+
+        if act_type in ('downloaded_pdf', 'downloaded_docx'):
+            ensure_default_template_row(cursor, conn)
+
+        # 2. Premium check (Safety net)
         cursor.execute("SELECT is_premium FROM templates WHERE LOWER(name) = %s", (template_name,))
         t_row = cursor.fetchone()
 
@@ -1012,12 +1120,12 @@ def track_activity():
             if str(u_plan).capitalize() not in ['Premium', 'Lifetime'] and not purchased:
                 return jsonify({'success': False, 'message': 'Strictly Restricted: Premium Template!'}), 403
 
-        # 2. Activity Table me log
+        # 3. Activity Table me log
         cursor.execute("INSERT INTO resume_activity (user_id, activity_type, details, created_at) VALUES (%s, %s, %s, NOW())", 
                        (session['user_id'], act_type, template_name))
 
-        # 🟢 3. CRITICAL RESTORATION: templates table ka download count increment karo
-        if template_name:
+        # 4. templates table ka download count sirf download events par increment karo
+        if template_name and act_type in ('downloaded_pdf', 'downloaded_docx'):
             cursor.execute("""
                 UPDATE templates 
                 SET downloads = COALESCE(downloads, 0) + 1 
@@ -1058,6 +1166,8 @@ def builder():
     user_unlocked = []
     is_pro_user = False
     premium_templates = []
+    rid = request.args.get('id', type=int) or request.args.get('resume_id', type=int)
+    tpl = normalize_template_name(request.args.get('template'), default='')
 
     conn = None
     cursor = None
@@ -1087,11 +1197,20 @@ def builder():
         if cursor: cursor.close()
         if conn: conn.close()
 
+    specs_map = all_specs()
+    initial_template = tpl if tpl in specs_map else ''
+    ent = {'pro': bool(is_pro_user), 'resume': list(user_unlocked)}
+
     return render_template(
-        'builder.html', 
+        'builder.html',
+        resume_id=rid,
+        initial_template=initial_template,
+        ent=ent,
         dynamic_premium_templates=premium_templates,
         user_unlocked_templates=user_unlocked,
-        is_pro_user=is_pro_user
+        is_pro_user=is_pro_user,
+        template_specs=browser_specs(),
+        resume_fonts=font_list()
     )
 
 @app.route('/templates')
@@ -1665,7 +1784,8 @@ def login():
                 }), 403
 
             # PASSWORD CHECK
-            if bcrypt.check_password_hash(user['password_hash'], password):
+            pw_hash = user.get('password_hash') or ''
+            if pw_hash.startswith('$2') and bcrypt.check_password_hash(pw_hash, password):
                 session.clear()
                 session['user_id'] = user['id']
                 session.permanent = True
@@ -1762,28 +1882,20 @@ def terms():
 
 @app.route('/resume_templates/<path:filename>')
 def serve_resume_template(filename):
+    if not filename.endswith('.json'):
+        return "Template not found", 404
     return send_from_directory('templates/resume_templates', filename)
 
 
 @app.route('/template/<template_name>')
 def get_template(template_name):
-    if template_name not in RESUME_TEMPLATES:
+    tid = (template_name or '').strip().lower()
+    spec = get_spec(tid)
+    if tid not in RESUME_TEMPLATES and spec.get('id') != tid:
         return "Template not found", 404
-    
-    resume_data = request.args.get('data')
-    if resume_data:
-        try:
-            resume_data = json.loads(resume_data)
-        except:
-            resume_data = None
-            
-    # ✅ FIX: Yahan maine "template_" hata diya hai. 
-    # Ab ye seedha "modern.html" dhundega jo aapke folder mein hai.
-    template_file = f"{template_name}.html"
-    
-    return render_template(f'resume_templates/{template_file}', 
-                         resume_data=resume_data,
-                         template_name=template_name)
+    if request.args.get('format') == 'json':
+        return jsonify(spec)
+    return redirect(url_for('builder', template=spec.get('id', tid)))
     
     
 # ==========================================
@@ -2278,17 +2390,19 @@ def get_fallback_suggestions(step):
 def save_resume():
     if 'user_id' not in session: return jsonify({'error': 'Unauthorized'}), 401
     
-    data = request.json
-    resume_data = data.get('data') 
-    template_name = data.get('template_name', 'modern')
-    resume_id = data.get('resume_id')
+    data = request.get_json(silent=True) or {}
+    resume_data = data.get('data') or {}
+    design_tpl = (resume_data.get('design') or {}).get('template') if isinstance(resume_data, dict) else None
+    template_name = normalize_template_name(data.get('template_name') or design_tpl, default='default')
+    resume_id = data.get('resume_id') or data.get('id')
     
     # 👇 NEW: Check if this is an auto-save (e.g. before download)
     is_auto_save = data.get('is_auto_save', False)
 
-    personal = resume_data.get('personal', {})
-    first_name = personal.get('firstName', 'Untitled')
-    title = f"{first_name}'s Resume"
+    personal = resume_data.get('personal', {}) if isinstance(resume_data, dict) else {}
+    full_name = (personal.get('name') or personal.get('fullName') or personal.get('firstName') or '').strip()
+    role_title = (personal.get('title') or personal.get('jobTitle') or '').strip()
+    title = (f"{full_name} {role_title}".strip() or "Untitled Resume")[:150]
 
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -2316,7 +2430,7 @@ def save_resume():
                                (session['user_id'], template_name))
 
         conn.commit()
-        return jsonify({'success': True, 'resume_id': resume_id, 'message': 'Resume saved successfully!'})
+        return jsonify({'success': True, 'id': int(resume_id), 'resume_id': int(resume_id), 'title': title, 'message': 'Resume saved successfully!'})
         
     except Exception as e:
         print(f"Save Error: {e}")
@@ -2347,14 +2461,13 @@ def get_resume(resume_id):
         # JSON string ko wapas Object banao
         if isinstance(resume['resume_data'], str):
             resume['resume_data'] = json.loads(resume['resume_data'])
-        return jsonify({'success': True, 'resume': resume})
+        return jsonify({'success': True, 'resume': resume, 'data': resume['resume_data']})
     else:
         return jsonify({'success': False, 'message': 'Resume not found'}), 404
 
 # ==========================================
-# 📄 PDF EXPORT ROUTE (Fixed Version)
+# 📄 PDF EXPORT ROUTE (ReportLab PDF Engine)
 # ==========================================
-from pdf import generate_text_based_pdf
 @app.route('/api/export/pdf', methods=['POST'])
 def export_pdf():
     if 'user_id' not in session:
@@ -2374,10 +2487,9 @@ def export_pdf():
             return jsonify({'success': False, 'error': 'LIMIT_REACHED', 'message': 'Free limit over'}), 403
 
         data = request.get_json(silent=True) or {}
-        # 🟢 Clean accurate template name
-        template_name = str(data.get('template_name', '')).strip().lower()
-        if not template_name or template_name in ['none', 'undefined', 'null']:
-            template_name = 'modern'
+        # 🟢 Clean accurate template name (never fall back to 'modern' for default design)
+        template_name = normalize_template_name(data.get('template_name'), default='default')
+        ensure_default_template_row(cursor, conn)
 
         # 🔒 Premium templates need an unlocked plan/purchase (same rule as /api/check-template-access)
         has_access, _is_premium, _reason, _display = check_user_template_access(conn, template_name)
@@ -2385,14 +2497,20 @@ def export_pdf():
             return jsonify({'success': False, 'error': 'PREMIUM_REQUIRED',
                             'message': 'This template is premium. Please upgrade or unlock it to download.'}), 403
 
+        resume_data = data.get('resume_data')
         full_html = data.get('full_html', '')
         candidate_name = data.get('candidate_name', 'Resume')
 
-        if not full_html:
-            return jsonify({'success': False, 'message': 'Resume HTML content missing'}), 400
+        if not resume_data and not full_html:
+            return jsonify({'success': False, 'message': 'Resume data missing'}), 400
 
-        # Fast Vector Text PDF
-        pdf_bytes = generate_text_based_pdf(full_html)
+        # Fast Vector Text PDF (ReportLab Engine)
+        pdf_bytes = render_resume_pdf(
+            template_name=template_name,
+            resume_data=resume_data,
+            full_html=full_html,
+            candidate_name=candidate_name,
+        )
 
         if not pdf_bytes:
             return jsonify({'success': False, 'message': 'PDF generation failed on server.'}), 500
@@ -2433,6 +2551,115 @@ def export_pdf():
         if cursor: cursor.close()
         if conn: conn.close()
         
+@app.route('/api/builder/export/<fmt>', methods=['POST'])
+def builder_export(fmt):
+    exporters = {
+        'pdf': (render_pdf, 'application/pdf', 'downloaded_pdf'),
+        'docx': (render_docx, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'downloaded_docx'),
+        'txt': (render_txt, 'text/plain; charset=utf-8', 'downloaded_txt'),
+    }
+    if fmt not in exporters:
+        return jsonify({'error': 'not_found', 'message': 'Unsupported export format.'}), 404
+    if 'user_id' not in session:
+        return jsonify({'error': 'login_required', 'message': 'Log in to download your resume.',
+                        'url': '/login?tab=signup', 'label': 'Log in'}), 401
+
+    conn = get_db_connection()
+    cursor = get_safe_cursor(conn)
+    try:
+        body = request.get_json(silent=True) or {}
+        resume = clean_resume(body.get('data'))
+        template_name = normalize_template_name(resume['design']['template'], default='default')
+        ensure_default_template_row(cursor, conn)
+
+        has_access, _is_prem, _reason, _disp = check_user_template_access(conn, template_name)
+        if not has_access:
+            return jsonify({'error': 'premium',
+                            'message': f"The {template_name.title()} template is premium. Unlock it or get Pro to download.",
+                            'url': '/pricing', 'label': 'See pricing'}), 403
+
+        cursor.execute("SELECT COALESCE(plan_type, 'Free') as plan_type, COALESCE(resume_limit, 3) as resume_limit FROM users WHERE id = %s", (session['user_id'],))
+        user = cursor.fetchone()
+        current_plan = str(user['plan_type']).strip().capitalize() if user else 'Free'
+        current_limit = int(user['resume_limit']) if user else 3
+        if current_plan == 'Free' and current_limit <= 0:
+            return jsonify({'error': 'limit', 'message': 'You have used all your free downloads. Upgrade to keep downloading.',
+                            'url': '/pricing', 'label': 'Get Pro'}), 402
+
+        render_fn, mime, activity_type = exporters[fmt]
+        out_bytes = render_fn(resume)
+        if not out_bytes:
+            return jsonify({'error': 'failed', 'message': 'Could not generate file.'}), 500
+
+        if current_plan == 'Free':
+            cursor.execute("UPDATE users SET resume_limit = %s WHERE id = %s", (current_limit - 1, session['user_id']))
+        cursor.execute("UPDATE templates SET downloads = COALESCE(downloads, 0) + 1 WHERE LOWER(name) = %s", (template_name,))
+        cursor.execute("INSERT INTO resume_activity (user_id, activity_type, details, created_at) VALUES (%s, %s, %s, NOW())",
+                       (session['user_id'], activity_type, template_name))
+        cursor.execute("UPDATE users SET last_active = NOW() WHERE id = %s", (session['user_id'],))
+        conn.commit()
+
+        safe_name = re.sub(r"[^A-Za-z0-9]+", "_", resume['personal'].get('name') or '').strip("_") or "My"
+        return send_file(io.BytesIO(out_bytes), mimetype=mime, as_attachment=True, download_name=f"{safe_name}_Resume.{fmt}")
+    except Exception as e:
+        print(f"Builder export error ({fmt}): {e}")
+        return jsonify({'error': 'server_error', 'message': 'Download failed on server. Please try again.'}), 500
+    finally:
+        if cursor: cursor.close()
+        if conn: conn.close()
+
+
+@app.route('/api/ai/generate', methods=['POST'])
+@rate_limit(30, 600, key_func=user_or_ip_key)
+def api_ai_generate():
+    if 'user_id' not in session:
+        return jsonify({'success': False, 'error': 'login_required', 'message': 'Log in to use AI writing.',
+                        'url': '/login?tab=signup', 'label': 'Log in'}), 401
+    body = request.get_json(silent=True) or {}
+    is_structured = isinstance(body, dict) and str(body.get('kind', '')) in AI_TASKS
+    legacy_prompt = str(body.get('prompt', '') or '').strip()[:4000] if isinstance(body, dict) else ''
+    if not is_structured and not legacy_prompt:
+        return jsonify({'success': False, 'error': 'bad_request', 'message': 'Invalid request.'}), 400
+
+    uid = session['user_id']
+    ok, credits_left = check_and_deduct_credits(uid)
+    if not ok:
+        return jsonify({'success': False, 'error': 'no_credits', 'message': 'You have used all your AI credits. Upgrade to get more.',
+                        'url': '/pricing', 'label': 'Get AI credits'}), 402
+
+    def _refund_credit():
+        if credits_left == 'Unlimited':
+            return
+        rconn = get_db_connection()
+        try:
+            rcur = rconn.cursor()
+            rcur.execute("UPDATE users SET ai_credits = COALESCE(ai_credits, 0) + 1 WHERE id = %s", (uid,))
+            rconn.commit()
+        finally:
+            rconn.close()
+
+    try:
+        if is_structured:
+            kind = str(body['kind'])
+            html = ai_service.generate(kind, body.get('context'), str(body.get('text', ''))[:6000])
+            resp = {'html': html}
+            if isinstance(credits_left, int):
+                resp['credits_left'] = credits_left
+            return jsonify(resp)
+        content = call_gemini_ai(legacy_prompt)
+        return jsonify({'success': True, 'content': content, 'credits_left': credits_left})
+    except ai_service.AIUnavailable as exc:
+        _refund_credit()
+        return jsonify({'success': False, 'error': 'unavailable', 'message': str(exc)}), 503
+    except ai_service.AIError as exc:
+        _refund_credit()
+        return jsonify({'success': False, 'error': 'ai_error', 'message': str(exc)}), 502
+    except Exception as exc:
+        _refund_credit()
+        print(f"AI generate error: {exc}")
+        return jsonify({'success': False, 'error': 'ai_error', 'message': 'AI could not write this right now. Please try again.'}), 502
+
+
 @app.route('/api/export/docx', methods=['POST'])
 def export_docx():
     # ... (Keep existing DOCX export logic) ...
@@ -2506,40 +2733,6 @@ def write_cover_letter_ai():
         return jsonify({'success': False, 'error': str(e)}), 500
    
    
-# ==========================================
-# 🟢 AI ROUTE: Resume Builder (With Credit System)
-# ==========================================
-@app.route('/api/ai/generate', methods=['POST'])
-@rate_limit(20, 600, key_func=user_or_ip_key)
-def generate_ai_content():
-    if 'user_id' not in session:
-        return jsonify({'success': False, 'message': 'Unauthorized'}), 401
-
-    # 1. Credits Check
-    has_credits, remaining_credits = check_and_deduct_credits(session['user_id'])
-    
-    if not has_credits:
-        return jsonify({
-            'success': False, 
-            'error': 'NO_CREDITS', 
-            'message': 'No credits left! Please upgrade.'
-        }), 403
-
-    try:
-        data = request.json
-        prompt = data.get('prompt')
-        
-        # Call Gemini AI
-        content = call_gemini_ai(prompt)
-        
-        return jsonify({
-            'success': True,
-            'content': content,
-            'credits_left': remaining_credits
-        })
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
-    
 # ==========================================
 # 👑 ADMIN AUTHENTICATION ROUTES
 # ==========================================
@@ -2669,6 +2862,7 @@ def admin_login():
         finally:
             conn.close()
 
+        session.clear()
         session['admin_id'] = admin['id']
         session['admin_name'] = admin['full_name']
         session['admin_role'] = admin.get('role', 'Admin')
@@ -2688,23 +2882,30 @@ def admin_dashboard():
         return redirect(url_for('admin_login_page'))
     
     conn = get_db_connection()
-    # Using dictionary=True if it's not already set in get_db_connection()
-    # Assumed your cursor returns dictionaries based on your code
-    cursor = conn.cursor(dictionary=True) if hasattr(conn.cursor(), 'dictionary') else conn.cursor()
+    cursor = get_safe_cursor(conn)
+    ensure_default_template_row(cursor, conn)
     
     # 1. Fetch Stats
     cursor.execute("SELECT COUNT(*) as count FROM users")
-    total_users = cursor.fetchone()['count']
+    total_users = int(cursor.fetchone()['count'] or 0)
     
     # 🟢 FIX: Ab ye seedha 'saved_resumes' table se count karega (Sahi ginti)
     cursor.execute("SELECT COUNT(*) as count FROM saved_resumes")
-    total_resumes = cursor.fetchone()['count']
+    total_resumes = int(cursor.fetchone()['count'] or 0)
     
     cursor.execute("SELECT COUNT(*) as count FROM resume_activity WHERE activity_type = 'ai_usage'")
-    ai_usage_count = cursor.fetchone()['count']
+    ai_usage_count = int(cursor.fetchone()['count'] or 0)
     
     cursor.execute("SELECT COUNT(*) as count FROM users WHERE DATE(created_at) = CURDATE()")
-    today_signups = cursor.fetchone()['count']
+    today_signups = int(cursor.fetchone()['count'] or 0)
+
+    cursor.execute(f"""
+        SELECT COUNT(*) as count FROM resume_activity
+        WHERE activity_type IN ('downloaded_pdf', 'downloaded_docx')
+          AND {_CLEAN_ACTIVITY_FILTER}
+          AND DATE(created_at) = CURDATE()
+    """)
+    today_downloads = int(cursor.fetchone()['count'] or 0)
 
     # 2. Fetch ALL Users
     cursor.execute("SELECT * FROM users ORDER BY created_at DESC")
@@ -2717,21 +2918,24 @@ def admin_dashboard():
      all_users = raw_users
     
     # 3. Fetch ALL Templates
-    cursor.execute("SELECT * FROM templates ORDER BY created_at DESC")
+    cursor.execute("SELECT * FROM templates ORDER BY downloads DESC, created_at DESC")
     all_templates = cursor.fetchall()
     
     # 4. Fetch TOP 3 Templates for Analytics (Most Used)
     cursor.execute("SELECT * FROM templates ORDER BY downloads DESC LIMIT 3")
     top_templates = cursor.fetchall()
 
-    # Calculate Percentages
-    cursor.execute("SELECT SUM(downloads) as total FROM templates")
+    # Calculate Real Total Downloads & Percentages
+    cursor.execute("SELECT COALESCE(SUM(downloads), 0) as total FROM templates")
     res = cursor.fetchone()
-    total_downloads_all = res['total'] if res and res['total'] else 1 # Avoid divide by zero
+    total_downloads = int(res['total']) if res and res['total'] else 0
+    denom = total_downloads if total_downloads > 0 else 1
 
     # Har template mein 'percent' field add karo
     for t in top_templates:
-        t['percent'] = round((t['downloads'] / total_downloads_all) * 100)
+        dl = int(t.get('downloads') or 0)
+        t['downloads'] = dl
+        t['percent'] = round((dl / denom) * 100) if total_downloads > 0 else 0
 
     cursor.execute("SELECT * FROM blog_posts ORDER BY created_at DESC")
     all_blogs = cursor.fetchall()
@@ -2802,6 +3006,8 @@ def admin_dashboard():
                            admin_name=session.get('admin_name', 'Admin'),
                            total_users=total_users,
                            total_resumes=total_resumes, 
+                           total_downloads=total_downloads,
+                           today_downloads=today_downloads,
                            ai_usage_count=ai_usage_count,
                            today_signups=today_signups,
                            active_templates=len(all_templates),
@@ -3013,7 +3219,8 @@ def admin_analytics():
         return jsonify({'error': 'Unauthorized'}), 401
     
     conn = get_db_connection()
-    cursor = conn.cursor()
+    cursor = get_safe_cursor(conn)
+    ensure_default_template_row(cursor, conn)
 
     # 1. User Growth
     cursor.execute("""
@@ -3025,11 +3232,12 @@ def admin_analytics():
     """)
     growth_data = cursor.fetchall()
     
-    # 2. Downloads Trend
-    cursor.execute("""
+    # 2. Downloads Trend (exclude legacy duplicate 'Resume PDF' / '? ...' rows)
+    cursor.execute(f"""
         SELECT DATE_FORMAT(created_at, '%d %b') as date_label, COUNT(*) as count 
         FROM resume_activity 
         WHERE activity_type IN ('downloaded_pdf', 'downloaded_docx') 
+        AND {_CLEAN_ACTIVITY_FILTER}
         AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
         GROUP BY DATE(created_at), date_label 
         ORDER BY DATE(created_at) ASC
@@ -3037,12 +3245,13 @@ def admin_analytics():
     download_data = cursor.fetchall()
 
     # 3. Template Usage (Direct DB Template Count)
-    cursor.execute("SELECT display_name, downloads FROM templates ORDER BY downloads DESC")
+    cursor.execute("SELECT display_name, COALESCE(downloads, 0) as downloads FROM templates ORDER BY downloads DESC")
     templates_data = cursor.fetchall()
     conn.close()
 
-    labels = [t['display_name'] for t in templates_data if t['downloads'] > 0]
-    counts = [t['downloads'] for t in templates_data if t['downloads'] > 0]
+    labels = [t['display_name'] for t in templates_data if (t['downloads'] or 0) > 0]
+    counts = [int(t['downloads']) for t in templates_data if (t['downloads'] or 0) > 0]
+    total_downloads = sum(int(t['downloads'] or 0) for t in templates_data)
 
     # Agar kisi template ka download abhi 0 ho toh default list handle karo
     if not labels:
@@ -3050,13 +3259,14 @@ def admin_analytics():
         counts = [0 for _ in templates_data]
 
     return jsonify({
+        'total_downloads': total_downloads,
         'user_growth': {
             'labels': [row['date_label'] for row in growth_data],
-            'data': [row['count'] for row in growth_data]
+            'data': [int(row['count']) for row in growth_data]
         },
         'downloads_trend': {
             'labels': [row['date_label'] for row in download_data],
-            'data': [row['count'] for row in download_data]
+            'data': [int(row['count']) for row in download_data]
         },
         'template_usage': {
             'labels': labels,
@@ -3074,7 +3284,8 @@ def admin_analytics():
 @app.route('/api/templates', methods=['GET'])
 def get_templates():
     conn = get_db_connection()
-    cursor = conn.cursor()
+    cursor = get_safe_cursor(conn)
+    ensure_default_template_row(cursor, conn)
     
     # 1. Fetch All Templates
     templates = _cached_template_rows(cursor)
@@ -3134,57 +3345,62 @@ def create_template_order():
     if not razorpay_client:
         return jsonify({'success': False, 'message': 'Payment service is not configured.'}), 503
         
-    template_name = request.json.get('template_name')
-    plan_type = str((request.get_json(silent=True) or {}).get('plan_type', '')).strip().lower() # 'single' or 'lifetime'
-    if plan_type not in ('single', 'lifetime'):
-        return jsonify({'success': False, 'message': 'Invalid purchase type.'}), 400
-    
-    conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True) if hasattr(conn.cursor(), 'dictionary') else conn.cursor()
-    
     try:
-        # 1. Database se asali price fetch karo (Security ke liye)
-        cursor.execute("SELECT price FROM templates WHERE name = %s", (template_name,))
-        template_data = cursor.fetchone()
-        
-        if not template_data:
-            return jsonify({'success': False, 'message': 'Template not found'}), 404
+        data = request.get_json(silent=True) or {}
+        template_name = normalize_template_name(data.get('template_name'), default='')
+        plan_type = str(data.get('plan_type', '')).strip().lower() # 'single' or 'lifetime'
+        if not template_name or plan_type not in ('single', 'lifetime'):
+            return jsonify({'success': False, 'message': 'Invalid template or purchase type.'}), 400
+    
+        conn = get_db_connection()
+        cursor = get_safe_cursor(conn)
+        try:
+            # 1. Database se asali price fetch karo (Security ke liye)
+            cursor.execute("SELECT price, is_premium FROM templates WHERE LOWER(name) = %s LIMIT 1", (template_name,))
+            template_data = cursor.fetchone()
             
-        # Handle both dict and tuple returns
-        base_price = float(template_data['price'] if isinstance(template_data, dict) else template_data[0])
-        
-       
-        final_price = base_price if plan_type == 'single' else (base_price * 3)
-        amount_paise = int(final_price * 100) # Razorpay needs paise
-        
-        receipt_id = f"tpl_{session['user_id']}_{int(time.time())}"
-        
-        order_data = {
-            "amount": amount_paise,
-            "currency": "INR",
-            "receipt": receipt_id,
-            "notes": {
-                "template": template_name, 
-                "user": session['user_id'],
-                "access_type": plan_type
+            if not template_data:
+                return jsonify({'success': False, 'message': 'Template not found'}), 404
+            if not template_data.get('is_premium'):
+                return jsonify({'success': False, 'message': 'This template is already free.'}), 400
+                
+            base_price = float(template_data['price'] if isinstance(template_data, dict) else template_data[0])
+            if base_price <= 0:
+                return jsonify({'success': False, 'message': 'Invalid template price configured.'}), 400
+            
+            final_price = base_price if plan_type == 'single' else (base_price * 3)
+            amount_paise = int(round(final_price * 100)) # Razorpay needs paise
+            
+            receipt_id = f"tpl_{session['user_id']}_{secrets.token_hex(4)}"
+            
+            order_data = {
+                "amount": amount_paise,
+                "currency": "INR",
+                "receipt": receipt_id,
+                "notes": {
+                    "template": template_name, 
+                    "user": str(session['user_id']),
+                    "access_type": plan_type
+                }
             }
-        }
-        
-        # 3. Create order via Razorpay client
-        order = razorpay_client.order.create(data=order_data)
-        
-        return jsonify({
-            'success': True, 
-            'order_id': order['id'], 
-            'amount': order['amount'], 
-            'key_id': os.getenv("RAZORPAY_KEY_ID"),
-            'plan_type': plan_type
-        })
+            
+            # 3. Create order via Razorpay client
+            order = razorpay_client.order.create(data=order_data)
+            
+            return jsonify({
+                'success': True, 
+                'order_id': order['id'], 
+                'amount': order['amount'], 
+                'currency': order.get('currency', 'INR'),
+                'key_id': RAZORPAY_KEY_ID,
+                'plan_type': plan_type
+            })
+        finally:
+            cursor.close()
+            conn.close()
     except Exception as e:
         print(f"Order Error: {e}")
-        return jsonify({'success': False, 'message': str(e)})
-    finally:
-        conn.close()
+        return jsonify({'success': False, 'message': 'Unable to create template order.'}), 500
 
 
 # 🟢 UPDATE PAYMENT SUCCESS ROUTE TO SAVE ACCESS TYPE
@@ -3196,30 +3412,31 @@ def verify_payment():
 
 
 @app.route('/api/verify-template-payment', methods=['POST'])
-@rate_limit(10, 60)
+@rate_limit(10, 60, key_func=user_or_ip_key)
 def verify_template_payment():
-    if 'user_id' not in session: return jsonify({'error': 'Unauthorized'}), 401
-    
+    if 'user_id' not in session:
+        return jsonify({'error': 'Unauthorized'}), 401
+    if not razorpay_client or not RAZORPAY_KEY_SECRET:
+        return jsonify({'success': False, 'message': 'Payment service is not configured.'}), 503
+
+    conn = None
+    cursor = None
     try:
-        data = request.json
-        
-        # 1. Verify Signature (Security check)
-        params_dict = {
-            'razorpay_order_id': data.get('razorpay_order_id'),
-            'razorpay_payment_id': data.get('razorpay_payment_id'),
-            'razorpay_signature': data.get('razorpay_signature')
-        }
-        
-        razorpay_client.utility.verify_payment_signature(params_dict)
-        
-        # 2. Read purchase details from the Razorpay order, not the browser.
+        data = request.get_json(silent=True) or {}
+        order_id = str(data.get('razorpay_order_id') or '').strip()
+        payment_id = str(data.get('razorpay_payment_id') or '').strip()
+        signature = str(data.get('razorpay_signature') or '').strip()
+
+        if not verify_payment_signature_strict(RAZORPAY_KEY_SECRET, order_id, payment_id, signature):
+            return jsonify({'success': False, 'message': 'Payment verification failed!'}), 400
+
         user_id = session['user_id']
-        order_id = data.get('razorpay_order_id')
-        payment_id = data.get('razorpay_payment_id')
         order = razorpay_client.order.fetch(order_id)
+        payment = razorpay_client.payment.fetch(payment_id)
         notes = order.get('notes') or {}
-        template_name = str(notes.get('template', '')).strip().lower()
+        template_name = normalize_template_name(notes.get('template'), default='')
         plan_type = str(notes.get('access_type', '')).strip().lower()
+
         if str(notes.get('user')) != str(user_id):
             return jsonify({'success': False, 'message': 'Payment order does not belong to this account.'}), 403
         if plan_type not in ('single', 'lifetime') or not template_name:
@@ -3227,43 +3444,37 @@ def verify_template_payment():
 
         conn = get_db_connection()
         cursor = get_safe_cursor(conn)
-        cursor.execute("SELECT price FROM templates WHERE LOWER(name) = %s", (template_name,))
+        cursor.execute("SELECT price FROM templates WHERE LOWER(name) = %s LIMIT 1", (template_name,))
         template_data = cursor.fetchone()
         if not template_data:
-            cursor.close(); conn.close()
             return jsonify({'success': False, 'message': 'Template not found.'}), 404
+
         base_price = float(template_data['price'] if isinstance(template_data, dict) else template_data[0])
         final_price = base_price if plan_type == 'single' else base_price * 3
-        if int(order.get('amount', 0)) != int(round(final_price * 100)):
-            cursor.close(); conn.close()
-            return jsonify({'success': False, 'message': 'Payment amount mismatch.'}), 400
-        cursor.execute("SELECT id FROM transactions WHERE transaction_id = %s LIMIT 1", (payment_id,))
-        if cursor.fetchone():
-            cursor.close(); conn.close()
-            return jsonify({'success': True, 'message': 'Payment already processed.'})
+        expected_paise = int(round(final_price * 100))
 
-        # 3. Save to User Purchases
-        cursor.execute("""
-            INSERT INTO user_purchases (user_id, template_name, amount, access_type, purchase_date) 
-            VALUES (%s, %s, %s, %s, NOW())
-        """, (user_id, template_name, final_price, plan_type))
-        
-        # 4. Save to Transactions (Taki Admin Panel mein sahi amount dikhe)
-        cursor.execute("""
-            INSERT INTO transactions (user_id, plan_name, amount, transaction_id, payment_method, status)
-            VALUES (%s, %s, %s, %s, 'Razorpay', 'Success')
-        """, (user_id, f"Template ({plan_type.title()}): {template_name.title()}", final_price, data.get('razorpay_payment_id')))
-        
-        conn.commit()
-        conn.close()
-        
-        return jsonify({'success': True, 'message': f'Template Unlocked for {plan_type}!'})
-        
-    except razorpay.errors.SignatureVerificationError:
-        return jsonify({'success': False, 'message': 'Payment verification failed!'}), 400
+        if str(order.get('currency') or '').upper() != 'INR' or int(order.get('amount', 0)) != expected_paise:
+            return jsonify({'success': False, 'message': 'Payment amount mismatch.'}), 400
+
+        ok_entity, err_msg = validate_payment_entity(payment, order_id, expected_paise, require_captured=False)
+        if not ok_entity:
+            return jsonify({'success': False, 'message': err_msg}), 400
+
+        newly_done = fulfill_template_payment(conn, cursor, user_id, template_name, plan_type, final_price, payment_id)
+        return jsonify({
+            'success': True,
+            'message': f'Template Unlocked for {plan_type}!' if newly_done else 'Payment already processed.'
+        })
     except Exception as e:
+        if conn:
+            conn.rollback()
         print(f"Template Verification Error: {e}")
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': 'Payment verification failed.'}), 500
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
     
 # ==========================================
 # 2. Add New Template (Advanced - Files & DB)
@@ -3283,34 +3494,32 @@ def add_template():
         is_premium = request.form.get('is_premium') == 'true'
         position = request.form.get('position')
         
-        html_content = request.form.get('html_content')
-        css_content = request.form.get('css_content')
+        json_spec = (request.form.get('json_spec') or request.form.get('spec_json') or '').strip()
 
         # 🛡️ name becomes a file name -> allow only safe characters (blocks ../ tricks)
         if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{1,39}", name):
             return jsonify({'success': False,
                             'message': 'Invalid template name. Use only a-z, 0-9, - and _ (2-40 chars).'}), 400
-        # 🛡️ templates are plain HTML; block Jinja syntax (server-side template injection)
-        if html_content and any(tok in html_content for tok in ('{{', '{%', '{#')):
-            return jsonify({'success': False,
-                            'message': 'Jinja syntax ({{ }}, {% %}) is not allowed in template HTML.'}), 400
-        if (html_content and len(html_content) > 200_000) or (css_content and len(css_content) > 100_000):
+        if json_spec and len(json_spec) > 200_000:
             return jsonify({'success': False, 'message': 'Template file too large.'}), 400
         
         # Direct URL fetch from Form
         image_url = request.form.get('image_url') or f"{name}.png"
 
-        # Create HTML File
-        if html_content:
-            html_path = os.path.join(app.root_path, 'templates/resume_templates', f"{name}.html")
-            with open(html_path, "w", encoding="utf-8") as f:
-                f.write(html_content)
-        
-        # Create CSS File
-        if css_content:
-            css_path = os.path.join(app.root_path, 'static/css/templates', f"{name}.css")
-            with open(css_path, "w", encoding="utf-8") as f:
-                f.write(css_content)
+        # Save JSON template spec (cloned from default if not supplied)
+        json_path = os.path.join(app.root_path, 'templates/resume_templates', f"{name}.json")
+        if json_spec:
+            spec_obj = json.loads(json_spec)
+            spec_obj['id'] = name
+            spec_obj.setdefault('label', display_name or name.title())
+            with open(json_path, "w", encoding="utf-8") as f:
+                json.dump(spec_obj, f, indent=2)
+        elif not os.path.exists(json_path):
+            base_spec = dict(get_spec('default'))
+            base_spec['id'] = name
+            base_spec['label'] = display_name or name.title()
+            with open(json_path, "w", encoding="utf-8") as f:
+                json.dump(base_spec, f, indent=2)
 
         # Database Insertion
         conn = get_db_connection()
@@ -3423,17 +3632,23 @@ def admin_export_pdf(): # <--- 🔴 NAME CHANGED HERE (Error Solved)
     cursor = conn.cursor()
     
     cursor.execute("SELECT COUNT(*) as count FROM users")
-    users_count = cursor.fetchone()['count']
+    users_count = int(cursor.fetchone()['count'] or 0)
     
-    cursor.execute("SELECT COUNT(*) as count FROM resume_activity WHERE activity_type != 'ai_usage'")
-    resumes_count = cursor.fetchone()['count']
+    cursor.execute("SELECT COUNT(*) as count FROM saved_resumes")
+    resumes_count = int(cursor.fetchone()['count'] or 0)
+
+    cursor.execute("SELECT COALESCE(SUM(downloads), 0) as count FROM templates")
+    downloads_count = int(cursor.fetchone()['count'] or 0)
     
     conn.close()
 
     pdf.cell(200, 10, txt=f"Total Users: {users_count}", ln=1)
     pdf.cell(200, 10, txt=f"Total Resumes Created: {resumes_count}", ln=1)
+    pdf.cell(200, 10, txt=f"Total Resume Downloads: {downloads_count}", ln=1)
     
-    response = make_response(pdf.output(dest='S').encode('latin-1'))
+    raw_pdf = pdf.output(dest='S')
+    pdf_bytes = raw_pdf.encode('latin-1') if isinstance(raw_pdf, str) else bytes(raw_pdf)
+    response = make_response(pdf_bytes)
     response.headers['Content-Type'] = 'application/pdf'
     response.headers['Content-Disposition'] = 'attachment; filename=analytics_report.pdf'
     return response
@@ -3835,10 +4050,19 @@ def get_user_details(user_id):
         joined_at_str = user.get('joined_date') or 'N/A'
         last_active_str = user.get('formatted_last_active') or joined_at_str
 
-        # 2. Resumes Created Count
+        # 2. Resumes Created Count & Real Download Count
         cursor.execute("SELECT COUNT(*) as count FROM saved_resumes WHERE user_id = %s", (user_id,))
         res_count_row = cursor.fetchone()
         resume_count = res_count_row['count'] if isinstance(res_count_row, dict) else res_count_row[0]
+
+        cursor.execute(f"""
+            SELECT COUNT(*) as count FROM resume_activity
+            WHERE user_id = %s
+              AND activity_type IN ('downloaded_pdf', 'downloaded_docx')
+              AND {_CLEAN_ACTIVITY_FILTER}
+        """, (user_id,))
+        dl_count_row = cursor.fetchone()
+        download_count = dl_count_row['count'] if isinstance(dl_count_row, dict) else dl_count_row[0]
 
         # 3. Saved Documents
         cursor.execute("""
@@ -3854,7 +4078,7 @@ def get_user_details(user_id):
             saved_docs.append({
                 'id': d['id'],
                 'title': d['title'] or 'Untitled Resume',
-                'template_name': d['template_name'] or 'modern',
+                'template_name': d['template_name'] or 'default',
                 'updated_at': d.get('formatted_updated_at') or 'Recently'
             })
 
@@ -3872,7 +4096,7 @@ def get_user_details(user_id):
             downloaded_pdfs.append({
                 'id': p['id'],
                 'resume_title': p['resume_title'] or 'Generated Resume',
-                'template_name': p['template_name'] or 'modern',
+                'template_name': p['template_name'] or 'default',
                 'pdf_url': p['pdf_url'],
                 'downloaded_at': p.get('formatted_downloaded_at') or 'Recently'
             })
@@ -3917,6 +4141,7 @@ def get_user_details(user_id):
                 'joined_at': joined_at_str,
                 'last_active': last_active_str,
                 'resume_count': resume_count,
+                'download_count': download_count,
                 'saved_docs': saved_docs,
                 'downloaded_pdfs': downloaded_pdfs,
                 'purchases': purchases,
@@ -4228,7 +4453,7 @@ def contact_us():
 @app.route('/api/check-download-limit', methods=['POST'])
 def check_download_limit():
     data = request.get_json(silent=True) or {}
-    template_name = data.get('template_name', 'modern')
+    template_name = normalize_template_name(data.get('template_name'), default='default')
 
     if 'user_id' not in session:
         return jsonify({'success': True, 'message': 'Guest download allowed'})
@@ -4307,6 +4532,7 @@ def process_payment():
 
 RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID")
 RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET")
+RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "")
 
 # Razorpay Client Initialize karo
 razorpay_client = None
@@ -4317,7 +4543,7 @@ else:
     print("⚠️ WARNING: Razorpay Keys not found in environment variables.")
 
 @app.route('/api/create-razorpay-order', methods=['POST'])
-@rate_limit(10, 60)
+@rate_limit(10, 60, key_func=user_or_ip_key)
 def create_razorpay_order():
     if 'user_id' not in session:
         return jsonify({'error': 'Unauthorized'}), 401
@@ -4328,13 +4554,7 @@ def create_razorpay_order():
         data = request.get_json(silent=True) or {}
         plan = str(data.get('plan', 'Premium')).strip().lower()
         cycle = str(data.get('cycle', 'monthly')).strip().lower()
-        prices = {
-            'basic': {'monthly': 199, 'yearly': 1990},
-            'standard': {'monthly': 499, 'yearly': 4990},
-            'premium': {'monthly': 999, 'yearly': 9990},
-            'lifetime': {'monthly': 2000, 'yearly': 2000},
-        }
-        amount = prices.get(plan, {}).get(cycle)
+        amount = expected_plan_amount_rupees(plan, cycle)
         if amount is None:
             return jsonify({'success': False, 'message': 'Invalid plan or billing cycle.'}), 400
 
@@ -4356,96 +4576,48 @@ def create_razorpay_order():
 
 
 @app.route('/api/verify-razorpay-payment', methods=['POST'])
-@rate_limit(10, 60)
+@rate_limit(10, 60, key_func=user_or_ip_key)
 def verify_razorpay_payment():
     if 'user_id' not in session:
         return jsonify({'error': 'Unauthorized'}), 401
-    if not razorpay_client:
+    if not razorpay_client or not RAZORPAY_KEY_SECRET:
         return jsonify({'success': False, 'message': 'Payment service is not configured.'}), 503
 
     conn = None
     cursor = None
     try:
         data = request.get_json(silent=True) or {}
-        order_id = data.get('razorpay_order_id')
-        payment_id = data.get('razorpay_payment_id')
-        signature = data.get('razorpay_signature')
-        if not order_id or not payment_id or not signature:
-            return jsonify({'success': False, 'message': 'Incomplete payment verification data.'}), 400
-
-        razorpay_client.utility.verify_payment_signature({
-            'razorpay_order_id': order_id,
-            'razorpay_payment_id': payment_id,
-            'razorpay_signature': signature
-        })
+        order_id = str(data.get('razorpay_order_id') or '').strip()
+        payment_id = str(data.get('razorpay_payment_id') or '').strip()
+        signature = str(data.get('razorpay_signature') or '').strip()
+        if not verify_payment_signature_strict(RAZORPAY_KEY_SECRET, order_id, payment_id, signature):
+            return jsonify({'success': False, 'message': 'Payment verification failed!'}), 400
 
         order = razorpay_client.order.fetch(order_id)
+        payment = razorpay_client.payment.fetch(payment_id)
         notes = order.get('notes') or {}
         user_id = session['user_id']
         if str(notes.get('user_id')) != str(user_id):
             return jsonify({'success': False, 'message': 'Payment order does not belong to this account.'}), 403
 
-        plan_name = str(notes.get('plan', '')).capitalize()
-        cycle = str(notes.get('cycle', 'monthly')).lower()
-        prices = {
-            'Basic': {'monthly': 199, 'yearly': 1990},
-            'Standard': {'monthly': 499, 'yearly': 4990},
-            'Premium': {'monthly': 999, 'yearly': 9990},
-            'Lifetime': {'monthly': 2000, 'yearly': 2000},
-        }
-        expected_amount = prices.get(plan_name, {}).get(cycle)
-        if expected_amount is None or int(order.get('amount', 0)) != int(expected_amount * 100):
+        plan_name = str(notes.get('plan', '')).strip().capitalize()
+        cycle = str(notes.get('cycle', 'monthly')).strip().lower()
+        expected_amount = expected_plan_amount_rupees(plan_name, cycle)
+        if expected_amount is None or str(order.get('currency') or '').upper() != 'INR' or int(order.get('amount', 0)) != int(expected_amount * 100):
             return jsonify({'success': False, 'message': 'Payment amount/order mismatch.'}), 400
+
+        ok_entity, err_msg = validate_payment_entity(payment, order_id, int(expected_amount * 100), require_captured=False)
+        if not ok_entity:
+            return jsonify({'success': False, 'message': err_msg}), 400
 
         conn = get_db_connection()
         cursor = get_safe_cursor(conn)
-        cursor.execute('SELECT id FROM transactions WHERE transaction_id = %s LIMIT 1', (payment_id,))
-        if cursor.fetchone():
-            return jsonify({'success': True, 'message': 'Payment already processed.'})
+        newly_done = fulfill_subscription_payment(conn, cursor, user_id, plan_name, cycle, expected_amount, payment_id)
+        return jsonify({
+            'success': True,
+            'message': 'Payment Verified & Plan Activated!' if newly_done else 'Payment already processed.'
+        })
 
-        credits = {'Basic': 10, 'Standard': 100, 'Premium': 9999, 'Lifetime': 99999}[plan_name]
-        cursor.execute("""
-            UPDATE users SET plan_type = %s, resume_limit = 9999, ai_credits = %s
-            WHERE id = %s
-        """, (plan_name, credits, user_id))
-        cursor.execute("""
-            INSERT INTO transactions (user_id, plan_name, amount, transaction_id, payment_method, status)
-            VALUES (%s, %s, %s, %s, 'Razorpay', 'Success')
-        """, (user_id, plan_name, expected_amount, payment_id))
-
-        # Referral reward: execute only after the payment has passed all checks.
-        try:
-            cursor.execute('SELECT referred_by FROM users WHERE id = %s', (user_id,))
-            u = cursor.fetchone()
-            referrer_id = u.get('referred_by') if isinstance(u, dict) else (u[0] if u else None)
-            if referrer_id:
-                cursor.execute("""
-                    UPDATE referrals SET has_purchased = 1
-                    WHERE referrer_id = %s AND referee_id = %s
-                """, (referrer_id, user_id))
-                cursor.execute("""
-                    UPDATE users
-                    SET pro_reward_until = DATE_ADD(NOW(), INTERVAL 15 DAY),
-                        ai_credits = COALESCE(ai_credits, 0) + 50,
-                        resume_limit = 9999
-                    WHERE id = %s
-                """, (referrer_id,))
-                for tpl in ['luxury', 'creative', 'timeline']:
-                    cursor.execute("""
-                        INSERT IGNORE INTO user_purchases
-                        (user_id, template_name, amount, access_type, purchase_date)
-                        VALUES (%s, %s, 0, 'single', NOW())
-                    """, (referrer_id, tpl))
-        except Exception as ref_err:
-            print(f'⚠️ Referral bonus error: {ref_err}')
-
-        conn.commit()
-        return jsonify({'success': True, 'message': 'Payment Verified & Plan Activated!'})
-
-    except razorpay.errors.SignatureVerificationError:
-        if conn:
-            conn.rollback()
-        return jsonify({'success': False, 'message': 'Payment verification failed!'}), 400
     except Exception as e:
         if conn:
             conn.rollback()
@@ -4456,6 +4628,92 @@ def verify_razorpay_payment():
             cursor.close()
         if conn:
             conn.close()
+
+
+@app.route('/api/razorpay-webhook', methods=['POST'])
+def razorpay_webhook():
+    """Server-to-server Razorpay webhook for payment.captured and order.paid events.
+    Handles both subscription plan upgrades and single/lifetime template unlocks idempotently."""
+    if not RAZORPAY_WEBHOOK_SECRET:
+        return jsonify({'error': 'Webhook secret not configured'}), 503
+
+    raw_body = request.get_data()
+    sig = request.headers.get('X-Razorpay-Signature', '')
+    if not verify_webhook_signature_strict(RAZORPAY_WEBHOOK_SECRET, raw_body, sig):
+        return jsonify({'error': 'Invalid webhook signature'}), 400
+
+    try:
+        event = json.loads(raw_body)
+        event_name = event.get('event')
+        payload = event.get('payload') or {}
+        payment_entity = (payload.get('payment') or {}).get('entity') or {}
+        order_entity = (payload.get('order') or {}).get('entity') or {}
+    except (ValueError, TypeError):
+        return '', 200
+
+    if event_name not in ('payment.captured', 'order.paid'):
+        return '', 200
+
+    order_id = str(payment_entity.get('order_id') or order_entity.get('id') or '').strip()
+    payment_id = str(payment_entity.get('id') or '').strip()
+    if not order_id or not payment_id:
+        return '', 200
+
+    conn = None
+    cursor = None
+    try:
+        order = razorpay_client.order.fetch(order_id) if razorpay_client else order_entity
+        notes = (order or {}).get('notes') or (payment_entity.get('notes') or {})
+        require_cap = (event_name == 'payment.captured')
+
+        # Case 1: Subscription Plan purchase (notes.plan + notes.user_id)
+        if notes.get('plan') and notes.get('user_id'):
+            user_id = int(notes['user_id'])
+            plan_name = str(notes['plan']).strip().capitalize()
+            cycle = str(notes.get('cycle', 'monthly')).strip().lower()
+            expected_amount = expected_plan_amount_rupees(plan_name, cycle)
+            if expected_amount is None:
+                return '', 200
+            expected_paise = int(expected_amount * 100)
+            ok_entity, _ = validate_payment_entity(payment_entity, order_id, expected_paise, require_captured=require_cap)
+            if not ok_entity:
+                return '', 200
+            conn = get_db_connection()
+            cursor = get_safe_cursor(conn)
+            fulfill_subscription_payment(conn, cursor, user_id, plan_name, cycle, expected_amount, payment_id)
+
+        # Case 2: Single / Lifetime Template purchase (notes.template + notes.access_type + notes.user)
+        elif notes.get('template') and notes.get('user'):
+            user_id = int(notes['user'])
+            template_name = normalize_template_name(notes['template'], default='')
+            plan_type = str(notes.get('access_type', 'single')).strip().lower()
+            if not template_name or plan_type not in ('single', 'lifetime'):
+                return '', 200
+            conn = get_db_connection()
+            cursor = get_safe_cursor(conn)
+            cursor.execute("SELECT price FROM templates WHERE LOWER(name) = %s LIMIT 1", (template_name,))
+            tpl = cursor.fetchone()
+            if not tpl:
+                return '', 200
+            base_price = float(tpl['price'] if isinstance(tpl, dict) else tpl[0])
+            final_price = base_price if plan_type == 'single' else base_price * 3
+            expected_paise = int(round(final_price * 100))
+            ok_entity, _ = validate_payment_entity(payment_entity, order_id, expected_paise, require_captured=require_cap)
+            if not ok_entity:
+                return '', 200
+            fulfill_template_payment(conn, cursor, user_id, template_name, plan_type, final_price, payment_id)
+    except Exception as e:
+        if conn:
+            conn.rollback()
+        print(f'Razorpay Webhook Error: {e}')
+        return jsonify({'error': 'Webhook processing error'}), 500
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
+    return '', 200
 
 
 # ==========================================
@@ -5109,6 +5367,7 @@ def admin_delete_review_with_warning(review_id):
 
 import cloudinary.uploader
 @app.route('/api/upload-downloaded-pdf', methods=['POST'])
+@rate_limit(15, 600, key_func=user_or_ip_key)
 def upload_downloaded_pdf():
     user_id = session.get('user_id')
     if not user_id:
@@ -5116,18 +5375,19 @@ def upload_downloaded_pdf():
     
     data = request.get_json(silent=True) or {}
     pdf_base64 = data.get('pdf_base64')
-    template_name = data.get('template_name', 'modern')
-    resume_title = data.get('title', 'My Resume')
+    template_name = normalize_template_name(data.get('template_name'), default='default')
+    resume_title = re.sub(r'[<>]', '', str(data.get('title') or 'My Resume'))[:120]
 
-    if not pdf_base64:
+    if not pdf_base64 or not isinstance(pdf_base64, str):
         return jsonify({'success': False, 'message': 'PDF payload missing'}), 400
 
     try:
-        # Base64 Clean
         if 'base64,' in pdf_base64:
-            pdf_base64 = pdf_base64.split('base64,')[1]
-            
-        pdf_bytes = base64.b64decode(pdf_base64)
+            pdf_base64 = pdf_base64.split('base64,', 1)[1]
+
+        pdf_bytes = base64.b64decode(pdf_base64.strip(), validate=True)
+        if len(pdf_bytes) > 5 * 1024 * 1024 or not pdf_bytes.startswith(b'%PDF-'):
+            return jsonify({'success': False, 'message': 'Invalid or oversized PDF payload.'}), 400
 
         # 🟢 Direct Clean Config (Agar .env load hone me issue ho)
         c_name = (os.getenv("CLOUDINARY_CLOUD_NAME") or "lvdqyicr").strip()

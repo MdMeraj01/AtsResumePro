@@ -1,0 +1,36 @@
+{
+  "id": "simple",
+  "name": "Simple",
+  "description": "Quiet grey styling with letter-spaced capitals.",
+  "defaults": {
+    "accent": "#4B5563",
+    "font": "arial"
+  },
+  "header": {
+    "align": "center",
+    "name_size": 20,
+    "name_case": "upper",
+    "name_color": "accent",
+    "title_case": "upper",
+    "title_color": "muted",
+    "contact": "line"
+  },
+  "section": {
+    "case": "upper",
+    "size": 9.5,
+    "color": "accent",
+    "style": "rule",
+    "rule_color": "#CBD5E1",
+    "rule_width": 0.75
+  },
+  "entry": {
+    "dates": "right",
+    "sub_color": "muted"
+  },
+  "skills": {
+    "style": "columns",
+    "columns": 2,
+    "chip_bg": "#F1F3F5"
+  },
+  "preview": "images/template-previews/simple.webp"
+}

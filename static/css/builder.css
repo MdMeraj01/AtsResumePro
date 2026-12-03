@@ -1273,30 +1273,7 @@ body.light-mode .bottom-nav-item.active {
     }
 }
 
-/* 4. A4 Paper Scaling Logic (Perfect Fix) */
-    #template-render-area {
-        /* Force Exact A4 Width (Don't let it shrink) */
-        width: 210mm !important;
-        min-width: 210mm !important;   /* Ye line paper ko nichodne se rokegi */
-        max-width: 210mm !important;
-        min-height: 297mm !important;
-        
-        /* Flexbox Squashing Fix */
-        flex-shrink: 0 !important;     /* IMPORTANT: Paper ko narrow hone se rokega */
-
-        /* Mobile Screen par fit karne ke liye Scale (Zoom Out) */
-        transform: scale(0.45) !important; /* Thoda bada kiya taki clear dikhe */
-        transform-origin: top center !important;
-        
-        /* Spacing Fixes */
-        margin-bottom: -150% !important; 
-        margin-top: 20px !important;
-        margin-left: auto !important;
-        margin-right: auto !important;
-        
-        box-shadow: 0 0 20px rgba(0,0,0,0.5) !important;
-        background: white !important;
-    }
+/* Legacy CSS #template-render-area scaling replaced by ATS.fit in resume-preview.js */
 
 /* ============================================================
    FINAL CORRECTED MOBILE FIX (Paste at bottom of builder.css)
@@ -2092,4 +2069,36 @@ body.light-mode .import-title {
 
 body.light-mode .report-issue-card p {
     color: #334155 !important;
+}
+
+/* ==========================================================
+   JSON PREVIEW ENGINE OVERRIDES (Responsive Scaling via ATS.fit)
+   ========================================================== */
+.resume-preview-wrapper {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    overflow: auto !important;
+}
+
+#template-render-area {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 794px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    transform: none !important;
+    margin: 0 auto !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    flex-shrink: 1 !important;
+}
+
+@media screen and (max-width: 1024px) {
+    .preview-panel {
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        padding-bottom: 24px !important;
+    }
 }

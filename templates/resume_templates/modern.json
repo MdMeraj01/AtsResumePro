@@ -1,0 +1,65 @@
+{
+  "id": "modern",
+  "name": "Modern",
+  "description": "Teal panel with a narrow side column for contact, skills and languages.",
+  "defaults": {
+    "accent": "#7FBBB8",
+    "font": "lora"
+  },
+  "layout": {
+    "type": "sidebar",
+    "side": "left",
+    "width": 0.31,
+    "sidebar_bg": "white",
+    "sidebar_ink": "#1b1b1b",
+    "main_bg": "accent",
+    "main_ink": "white",
+    "sidebar_sections": [
+      "contact",
+      "skills",
+      "languages",
+      "additional"
+    ]
+  },
+  "header": {
+    "align": "left",
+    "name_size": 24,
+    "name_weight": "bold",
+    "name_color": "ink",
+    "title_italic": true,
+    "title_color": "ink",
+    "contact": "none"
+  },
+  "section": {
+    "case": "title",
+    "size": 13,
+    "color": "ink",
+    "style": "short",
+    "rule_color": "ink",
+    "rule_width": 1.5,
+    "titles": {
+      "summary": "Profile",
+      "experience": "Experiences",
+      "additional": "Hobbies"
+    }
+  },
+  "entry": {
+    "dates": "right",
+    "sub_color": "ink",
+    "sub_italic": true,
+    "head_color": "ink"
+  },
+  "body": {
+    "size": 9.5,
+    "ink": "#1b1b1b",
+    "muted": "#333333"
+  },
+  "preview": "images/template-previews/modern.webp",
+  "photo": {
+    "shape": "circle",
+    "size": 88,
+    "where": "sidebar-top"
+  },
+  "premium": true,
+  "price": 39
+}

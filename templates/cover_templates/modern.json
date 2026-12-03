@@ -1,0 +1,26 @@
+{
+  "id": "modern",
+  "name": "Modern",
+  "description": "Blue name, contact details on the right and a slim side stripe.",
+  "defaults": {
+    "accent": "#2F5D8C",
+    "font": "worksans"
+  },
+  "stripe": {
+    "color": "accent",
+    "width": 12
+  },
+  "header": {
+    "align": "left",
+    "name_size": 24,
+    "name_color": "accent",
+    "title_color": "muted",
+    "contact": "split"
+  },
+  "subject": {
+    "style": "accent"
+  },
+  "date_align": "left",
+  "premium": true,
+  "price": 19
+}

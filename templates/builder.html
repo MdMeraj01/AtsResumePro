@@ -1,1485 +1,321 @@
+{% from "components/icons.html" import icon %}
+{% from "components/builder_widgets.html" import tf, rte, entry_tools %}
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <!-- Primary SEO Indexing Engine Headers -->
     <title>Free AI Resume Builder Online | Create Premium ATS-Friendly Resumes Instantly</title>
-    
-    <meta name="description" content="Build an industry-standard, ATS-friendly resume online for free using AI. Get a real-time system screening score, smart keyword gap suggestions, and instantly compile a job-ready CV or custom cover letter in minutes with next-gen models.">
-    <meta name="keywords" content="AI resume builder, ATS resume builder online, free resume maker, ATS resume checker, smart CV builder, online resume generator, resume for freshers, professional resume creator, AI CV maker, resume keyword optimization, AI cover letter generator, unlock premium templates, mock interview preparation tool">
+    <meta name="description"
+        content="Build an industry-standard, ATS-friendly resume online for free using AI. Get a live ATS readiness score, rich formatting, template switcher, and instant PDF, Word, and plain text exports.">
     <meta name="robots" content="index, follow">
-    <meta name="author" content="Meraj.Dev">
     <link rel="canonical" href="{{ site_url }}/builder">
-    
-    <!-- Open Graph Framework / Facebook & LinkedIn Organic Reach Boosters -->
-    <meta property="og:title" content="Free AI Resume Builder Online | Create High-Scoring ATS CVs Instantly">
-    <meta property="og:description" content="Create a job-winning resume using custom AI engines. Analyze skill discrepancies, balance structural columns, optimize target industry keywords, and download high-compliance layouts for free.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="{{ site_url }}/builder">
-    <meta property="og:image" content="{{ site_url }}/static/images/template-previews/modern.png">
-    <meta property="og:site_name" content="ATS Resume Builder Pro">
-    
-    <!-- Twitter Engine Conversion Optimization -->
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="AI Resume Builder (Free) | Professional ATS Resume Maker Online">
-    <meta name="twitter:description" content="Build your highly optimized ATS-friendly resume in under five minutes with smart AI layers. Refine key phrases, improve your baseline score, and export clean print-ready documents instantly.">
-    <meta name="twitter:image" content="{{ site_url }}/static/images/template-previews/modern.png">
+    <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
 
-    <!-- CDN & Script Asset Vectors -->
-    {# <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
-    <script src="https://unpkg.com/html-docx-js/dist/html-docx.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script> #}
-
-    <!-- ✅ CLEAN, ULTRA-FAST & OPTIMIZED SCRIPTS -->
-    {% if tw_built('media') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.media.min.css') }}">{% else %}<script defer src="https://cdn.tailwindcss.com"></script>{% endif %}
+    {% if tw_built('media') %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.media.min.css') }}">{% else %}
+    <script defer src="https://cdn.tailwindcss.com"></script>{% endif %}
 
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet';document.documentElement.classList.add('fa-ready')">
-    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"></noscript>
-    <style>html:not(.fa-ready) i[class*="fa-"]{display:inline-block;width:1em;text-align:center}@font-face{font-family:"Font Awesome 6 Free";font-style:normal;font-weight:900;font-display:swap;src:url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-solid-900.woff2) format("woff2")}@font-face{font-family:"Font Awesome 6 Free";font-style:normal;font-weight:400;font-display:swap;src:url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-regular-400.woff2) format("woff2")}@font-face{font-family:"Font Awesome 6 Brands";font-style:normal;font-weight:400;font-display:swap;src:url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-brands-400.woff2) format("woff2")}</style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap"></noscript>
-    
-    <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
-    <link href="{{ url_for('static', filename='css/builder.css') }}" rel="stylesheet">
-    <link href="{{ url_for('static', filename='css/pdf.css') }}" rel="stylesheet">
-    <link href="{{ url_for('static', filename='css/global.css') }}" rel="stylesheet">
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 
-    <style>
-    /* =========================================
-       1. ANIMATIONS (Only Visual Effects)
-       ========================================= */
-    @keyframes float {
-        0%, 100% { transform: translateY(0); }
-        50% { transform: translateY(-10px); }
-    }
-    @keyframes shimmer {
-        0% { transform: translateX(-100%); }
-        100% { transform: translateX(100%); }
-    }
-    @keyframes fadeInUp {
-        from { opacity: 0; transform: translateY(20px); }
-        to { opacity: 1; transform: translateY(0); }
-    }
-
-    .float-animation {
-        animation: float 3s ease-in-out infinite;
-    }
-    .fade-in-up {
-        animation: fadeInUp 0.6s ease-out forwards;
-        opacity: 0;
-    }
-
-    /* Shimmer Effect Wrapper */
-    .shimmer-effect {
-        position: relative;
-        overflow: hidden;
-    }
-    .shimmer-effect::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
-        animation: shimmer 2s infinite;
-    }
-
-    /* =========================================
-       2. PHOTO FIXES (Squashed Image Solution)
-       ========================================= */
-    #profilePhotoPreview {
-        object-fit: cover !important;
-        width: 128px !important;       
-        height: 128px !important;
-        border-radius: 50%;
-        border: 4px solid #1e293b;     
-    }
-
-    #preview-image {
-        object-fit: cover !important;
-        border-radius: 50%;
-        aspect-ratio: 1 / 1;          
-        display: block;
-    }
-    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/notify.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/resume-builder.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/resume-fonts.css') }}">
+    <link id="resume-templates-css" rel="stylesheet" href="{{ url_for('static', filename='css/resume-templates.css') }}">
 </head>
-<body class="antialiased font-sans bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 min-h-screen transition-colors duration-500">
-{% include 'partials/theme_boot.html' %}
-    
-    <!-- Animated Background Elements -->
-    <div class="fixed inset-0 overflow-hidden pointer-events-none">
-        <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full mix-blend-multiply filter blur-3xl animate-pulse"></div>
-        <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full mix-blend-multiply filter blur-3xl animate-pulse" style="animation-delay: 1s"></div>
-    </div>
 
-    <!-- ========== HEADER SECTION ========== -->
-     {% include 'partials/navbar.html' %}
-    <main id="main-content">
-    <!-- ========== MAIN BUILDER CONTENT ========== -->
-    <div class="pt-24 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <!-- Header Section -->
-        <div class="mb-8 fade-in-up">
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-6">
+<body class="page-builder">
+    {% include 'partials/theme_boot.html' %}
+    {% include 'partials/navbar.html' %}
+
+    <main>
+        <div class="builder" id="builder"
+            data-resume-id="{{ resume_id or '' }}"
+            data-template="{{ initial_template or '' }}"
+            data-user="{{ 1 if current_user else 0 }}"
+            data-login-url="/login?tab=signup"
+            data-export-url="/api/builder/export/"
+            data-save-url="/api/save-resume"
+            data-load-url="/api/get-resume/"
+            data-ai-url="/api/ai/generate"
+            data-ent='{{ ent | default({"pro": False, "resume": []}) | tojson | safe }}'
+            data-specs='{{ template_specs | default([]) | tojson | safe }}'
+            data-fonts='{{ resume_fonts | default([]) | tojson | safe }}'>
+
+            <header class="b-head">
                 <div>
-                    <h1 class="text-4xl md:text-5xl font-bold text-white mb-2">Resume <span class="gradient-text">Builder</span></h1>
-                    <p class="text-gray-400 text-lg">Create a professional, ATS-optimized resume that gets you noticed</p>
+                    <h1>Resume Builder</h1>
+                    <p class="muted">Create a professional, ATS-friendly resume in minutes</p>
                 </div>
-                
-               <div class="flex flex-col sm:flex-row flex-wrap gap-4 w-full md:w-auto">
-                 <select aria-label="Choose resume template" id="templateSelector" class="w-full sm:w-auto px-5 py-3 rounded-xl glass-panel text-white border border-gray-700 focus:outline-none">
-                        <option value="modern">🎨 Modern</option>
-                        <option value="classic">👔 Classic</option>
-                        <option value="minimal">⚡ Minimal</option>
-                        <option value="creative">✨ Creative</option>
-                        <option value="professional">💼 Professional</option>
-                        <option value="elegant">🌹 Elegant</option>
-                        <option value="bold">🔥 Bold</option>
-                        <option value="compact">📄 Compact</option>
-                        <option value="luxury">💎 Luxury</option> 
-                        <option value="stylish">🌟 Stylish</option>
-                        <option value="infographic">📊 Infographic</option>
-                        <option value="clean">🧹 Clean</option>
-                        <option value="formal">🎩 Formal</option>
-                        <option value="innovative">🚀 Innovative</option>
-                        <option value="timeline">⏳ Timeline</option>
-                        <option value="technical">⚙️ Technical</option>
-                    </select>
-                    
-                    <button id="saveResumeBtn" class="w-full sm:w-auto px-6 py-3 rounded-xl btn-primary-glow font-semibold transition-transform">
-                     <i class="fas fa-save mr-2"></i>Save Resume
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Progress Bar -->
-        <div class="mb-10 fade-in-up" style="animation-delay: 100ms">
-            <div class="relative">
-                <!-- Progress Line -->
-                <div class="absolute top-6 left-0 right-0 h-1 bg-gray-800 rounded-full"></div>
-                <div id="progressBarFill" class="absolute top-6 left-0 h-1 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full transition-all duration-500" style="width: 14%"></div>
-                
-                <!-- Progress Steps -->
-                <div class="overflow-x-auto pb-4 no-scrollbar">
-    <div class="flex justify-between relative z-10 min-w-[800px] md:min-w-full px-2">
-        <div class="flex flex-col items-center">
-            <div class="progress-step active w-10 h-10 md:w-12 md:h-12 rounded-full bg-gradient-to-r from-blue-500 to-cyan-600 flex items-center justify-center text-white font-bold shadow-lg mb-2">1</div>
-            <span class="text-xs md:text-sm font-medium text-gray-300">Personal</span>
-        </div>
-        
-        <div class="flex flex-col items-center">
-            <div class="progress-step w-10 h-10 md:w-12 md:h-12 rounded-full glass-panel flex items-center justify-center text-gray-400 font-bold mb-2">2</div>
-            <span class="text-xs md:text-sm font-medium text-gray-500">Education</span>
-        </div>
-
-        <div class="flex flex-col items-center">
-            <div class="progress-step w-10 h-10 md:w-12 md:h-12 rounded-full glass-panel flex items-center justify-center text-gray-400 font-bold mb-2">3</div>
-            <span class="text-xs md:text-sm font-medium text-gray-500">Experience</span>
-        </div>
-
-        <div class="flex flex-col items-center">
-            <div class="progress-step w-10 h-10 md:w-12 md:h-12 rounded-full glass-panel flex items-center justify-center text-gray-400 font-bold mb-2">4</div>
-            <span class="text-xs md:text-sm font-medium text-gray-500">Projects</span>
-        </div>
-
-        <div class="flex flex-col items-center">
-            <div class="progress-step w-10 h-10 md:w-12 md:h-12 rounded-full glass-panel flex items-center justify-center text-gray-400 font-bold mb-2">5</div>
-            <span class="text-xs md:text-sm font-medium text-gray-500">Skills</span>
-        </div>
-
-        <div class="flex flex-col items-center">
-            <div class="progress-step w-10 h-10 md:w-12 md:h-12 rounded-full glass-panel flex items-center justify-center text-gray-400 font-bold mb-2">6</div>
-            <span class="text-xs md:text-sm font-medium text-gray-500">Extras</span>
-        </div>
-
-        <div class="flex flex-col items-center">
-            <div class="progress-step w-10 h-10 md:w-12 md:h-12 rounded-full glass-panel flex items-center justify-center text-gray-400 font-bold mb-2">7</div>
-            <span class="text-xs md:text-sm font-medium text-gray-500">Certs</span>
-        </div>
-
-        <div class="flex flex-col items-center">
-            <div class="progress-step w-10 h-10 md:w-12 md:h-12 rounded-full glass-panel flex items-center justify-center text-gray-400 font-bold mb-2">8</div>
-            <span class="text-xs md:text-sm font-medium text-gray-500">Finish</span>
-        </div>
-    </div>
-</div>
-            </div>
-        </div>
-
-        <div class="builder-layout grid lg:grid-cols-2 gap-8">
-            <!-- Form Section (left) -->
-            <div class="editor-panel fade-in-up" style="animation-delay: 200ms">
-                <!-- Step Navigation -->
-               <div class="mb-6">
-               <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 mb-4" id="stepButtonsContainer">
-                        <button class="step-btn active px-3 py-2 rounded-xl btn-primary-glow font-medium" data-step="personal">
-                            <i class="fas fa-user"></i> Personal
+                <div class="b-actions">
+                    <button type="button" class="btn btn-secondary" id="open-preview">{{ icon("eye", 18) }}<span>Preview</span></button>
+                    <button type="button" class="btn btn-secondary" id="save-btn">{{ icon("save", 18) }}<span>Save</span></button>
+                    <div class="dl">
+                        <button type="button" class="btn btn-primary" id="dl-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="dl-menu">
+                            <span>Download</span>{{ icon("chevron-down", 16) }}
                         </button>
-                        <button class="step-btn px-3 py-2 rounded-xl glass-panel text-gray-300 font-medium" data-step="education">
-                            <i class="fas fa-graduation-cap"></i> Education
-                        </button>
-                        <button class="step-btn px-3 py-2 rounded-xl glass-panel text-gray-300 font-medium" data-step="experience">
-                            <i class="fas fa-briefcase"></i> Exp.
-                        </button>
-                        <button class="step-btn px-3 py-2 rounded-xl glass-panel text-gray-300 font-medium" data-step="projects">
-                            <i class="fas fa-code"></i> Projects
-                        </button>
-                        <button class="step-btn px-3 py-2 rounded-xl glass-panel text-gray-300 font-medium" data-step="skills">
-                            <i class="fas fa-cogs"></i> Skills
-                        </button>
-                        <button class="step-btn px-3 py-2 rounded-xl glass-panel text-gray-300 font-medium" data-step="extras">
-                            <i class="fas fa-plus-circle"></i> Extras
-                        </button>
-                        <button class="step-btn px-3 py-2 rounded-xl glass-panel text-gray-300 font-medium" data-step="certifications">
-                            <i class="fas fa-award"></i> Certs
-                        </button>
-                        <button class="step-btn col-span-2 px-3 py-2 rounded-xl glass-panel text-gray-300 font-medium" data-step="finish">
-                                <i class="fas fa-flag-checkered"></i> Finish
-                        </button>
+                        <ul class="dl-menu" id="dl-menu" role="menu" hidden>
+                            <li role="none"><button type="button" role="menuitem" data-format="pdf"><strong>PDF</strong><small>Text-based vector document (.pdf)</small></button></li>
+                            <li role="none"><button type="button" role="menuitem" data-format="docx"><strong>Word</strong><small>Editable document (.docx)</small></button></li>
+                            <li role="none"><button type="button" role="menuitem" data-format="txt"><strong>Plain text</strong><small>For online forms (.txt)</small></button></li>
+                        </ul>
                     </div>
                 </div>
+            </header>
 
-                <!-- Step Content Container -->
-                <div class="glass-panel rounded-2xl p-6 shimmer-effect">
-                    <!-- Guidance -->
-                    <div id="sectionGuidance" class="mb-6 p-4 rounded-xl bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-blue-500/20">
-                        <div class="flex items-start">
-                            <div class="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center mr-3 mt-1">
-                                <i class="fas fa-lightbulb text-blue-400"></i>
-                            </div>
-                            <div>
-                                <h4 class="font-semibold text-white mb-1" aria-level="2">Personal Information</h4>
-                                <p class="text-gray-400 text-sm">Fill in your basic contact details and professional summary. This helps employers get to know you.</p>
-                            </div>
-                        </div>
-                    </div>
+            <nav class="stepper" aria-label="Resume steps">
+                <ol id="stepper">
+                    {% for t in ["Personal", "Experience", "Education", "Skills", "Projects", "Additional", "Summary", "Finish"] %}
+                    <li><button type="button" class="step" data-step="{{ loop.index0 }}"><span class="n">{{ loop.index }}</span><span class="t">{{ t }}</span></button></li>
+                    {% endfor %}
+                </ol>
+            </nav>
 
-                    <!-- Personal Information Step -->
-                    <div id="personalStep" class="form-step">
-                        <!-- Profile Photo -->
-                        <div class="flex justify-center mb-6">
-                            <div class="relative group cursor-pointer" onclick="document.getElementById('profilePhoto').click()">
-                                <div class="profile-photo-container relative">
-            
-                                    <img id="profilePhotoPreview" 
-                                         src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='60' r='60' fill='%232d3748'/%3E%3Cpath d='M60 30c8.284 0 15 6.716 15 15s-6.716 15-15 15-15-6.716-15-15 6.716-15 15-15zm0 60c16.538 0 30 13.462 30 30H30c0-16.538 13.462-30 30-30z' fill='%234a5568'/%3E%3C/svg%3E" 
-                                         alt="Profile Photo" 
-                                         class="profile-photo w-32 h-32 rounded-full border-4 border-gray-800 object-cover shadow-lg">
-            
-                                        <div class="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                        <i class="fas fa-camera text-white text-2xl"></i>
-                                    </div>
+            <div class="b-grid">
+                <section class="form-pane" id="form-pane" aria-label="Resume details">
+
+                    <div class="panel" data-panel="0">
+                        <h2>Personal Information</h2>
+                        <p class="muted sub">Add your name, job title and contact details.</p>
+                        {{ tf("Full name", path="personal.name", icon_name="user", ph="e.g. Aarav Mehta", required=True, ac="name") }}
+                        {{ tf("Job title", path="personal.title", icon_name="briefcase", ph="e.g. Full Stack Developer", required=True, ac="organization-title") }}
+                        {{ tf("Email", path="personal.email", type="email", icon_name="mail", ph="name@example.com", required=True, ac="email") }}
+                        {{ tf("Phone", path="personal.phone", type="tel", icon_name="phone", ph="+91 98765 43210", required=True, ac="tel") }}
+                        {{ tf("Location", path="personal.location", icon_name="map-pin", ph="City, State", ac="address-level2") }}
+                        {{ tf("LinkedIn", path="personal.linkedin", icon_name="link", ph="linkedin.com/in/yourname", ac="url") }}
+                        {{ tf("Website or GitHub", path="personal.website", icon_name="link", ph="github.com/yourname", ac="url") }}
+                        <div class="field photo-field">
+                            <span class="lbl">Profile photo <span class="opt">(optional)</span></span>
+                            <div class="photo-row">
+                                <span class="photo-box" id="photo-box"><span class="photo-empty" id="photo-empty">{{ icon("user", 28) }}</span><img id="photo-img" alt="Your profile photo" hidden></span>
+                                <div class="photo-btns">
+                                    <label class="btn btn-secondary photo-up">{{ icon("upload", 18) }}<span>Upload photo</span><input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp" class="visually-hidden"></label>
+                                    <button type="button" class="btn btn-secondary" id="photo-remove" hidden>Remove photo</button>
                                 </div>
-                                </div>
-                        </div>
-                        <div class="grid md:grid-cols-2 gap-4 mb-6">
-                            <div class="form-group">
-                                <input type="text" id="fullName" placeholder=" " class="form-input">
-                                <label for="fullName" class="form-label">
-                                    <i class="fas fa-user mr-2 text-blue-400"></i>Full Name
-                                </label>
                             </div>
-                            <div class="form-group">
-                                <input type="text" id="jobTitle" placeholder=" " class="form-input">
-                                <label for="jobTitle" class="form-label">
-                                    <i class="fas fa-briefcase mr-2 text-blue-400"></i>Professional Title
-                                </label>
-                            </div>
-                            <div class="form-group">
-                                <input type="email" id="email" placeholder=" " class="form-input">
-                                <label for="email" class="form-label">
-                                    <i class="fas fa-envelope mr-2 text-blue-400"></i>Email
-                                </label>
-                            </div>
-                            <div class="form-group">
-                                <input type="tel" id="phone" placeholder=" " class="form-input">
-                                <label for="phone" class="form-label">
-                                    <i class="fas fa-phone mr-2 text-blue-400"></i>Phone Number
-                                </label>
-                            </div>
-                            <div class="form-group">
-                                <input type="text" id="location" placeholder=" " class="form-input">
-                                <label for="location" class="form-label">
-                                    <i class="fas fa-map-marker-alt mr-2 text-blue-400"></i>City, State
-                                </label>
-                            </div>
-                            <div class="form-group">
-                                <input type="url" id="linkedin" placeholder=" " class="form-input">
-                                <label for="linkedin" class="form-label">
-                                    <i class="fab fa-linkedin mr-2 text-blue-400"></i>LinkedIn URL
-                                </label>
-                            </div>
-                            <div class="form-group">
-                                <input type="url" id="github" placeholder=" " class="form-input">
-                                <label for="github" class="form-label">
-                                    <i class="fab fa-github mr-2 text-blue-400"></i>GitHub URL
-                                </label>
-                            </div>
-                            <div class="form-group">
-                                <input type="url" id="portfolio" placeholder=" " class="form-input">
-                                <label for="portfolio" class="form-label">
-                                    <i class="fas fa-globe mr-2 text-blue-400"></i>Portfolio URL
-                                </label>
-                            </div>
-                        </div>
-
-                        <div class="mb-6">
-                        <div class="form-group loading-container" id="summaryContainer">
-                         <div class="skeleton-overlay" id="summarySkeleton">
-                         <div class="skeleton-line" style="width: 80%"></div>
-                         <div class="skeleton-line" style="width: 95%"></div>
-                         <div class="skeleton-line" style="width: 60%"></div>
-                     </div>
-        
-                        <textarea id="summary" rows="4" placeholder=" " class="form-input"></textarea>
-                            <label for="summary" class="form-label">
-                             <i class="fas fa-file-alt mr-2 text-blue-400"></i>Professional Summary
-                           </label>
-                        </div>
-                       <button type="button" id="generateSummaryBtn" class="mt-3 px-5 py-2.5 rounded-xl bg-gradient-to-r from-green-500 to-emerald-600 text-white font-medium hover:scale-105 transition-transform duration-300 auth-lock">
-                            <i class="fas fa-robot mr-2"></i>Generate with AI
-                        </button>
-                        </div>
-
-                        <div class="mt-6">
-                            <label class="block text-sm font-medium text-gray-300 mb-3">
-                                <i class="fas fa-image mr-2 text-blue-400"></i>Profile Photo (Optional)
-                            </label>
-                            <input aria-label="Upload profile photo" type="file" id="profilePhoto" accept="image/*" class="w-full p-3 glass-panel border border-gray-700 rounded-xl file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 transition-all duration-300">
+                            <p class="muted small" id="photo-note"></p>
                         </div>
                     </div>
 
-                    <!-- Education Step -->
-                    <div id="educationStep" class="form-step hidden">
-                        <div class="mb-6">
-                            <div class="flex justify-between items-center mb-4">
-                                <h3 aria-level="2" class="text-xl font-bold text-white">Education Details</h3>
-                                <button type="button" id="addEducationBtn" class="px-4 py-2.5 rounded-xl btn-primary-glow font-medium hover:scale-105 transition-transform duration-300 group">
-                                    <i class="fas fa-plus mr-2 group-hover:rotate-90 transition-transform"></i>Add Education
-                                </button>
-                            </div>
-                            
-                            <div id="educationList" class="space-y-4">
-                                <!-- Education entries will be added here dynamically -->
-                            </div>
-                        </div>
+                    <div class="panel" data-panel="1" hidden>
+                        <h2>Work Experience</h2>
+                        <p class="muted sub">List your most recent job first. Use bullet points that start with an action verb.</p>
+                        <div class="entries" data-list-box="experience"></div>
+                        <button type="button" class="btn btn-secondary add-btn" data-add="experience">{{ icon("plus", 18) }}Add experience</button>
                     </div>
 
-                    <!-- Experience Step -->
-                    <div id="experienceStep" class="form-step hidden">
-                        <div class="mb-6">
-                            <div class="flex justify-between items-center mb-4">
-                                <h3 aria-level="2" class="text-xl font-bold text-white">Work Experience</h3>
-                                <button type="button" id="addExperienceBtn" class="px-4 py-2.5 rounded-xl btn-primary-glow font-medium hover:scale-105 transition-transform duration-300 group">
-                                    <i class="fas fa-plus mr-2 group-hover:rotate-90 transition-transform"></i>Add Experience
-                                </button>
-                            </div>
-                            
-                            <div id="experienceList" class="space-y-4">
-                                <!-- Experience entries will be added here dynamically -->
-                            </div>
-                        </div>
+                    <div class="panel" data-panel="2" hidden>
+                        <h2>Education</h2>
+                        <p class="muted sub">Add your degrees, diplomas and relevant coursework.</p>
+                        <div class="entries" data-list-box="education"></div>
+                        <button type="button" class="btn btn-secondary add-btn" data-add="education">{{ icon("plus", 18) }}Add education</button>
                     </div>
 
-                    <!-- Projects Step -->
-                    <div id="projectsStep" class="form-step hidden">
-                        <div class="mb-6">
-                            <div class="flex justify-between items-center mb-4">
-                                <h3 aria-level="2" class="text-xl font-bold text-white">Projects</h3>
-                                <button type="button" id="addProjectBtn" class="px-4 py-2.5 rounded-xl btn-primary-glow font-medium hover:scale-105 transition-transform duration-300 group">
-                                    <i class="fas fa-plus mr-2 group-hover:rotate-90 transition-transform"></i>Add Project
-                                </button>
-                            </div>
-                            
-                            <div id="projectsList" class="space-y-4">
-                                <!-- Project entries will be added here dynamically -->
-                            </div>
-                        </div>
+                    <div class="panel" data-panel="3" hidden>
+                        <h2>Skills</h2>
+                        <p class="muted sub">Group your skills, for example Languages, Frameworks and Tools. Separate skills with commas.</p>
+                        <div class="entries" data-list-box="skills"></div>
+                        <button type="button" class="btn btn-secondary add-btn" data-add="skills">{{ icon("plus", 18) }}Add skill group</button>
                     </div>
 
-                    <!-- Skills Step -->
-                   <div id="skillsStep" class="form-step hidden">
-                        <div class="mb-6">
-                            <div class="grid md:grid-cols-2 gap-6 mb-6">
-                               <div>
-                                    <div class="form-group">
-                                        <textarea id="technicalSkills" rows="4" placeholder=" " class="form-input bg-slate-800 border border-gray-600 text-white p-3 rounded-xl w-full"></textarea>
-                                        <label for="technicalSkills" class="form-label text-gray-400 text-sm mb-1 block">
-                                            <i class="fas fa-code mr-2 text-blue-400"></i>Technical Skills
-                                        </label>
-                                        <div class="text-xs text-gray-500 mt-1">Comma separated: Python, React, etc.</div>
-                                    </div>
-                                </div>
+                    <div class="panel" data-panel="4" hidden>
+                        <h2>Projects</h2>
+                        <p class="muted sub">Optional. Show work that proves your skills.</p>
+                        <div class="entries" data-list-box="projects"></div>
+                        <button type="button" class="btn btn-secondary add-btn" data-add="projects">{{ icon("plus", 18) }}Add project</button>
+                    </div>
+
+                    <div class="panel" data-panel="5" hidden>
+                        <h2>Additional Information</h2>
+                        <p class="muted sub">Certifications, languages and anything else a recruiter should know.</p>
+                        <h3 class="mini">Certifications</h3>
+                        <div class="entries" data-list-box="certs"></div>
+                        <button type="button" class="btn btn-secondary add-btn" data-add="certs">{{ icon("plus", 18) }}Add certification</button>
+                        <h3 class="mini">Languages</h3>
+                        {{ tf("Languages you speak", path="languages", ph="English, Hindi, Marathi") }}
+                        <h3 class="mini">Other</h3>
+                        {{ rte("Additional information", "additional", path="additional", max=600, ph="Achievements, volunteering, interests.") }}
+                    </div>
+
+                    <div class="panel" data-panel="6" hidden>
+                        <h2>Professional Summary</h2>
+                        <p class="muted sub">AI reads everything you entered in the earlier steps and writes your summary. You can edit it afterwards.</p>
+                        <p class="sources" id="summary-sources"></p>
+                        {{ rte("Professional summary", "summary", path="personal.summary", max=500, ph="Click Generate with AI, or write 2 to 4 sentences about your experience and strengths.") }}
+                    </div>
+
+                    <div class="panel" data-panel="7" hidden>
+                        <h2>Finish</h2>
+                        <p class="muted sub">Check your ATS score, then download your resume.</p>
+                        <div class="score-card" id="score-card">
+                            <div class="score-top">
+                                <div class="score-num"><strong id="score-num">0</strong><span>/100</span></div>
                                 <div>
-                                    <div class="form-group">
-                                        <textarea id="softSkills" rows="4" placeholder=" " class="form-input bg-slate-800 border border-gray-600 text-white p-3 rounded-xl w-full"></textarea>
-                                        <label for="softSkills" class="form-label text-gray-400 text-sm mb-1 block">
-                                            <i class="fas fa-users mr-2 text-blue-400"></i>Soft Skills
-                                        </label>
-                                        <div class="text-xs text-gray-500 mt-1">Comma separated: Leadership, Teamwork...</div>
-                                    </div>
+                                    <p class="score-label" id="score-label">ATS readiness</p>
+                                    <p class="muted small">Updates as you type</p>
                                 </div>
                             </div>
+                            <div class="meter-bar" aria-hidden="true"><span id="score-fill"></span></div>
+                            <div id="score-groups"></div>
+                        </div>
+                        <p class="fine">This score checks completeness and common ATS-friendly writing habits. It is not a result from a real ATS or a guarantee of interviews.</p>
+                        <div class="finish-actions">
+                            <button type="button" class="btn btn-primary" data-format="pdf">{{ icon("download", 18) }}Download PDF</button>
+                            <button type="button" class="btn btn-secondary" data-format="docx">{{ icon("download", 18) }}Word</button>
+                            <button type="button" class="btn btn-secondary" data-format="txt">{{ icon("download", 18) }}Text</button>
+                        </div>
+                        <button type="button" class="link-btn" id="reset-btn">Start over with an empty resume</button>
+                    </div>
 
-                            <div class="grid md:grid-cols-2 gap-6 mb-6">
-                                <div class="form-group">
-                                    <textarea id="languages" rows="3" placeholder=" " class="form-input bg-slate-800 border border-gray-600 text-white p-3 rounded-xl w-full"></textarea>
-                                    <label for="languages" class="form-label text-gray-400 text-sm mb-1 block">
-                                        <i class="fas fa-language mr-2 text-green-400"></i>Languages
-                                   </label>
-                                    <div class="text-xs text-gray-500 mt-1">Comma separated: English, Hindi, Marathi</div>
-                                </div>
-                                <div class="form-group">
-                                    <textarea id="hobbies" rows="3" placeholder=" " class="form-input bg-slate-800 border border-gray-600 text-white p-3 rounded-xl w-full"></textarea>
-                                    <label for="hobbies" class="form-label text-gray-400 text-sm mb-1 block">
-                                        <i class="fas fa-gamepad mr-2 text-purple-400"></i>Hobbies / Interests
-                                    </label>
-                                    <div class="text-xs text-gray-500 mt-1">Comma separated: Cricket, Reading, Coding</div>
-                                      </div>
-                            </div>
-                        
-                            <div class="mb-6">
-                                <div class="form-group">
-                                    <textarea id="tools" rows="3" placeholder=" " class="form-input bg-slate-800 border border-gray-600 text-white p-3 rounded-xl w-full"></textarea>
-                                    <label for="tools" class="form-label text-gray-400 text-sm mb-1 block">
-                                        <i class="fas fa-tools mr-2 text-yellow-400"></i>Tools & Technologies
-                                    </label>
-                                </div>
-                            </div>
+                    <div class="step-nav">
+                        <button type="button" class="btn btn-secondary" id="prev-btn">{{ icon("arrow-left", 18) }}Back</button>
+                        <button type="button" class="btn btn-primary" id="next-btn"><span>Next</span>{{ icon("arrow-right", 18) }}</button>
+                    </div>
+                </section>
+
+                <aside class="preview-pane" id="preview-pane" aria-label="Live resume preview">
+                    <div class="pp-top">
+                        <h2>Live preview</h2>
+                        <button type="button" class="icon-btn" id="close-preview" aria-label="Close preview">{{ icon("x") }}</button>
+                    </div>
+
+                    <button type="button" class="ats-bar" id="ats-bar" aria-label="ATS score. Open details">
+                        <span class="ats-t">ATS score</span>
+                        <span class="meter-bar" aria-hidden="true"><span id="ats-fill"></span></span>
+                        <strong id="ats-num">0</strong><span class="ats-s">/100</span>
+                    </button>
+
+                    <div class="premium-note" id="premium-note" hidden>
+                        <p id="premium-text"></p>
+                        <div class="premium-actions">
+                            <button type="button" class="btn btn-primary" id="premium-buy">Buy</button>
+                            <a class="btn btn-secondary" href="/pricing">Get Pro</a>
                         </div>
                     </div>
 
-                    <!-- Extras Step -->
-                    <div id="extrasStep" class="form-step hidden">
-                        <div class="mb-6">
-                            <div class="flex justify-between items-center mb-4">
-                                <h3 aria-level="2" class="text-xl font-bold text-white">Additional Information</h3>
-                                <button type="button" id="addExtraInfoBtn" class="px-4 py-2.5 rounded-xl btn-primary-glow font-medium hover:scale-105 transition-transform duration-300 group">
-                                    <i class="fas fa-plus mr-2 group-hover:rotate-90 transition-transform"></i>Add Extra Info
-                                </button>
+                    <div class="tabs" role="tablist" aria-label="Customize resume">
+                        {% for key, label in [("template", "Template"), ("design", "Design"), ("color", "Color"), ("font", "Font")] %}
+                        <button type="button" role="tab" class="tab" id="tab-{{ key }}" data-tab="{{ key }}"
+                            aria-selected="{{ 'true' if loop.first else 'false' }}"
+                            aria-controls="tp-{{ key }}"
+                            tabindex="{{ 0 if loop.first else -1 }}">{{ label }}</button>
+                        {% endfor %}
+                    </div>
+                    <div class="tab-panel" id="tp-template" role="tabpanel" aria-labelledby="tab-template">
+                        <div class="thumbs" id="thumbs"></div>
+                        <a class="link gallery-link" href="/templates">View all in the template gallery</a>
+                    </div>
+                    <div class="tab-panel" id="tp-design" role="tabpanel" aria-labelledby="tab-design" hidden>
+                        <div class="opt-row">
+                            <span class="lbl">Text size</span>
+                            <div class="seg" data-opt="size">
+                                <button type="button" data-v="sm">Small</button>
+                                <button type="button" data-v="md">Medium</button>
+                                <button type="button" data-v="lg">Large</button>
                             </div>
-
-                            <div class="mb-4 p-4 rounded-xl bg-blue-500/5 border border-blue-500/20 text-sm text-gray-300">
-                                Add optional sections like Languages, Volunteer Work, Publications, Awards, or Portfolio Highlights.
-                            </div>
-
-                            <div id="extraInfoList" class="space-y-4">
-                                <!-- Extra entries will be added here dynamically -->
+                        </div>
+                        <div class="opt-row">
+                            <span class="lbl">Line spacing</span>
+                            <div class="seg" data-opt="spacing">
+                                <button type="button" data-v="tight">Tight</button>
+                                <button type="button" data-v="normal">Normal</button>
+                                <button type="button" data-v="relaxed">Relaxed</button>
                             </div>
                         </div>
                     </div>
+                    <div class="tab-panel" id="tp-color" role="tabpanel" aria-labelledby="tab-color" hidden>
+                        <div class="swatches" id="swatches" role="radiogroup" aria-label="Accent color"></div>
+                        <label class="custom-color">
+                            <span class="lbl">Custom color</span>
+                            <input type="color" id="accent-custom" value="#1d3557">
+                        </label>
+                    </div>
+                    <div class="tab-panel" id="tp-font" role="tabpanel" aria-labelledby="tab-font" hidden>
+                        <label class="field font-field">
+                            <span class="lbl">Font</span>
+                            <select id="font-select" aria-describedby="font-note"></select>
+                        </label>
+                        <p class="muted small" id="font-note">The font is saved inside your PDF. In Word, a font you do not have installed is replaced by a similar one.</p>
+                    </div>
 
-                    <!-- Certifications Step -->
-                    <div id="certificationsStep" class="form-step hidden">
-                        <div class="mb-6">
-                            <div class="flex justify-between items-center mb-4">
-                                <h3 aria-level="2" class="text-xl font-bold text-white">Certifications & Awards</h3>
-                                <button type="button" id="addCertificationBtn" class="px-4 py-2.5 rounded-xl btn-primary-glow font-medium hover:scale-105 transition-transform duration-300 group">
-                                    <i class="fas fa-plus mr-2 group-hover:rotate-90 transition-transform"></i>Add Certification
-                                </button>
-                            </div>
-                            
-                            <div id="certificationsList" class="space-y-4">
-                                <!-- Certification entries will be added here dynamically -->
-                            </div>
+                    <div class="pp-stage" id="pp-stage">
+                        <div class="paper-box" id="paper-box">
+                            <div class="paper" id="paper"></div>
                         </div>
                     </div>
-
-                    <!-- Finish Step -->
-                    <div id="finishStep" class="form-step hidden">
-                        <div class="mb-6">
-                            <div class="text-center mb-8">
-                                <div class="w-24 h-24 rounded-full bg-gradient-to-r from-green-500 to-emerald-600 flex items-center justify-center mx-auto mb-4">
-                                    <i class="fas fa-check text-white text-4xl"></i>
-                                </div>
-                                <h3 class="text-2xl font-bold text-white mb-2">Resume Complete! 🎉</h3>
-                                <p class="text-gray-400 mb-6">Your resume is ready for download and optimization.</p>
-                            </div>
-                            
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                                <div class="glass-panel p-6 rounded-xl">
-                                    <h4 class="font-bold text-white mb-4 flex items-center">
-                                        <i class="fas fa-file-pdf mr-2 text-red-400"></i>Download Options
-                                    </h4>
-                                    <div class="space-y-3">
-                                      <button id="downloadPdfFinalBtn" class="w-full px-6 py-3 rounded-xl bg-gradient-to-r from-red-500 to-pink-600 text-white font-semibold hover:scale-105 transition-transform duration-300 group auth-lock">
-                                        <i class="fas fa-download mr-2"></i>Download as PDF
-                                     </button>
-
-                                     <button id="downloadDocxFinalBtn" class="w-full px-6 py-3 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-600 text-white font-semibold hover:scale-105 transition-transform duration-300 group auth-lock">
-                                     <i class="fas fa-download mr-2"></i>Download as Word
-                                     </button>
-                                    </div>
-                                </div>
-                                
-                                <div class="glass-panel p-6 rounded-xl">
-                                    <h4 class="font-bold text-white mb-4 flex items-center">
-                                        <i class="fas fa-save mr-2 text-blue-400"></i>Save Resume
-                                    </h4>
-                                    <button id="saveResumeFinalBtn" class="w-full px-6 py-3 rounded-xl glass-panel text-white font-medium hover:bg-white/10 transition-all duration-300">
-                                        <i class="fas fa-save mr-2"></i>Save Resume
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Navigation Buttons -->
-                    <div class="flex justify-between mt-8 pt-6 border-t border-gray-800">
-                        <button id="prevStepBtn" class="px-6 py-3 rounded-xl glass-panel text-gray-300 font-medium hover:bg-white/10 transition-all duration-300 hidden">
-                            <i class="fas fa-arrow-left mr-2"></i>Previous
-                        </button>
-                        <button id="nextStepBtn" class="px-8 py-3 rounded-xl btn-primary-glow font-semibold hover:scale-105 transition-all duration-300 ml-auto group">
-                            Next Step <i class="fas fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
-                        </button>
-                    </div>
-                </div>
+                    <p class="pp-meta"><span id="sample-note"></span><span id="page-count"></span></p>
+                </aside>
             </div>
-
-            <!-- Preview Section (right) -->
-            <div class="preview-panel fade-in-up" style="animation-delay: 300ms">
-                <div class="glass-panel rounded-2xl p-6 mb-6">
-                    <div class="flex justify-between items-center mb-6">
-                        <div>
-                            <h3 aria-level="2" class="text-xl font-bold text-white">Live Preview</h3>
-                            <p class="text-gray-400 text-sm">See your resume update in real-time</p>
-                        </div>
-                        <div class="flex space-x-3">
-                            <button id="previewResumeBtn" class="px-4 py-2.5 rounded-xl glass-panel text-white font-medium hover:bg-white/10 transition-all duration-300">
-                                <i class="fas fa-eye mr-2"></i>Preview
-                            </button>
-                           <button id="downloadPdfBtn" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-500 to-pink-600 text-white font-medium hover:scale-105 transition-transform duration-300">
-    <i class="fas fa-file-pdf mr-2"></i>PDF
-</button>
-
-<button id="downloadWordBtn" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-600 text-white font-medium hover:scale-105 transition-transform duration-300">
-    <i class="fas fa-file-word mr-2"></i>Word
-</button>
-                        </div>
-                    </div>
-
-                    <!-- Resume Preview -->
-                   <div class="resume-preview-wrapper bg-slate-700/50 p-4 rounded-xl border border-gray-700 min-h-[600px] flex justify-center overflow-auto custom-scrollbar relative">
-                        <div id="template-render-area" class="transform scale-90 origin-top transition-transform duration-300">
-                            <div class="flex flex-col items-center justify-center h-[500px] text-gray-400">
-                                <i class="fas fa-circle-notch fa-spin text-4xl mb-4 text-blue-500"></i>
-                                <p>Loading Template...</p>
-                            </div>
-                        </div>
-
-                    </div>
-
-                </div>
-            </div>
+            <div class="toasts" id="toasts" role="region" aria-label="Notifications"></div>
         </div>
-
-    <section class="mt-16 mb-12 fade-in-up" style="animation-delay: 500ms">
-        <div class="glass-panel rounded-2xl p-8 md:p-12 border border-gray-800 bg-slate-900/40 backdrop-blur-md">
-            
-            <div class="text-center mb-16">
-                <h2 class="text-3xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">
-                    Ultimate <span class="gradient-text">AI Resume Builder</span> Guide
-                </h2>
-                <p class="text-gray-400 text-lg max-w-3xl mx-auto">
-                    Everything you need to know about optimization, Applicant Tracking Systems (ATS), and landing your dream job.
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-16">
-                
-                <div class="seo-card-glow p-6 rounded-xl bg-slate-950/50 border border-white/5">
-                    <h3 class="text-xl font-bold text-white mb-4 flex items-center">
-                        <i class="fas fa-robot text-blue-400 mr-3"></i>What is an AI ATS Resume Builder?
-                    </h3>
-                    <p class="text-gray-400 text-sm leading-relaxed">
-                        An AI ATS resume builder is a smart digital platform that leverages artificial intelligence and advanced language models to design and structuralize professional CVs. Unlike traditional text editors, this system automatically optimizes your technical architecture, font distribution, and document formatting layout to perfectly align with structural software requirements. By interpreting data inputs dynamically, it generates modern schemas tailored to specific corporate pathways.
-                    </p>
-                    <p class="text-gray-400 text-sm leading-relaxed mt-3">
-                        The underlying system evaluates semantic patterns within your technical profile, making sure that key parameters are read seamlessly by parsing bots. It eliminates human errors regarding hidden tables, invalid tracking elements, or unsupported design formats, giving freshers and seasoned software engineers an instant deployment advantage in modern recruitment workflows.
-                    </p>
-                </div>
-
-                <div class="seo-card-glow p-6 rounded-xl bg-slate-950/50 border border-white/5">
-                    <h3 class="text-xl font-bold text-white mb-4 flex items-center">
-                        <i class="fas fa-shield-alt text-purple-400 mr-3"></i>Why ATS Optimization Matters
-                    </h3>
-                    <p class="text-gray-400 text-sm leading-relaxed">
-                        In contemporary corporate hiring pipelines, the large majority of Fortune 500 enterprises utilize Applicant Tracking Systems (ATS) to filter massive volumes of inbound applications before a human recruiter ever reviews them. When you hit submit on a career portal, your resume is first broken down by an electronic parser. If your document utilizes non-standard structural columns, graphics inside critical fields, or complex grid styling, the algorithm fails to parse the string variables, leading to instant automated disqualification.
-                    </p>
-                    <p class="text-gray-400 text-sm leading-relaxed mt-3">
-                        Optimizing your portfolio matrix ensures absolute baseline readability. An ATS-friendly layout uses structural typography hierarchies that help bots contextualize your chronological progress. Without strategic keyword integration and pristine compliance layout rules, high-caliber software developers frequently get filtered out by mechanical screens. Elevating your baseline structural score is the single most critical step to bypassing automated gatekeepers and securing direct technical interviews.
-                    </p>
-                </div>
-            </div>
-
-            <div class="mb-16">
-                <h3 class="text-2xl font-bold text-white mb-8 text-center flex items-center justify-center">
-                    <i class="fas fa-star text-yellow-400 mr-3"></i>Next-Gen Engineering Features
-                </h3>
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <div class="p-5 rounded-xl bg-slate-950/40 border border-white/5 hover:border-blue-500/30 transition-all">
-                        <div class="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center mb-4">
-                            <i class="fas fa-bolt text-blue-400"></i>
-                        </div>
-                        <h4 class="text-white font-bold mb-2">Real-Time Scoring</h4>
-                        <p class="text-gray-400 text-xs leading-relaxed">Dynamic evaluation matrices monitor your input structures natively as you type, providing data-driven index ratings up to 100.</p>
-                    </div>
-                    <div class="p-5 rounded-xl bg-slate-950/40 border border-white/5 hover:border-purple-500/30 transition-all">
-                        <div class="w-10 h-10 rounded-lg bg-purple-500/10 flex items-center justify-center mb-4">
-                            <i class="fas fa-brain text-purple-400"></i>
-                        </div>
-                        <h4 class="text-white font-bold mb-2">Smart Keyword Fix</h4>
-                        <p class="text-gray-400 text-xs leading-relaxed">Advanced textual comparison tools scan enterprise job requirements to uncover critical vocabulary gaps inside your textareas.</p>
-                    </div>
-                    <div class="p-5 rounded-xl bg-slate-950/40 border border-white/5 hover:border-emerald-500/30 transition-all">
-                        <div class="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center mb-4">
-                            <i class="fas fa-file-export text-emerald-400"></i>
-                        </div>
-                        <h4 class="text-white font-bold mb-2">Multi-Format Comp</h4>
-                        <p class="text-gray-400 text-xs leading-relaxed">Compile clean system structures into universal print-ready document streams or structured data object vectors seamlessly.</p>
-                    </div>
-                    <div class="p-5 rounded-xl bg-slate-950/40 border border-white/5 hover:border-pink-500/30 transition-all">
-                        <div class="w-10 h-10 rounded-lg bg-pink-500/10 flex items-center justify-center mb-4">
-                            <i class="fas fa-layer-group text-pink-400"></i>
-                        </div>
-                        <h4 class="text-white font-bold mb-2">Fluid Architecture</h4>
-                        <p class="text-gray-400 text-xs leading-relaxed">Pre-built typography layout layers provide absolute visual responsiveness while securing standard single-column machine parsing.</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-16">
-                <div>
-                    <h3 class="text-2xl font-bold text-white mb-6 flex items-center">
-                        <i class="fas fa-cogs text-cyan-400 mr-3"></i>How It Works
-                    </h3>
-                    <div class="space-y-4">
-                        <div class="flex items-start gap-4">
-                            <span class="w-6 h-6 rounded-full bg-cyan-500/10 text-cyan-400 flex items-center justify-center text-xs font-bold shrink-0 mt-1">1</span>
-                            <p class="text-gray-400 text-sm"><strong class="text-white">Profile Data Input:</strong> Populate standard fields including data tags, core engineering stacks, and employment timelines via structured modal inputs.</p>
-                        </div>
-                        <div class="flex items-start gap-4">
-                            <span class="w-6 h-6 rounded-full bg-cyan-500/10 text-cyan-400 flex items-center justify-center text-xs font-bold shrink-0 mt-1">2</span>
-                            <p class="text-gray-400 text-sm"><strong class="text-white">Job Analysis Sync:</strong> Drop target descriptions into the keyword optimization engine to evaluate lexical disparities through custom algorithmic arrays.</p>
-                        </div>
-                        <div class="flex items-start gap-4">
-                            <span class="w-6 h-6 rounded-full bg-cyan-500/10 text-cyan-400 flex items-center justify-center text-xs font-bold shrink-0 mt-1">3</span>
-                            <p class="text-gray-400 text-sm"><strong class="text-white">Structural Polishing:</strong> Embed high-value target phrases dynamically into your profile nodes using interactive suggestion banners.</p>
-                        </div>
-                        <div class="flex items-start gap-4">
-                            <span class="w-6 h-6 rounded-full bg-cyan-500/10 text-cyan-400 flex items-center justify-center text-xs font-bold shrink-0 mt-1">4</span>
-                            <p class="text-gray-400 text-sm"><strong class="text-white">Binary Stream Export:</strong> Compile asset trees directly into clean typography documents or portable file matrices optimized for automated systems.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div>
-                    <h3 class="text-2xl font-bold text-white mb-6 flex items-center">
-                        <i class="fas fa-trophy text-emerald-400 mr-3"></i>Key Benefits
-                    </h3>
-                    <ul class="space-y-4 text-gray-400 text-sm">
-                        <li class="flex items-start gap-3">
-                            <i class="fas fa-check text-emerald-400 mt-1"></i>
-                            <span><strong class="text-white">Maximize Callback Matrices:</strong> Elevating your parsing match directly drops your profile into the premium shortlists of human talent acquisition managers.</span>
-                        </li>
-                        <li class="flex items-start gap-3">
-                            <i class="fas fa-check text-emerald-400 mt-1"></i>
-                            <span><strong class="text-white">Zero Graphic Corruption:</strong> Specialized engines structure elements cleanly, completely avoiding layout breakages caused by invalid CSS code.</span>
-                        </li>
-                        <li class="flex items-start gap-3">
-                            <i class="fas fa-check text-emerald-400 mt-1"></i>
-                            <span><strong class="text-white">Rapid Deployment Speeds:</strong> Build responsive profiles in under five minutes instead of spending hours adjusting margin tracking rules.</span>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-
-            <hr class="border-gray-800 my-12">
-
-            <div>
-                <h3 class="text-2xl font-bold text-white mb-8 text-center flex items-center justify-center">
-                    <i class="fas fa-question-circle text-orange-400 mr-3"></i>Frequently Asked Questions
-                </h3>
-                <div class="space-y-6 max-w-4xl mx-auto">
-                    <div class="p-5 rounded-xl bg-slate-950/30 border border-white/5">
-                        <h4 class="text-white font-bold mb-2 text-base">How does an online parser screen software profiles?</h4>
-                        <p class="text-gray-400 text-sm leading-relaxed">
-                            Parsing systems extract text blocks from uploaded documents, converting raw strings into indexed database entries grouped by skills, experience, and academic timelines. The engine then uses vector math to cross-reference your profile against specific target descriptions, filtering out applications that fall below baseline parameters.
-                        </p>
-                    </div>
-                    <div class="p-5 rounded-xl bg-slate-950/30 border border-white/5">
-                        <h4 class="text-white font-bold mb-2 text-base">Can I incorporate image layers or custom charts in my layout?</h4>
-                        <p class="text-gray-400 text-sm leading-relaxed">
-                            Bhai, strictly avoid graphics or visual timelines if your goal is passing corporate screenings. System crawlers read flat text streams natively; charts or progress gauges display as unreadable binary blocks, which instantly drops your overall parsing accuracy.
-                        </p>
-                    </div>
-                    <div class="p-5 rounded-xl bg-slate-950/30 border border-white/5">
-                        <h4 class="text-white font-bold mb-2 text-base">What is the optimal layout approach for high-end tech profiles?</h4>
-                        <p class="text-gray-400 text-sm leading-relaxed">
-                            A clean single-column structure utilizing standard global margins, bulleted lists, and clear chronological section headers provides ideal readability. This architecture guarantees machine crawlers extract asset data without getting stuck in nested design wrappers.
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-    </section>
-    </div><!-- /builder content wrapper (this </div> was missing, so the footer used to sit inside it) -->
     </main>
 
-    <!-- ========== FOOTER SECTION ========== -->
-    {% set footer_theme = 'navbar' %}{% include 'partials/footer.html' %}
-
-    <!-- ========== MODALS & LOADERS ========== -->
-    <!-- Loader Overlay -->
-    <div id="globalLoader" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 hidden">
-        <div class="text-center">
-            <div class="w-20 h-20 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <div class="text-white text-lg font-medium">Working on it...</div>
-            <div class="text-gray-400 text-sm mt-2">AI is analyzing your resume</div>
-        </div>
-    </div>
-
-    <!-- PDF Preview Modal -->
-    <div id="pdfPreviewModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 hidden">
-        <div class="bg-gradient-to-br from-gray-900 to-gray-950 rounded-2xl w-11/12 h-5/6 flex flex-col border border-gray-800 shadow-2xl">
-            <div class="flex justify-between items-center p-6 border-b border-gray-800">
-                <div>
-                    <h3 aria-level="2" class="text-xl font-bold text-white">PDF Preview</h3>
-                    <p class="text-gray-400 text-sm">Ready to download or print</p>
-                </div>
-                <div class="flex space-x-3">
-                    <button id="printPdfBtn" class="px-5 py-2.5 rounded-xl glass-panel text-white font-medium hover:bg-white/10 transition-all duration-300">
-                        <i class="fas fa-print mr-2"></i>Print
-                    </button>
-                   <button id="closePdfPreviewBtn" onclick="closePDFPreview()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-500 to-pink-600 text-white font-medium hover:scale-105 transition-transform duration-300">
-                        <i class="fas fa-times mr-2"></i>Close
-                    </button>
-                </div>
-            </div>
-            <div class="flex-1 overflow-auto p-6">
-                <div id="pdfPreview" class="resume-preview bg-white dark:bg-gray-900 mx-auto max-w-4xl shadow-lg"></div>
-            </div>
-        </div>
-    </div>
-
-    <button aria-label="Preview resume" onclick="openPDFPreview()" class="md:hidden fixed bottom-24 right-6 w-14 h-14 bg-gradient-to-tr from-blue-600 to-purple-600 text-white rounded-full shadow-2xl z-[90] flex items-center justify-center animate-bounce">
-    <i class="fas fa-eye text-xl"></i>
-</button>
-
-
-<div id="bottomNav" class="fixed bottom-0 left-0 right-0 z-[100] bg-slate-900/95 backdrop-blur-xl border-t border-gray-800 md:hidden pb-safe transition-all duration-300">
-    <div class="flex justify-around items-center h-16 px-2">
-        
-        <a href="{{ url_for('index') }}" class="bottom-nav-item flex flex-col items-center justify-center w-full h-full text-gray-400 hover:text-blue-400 transition-colors">
-            <i class="fas fa-home text-lg mb-1"></i>
-            <span class="text-[10px] font-medium">Home</span>
-        </a>
-
-        <a href="{{ url_for('templates_section') }}" class="bottom-nav-item flex flex-col items-center justify-center w-full h-full text-gray-400 hover:text-blue-400 transition-colors">
-            <i class="fas fa-layer-group text-lg mb-1"></i>
-            <span class="text-[10px] font-medium">Templates</span>
-        </a>
-
-        <a href="{{ url_for('builder') }}" aria-label="Build your resume" class="relative -top-5">
-            <div class="w-14 h-14 rounded-full bg-gradient-to-r from-blue-600 to-purple-600 flex items-center justify-center shadow-lg shadow-purple-500/50 border-4 border-slate-900 transform scale-110 transition-transform">
-                <i class="fas fa-magic text-white text-xl animate-pulse"></i>
-            </div>
-        </a>
-
-        <a href="{{ url_for('interview_prep') }}" class="bottom-nav-item flex flex-col items-center justify-center w-full h-full text-gray-400 hover:text-blue-400 transition-colors">
-            <i class="fas fa-user-tie text-lg mb-1"></i>
-            <span class="text-[10px] font-medium">Interview</span>
-        </a>
-
-        <button id="bottomThemeToggle" class="bottom-nav-item flex flex-col items-center justify-center w-full h-full text-gray-400 hover:text-yellow-400 transition-colors">
-            <i class="fas fa-sun text-lg mb-1"></i>
-            <span class="text-[10px] font-medium">Theme</span>
-        </button>
-    </div>
-</div>
-
-<div id="toast" class="fixed bottom-24 md:bottom-6 right-6 bg-gradient-to-r from-green-500 to-emerald-600 text-white px-6 py-4 rounded-xl shadow-xl transform translate-x-full transition-transform duration-500 z-[110]">
-    <div class="flex items-center">
-        <i class="fas fa-check-circle text-xl mr-3"></i>
-        <div>
-            <div class="font-semibold">Notification</div>
-            <div id="toastMessage" class="text-sm">Action successful</div>
-        </div>
-    </div>
-</div>
-<!-- 🟢 NAYA DEDICATED TEMPLATE LOCK MODAL -->
-<div id="upgradeModal" class="fixed inset-0 z-[200] hidden flex items-center justify-center p-4">
-    <div class="absolute inset-0 bg-black/80 backdrop-blur-md" onclick="closeUpgradeModal()"></div>
-    
-    <div class="relative w-full max-w-md bg-gradient-to-b from-slate-900 via-slate-900 to-indigo-950 border border-amber-500/40 rounded-3xl p-7 shadow-2xl overflow-hidden text-center z-10 animate-fade-in">
-        
-        <!-- Glow Orbs -->
-        <div class="absolute -top-16 -left-16 w-36 h-36 bg-amber-500/20 rounded-full blur-2xl pointer-events-none"></div>
-        <div class="absolute -bottom-16 -right-16 w-36 h-36 bg-purple-600/20 rounded-full blur-2xl pointer-events-none"></div>
-
-        <!-- Crown Icon -->
-        <div class="w-16 h-16 mx-auto bg-gradient-to-tr from-amber-400 to-yellow-500 rounded-2xl flex items-center justify-center mb-5 shadow-xl shadow-amber-500/20 transform hover:scale-105 transition-transform">
-            <i class="fas fa-crown text-slate-950 text-2xl"></i>
-        </div>
-        
-        <span class="inline-block text-[11px] font-extrabold uppercase px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 tracking-wider mb-2">
-            VIP Design
-        </span>
-
-        <h3 class="text-2xl font-extrabold text-white mb-2 leading-tight">
-            Premium Template Locked
-        </h3>
-        
-        <p class="text-xs text-gray-300 leading-relaxed mb-6">
-            <span id="lockedTemplateDisplayName" class="text-amber-400 font-bold capitalize">This</span> is a recruiter-approved VIP design. Unlock this individual template or upgrade to the Pro Plan for unlimited downloads and all premium templates.
-        </p>
-
-        <!-- CTA Buttons -->
-        <div class="space-y-3">
-            <!-- 1. Unlock All With Pro Plan -->
-            <a href="{{ url_for('pricing') }}" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-600 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-orange-500/25 transition-all hover:scale-[1.02] active:scale-95">
-                <i class="fas fa-bolt text-base"></i>
-                <span>Upgrade to Pro (Unlock All Templates)</span>
-            </a>
-
-            <!-- 2. Unlock Single Template -->
-            <a id="unlockSingleTemplateBtn" href="{{ url_for('templates_section') }}" class="w-full py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs flex items-center justify-center gap-2 border border-white/10 transition-all">
-                <i class="fas fa-gem text-amber-400"></i>
-                <span>Buy This Template Only</span>
-            </a>
-
-            <!-- 3. Dismiss Button -->
-            <button type="button" onclick="closeUpgradeModal()" class="w-full py-2.5 rounded-xl text-xs font-semibold text-gray-400 hover:text-gray-200 transition-colors">
-                Continue with Free Templates
-            </button>
-        </div>
-    </div>
-</div>
-
-<!-- ======================================================== -->
-<!-- 1. INITIAL DECISION MODAL (100% Mobile & Desktop Ready)  -->
-<!-- ======================================================== -->
-<div id="startChoiceModal" class="fixed inset-0 z-[150] hidden bg-black/75 backdrop-blur-md flex items-end sm:items-center justify-center p-3 sm:p-5 transition-all overflow-y-auto">
-    <div class="start-choice-card relative w-full max-w-lg sm:max-w-xl rounded-t-3xl sm:rounded-3xl p-5 sm:p-8 text-center overflow-hidden shadow-2xl transition-all border my-auto max-h-[92vh] overflow-y-auto">
-        
-        <!-- Mobile Handle Drag Bar -->
-        <div class="w-12 h-1.5 bg-slate-600/40 rounded-full mx-auto mb-3 sm:hidden"></div>
-
-        <!-- Ambient Glow Elements -->
-        <div class="modal-glow-top absolute -top-12 -left-12 w-32 h-32 sm:w-44 sm:h-44 rounded-full blur-3xl pointer-events-none opacity-40"></div>
-        <div class="modal-glow-bottom absolute -bottom-12 -right-12 w-32 h-32 sm:w-44 sm:h-44 rounded-full blur-3xl pointer-events-none opacity-30"></div>
-
-        <!-- Brand Logo Header -->
-        <div class="logo-wrapper w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-3 rounded-2xl flex items-center justify-center p-2 shadow-lg border transition-transform hover:scale-105">
-            <img width="170" height="100" src="https://res.cloudinary.com/lvdqyicr/image/upload/e_make_transparent:20/w_170,f_auto,q_auto/v1789323861/logo.png" 
-                 alt="ATS Pro Logo" 
-                 class="ats-brand-img w-full h-full object-contain">
-        </div>
-
-        <h3 class="choice-title text-xl sm:text-3xl font-black mb-1.5 tracking-tight">
-            Build Your ATS Resume
-        </h3>
-        <p class="choice-desc text-xs sm:text-sm leading-relaxed mb-4 max-w-md mx-auto">
-            Choose how you would like to start your document. Import your previous resume for instant ATS audit or start fresh with AI suggestions.
-        </p>
-
-        <!-- Feature Highlights Badges -->
-        <div class="flex items-center justify-center flex-wrap gap-1.5 sm:gap-2 mb-4 text-[10px] sm:text-[11px] font-semibold">
-            <span class="feature-badge px-2.5 py-0.5 sm:py-1 rounded-full border flex items-center gap-1">
-                <i class="fas fa-check-circle text-emerald-400"></i> ATS-Friendly
-            </span>
-            <span class="feature-badge px-2.5 py-0.5 sm:py-1 rounded-full border flex items-center gap-1">
-                <i class="fas fa-bolt text-amber-400"></i> Gap Scan
-            </span>
-            <span class="feature-badge px-2.5 py-0.5 sm:py-1 rounded-full border flex items-center gap-1">
-                <i class="fas fa-image text-blue-400"></i> Auto Photo
-            </span>
-        </div>
-
-        <!-- Choice Cards Grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
-            <!-- Option 1: Import Existing Resume -->
-            <button type="button" onclick="window.openImportFlow()" 
-                    class="choice-btn group p-4 sm:p-5 rounded-2xl border text-left transition-all flex sm:flex-col items-center sm:items-start gap-3 sm:gap-0 justify-between hover:scale-[1.01] active:scale-[0.98]">
-                <div class="btn-icon-box shrink-0 w-11 h-11 rounded-xl flex items-center justify-center sm:mb-3 transition-transform group-hover:scale-110">
-                    <i class="fas fa-cloud-upload-alt text-base sm:text-lg"></i>
-                </div>
-                <div class="flex-1">
-                    <h4 class="btn-heading text-xs sm:text-sm font-bold transition-colors flex items-center justify-between">
-                        <span>Import Existing CV</span>
-                        <i class="fas fa-arrow-right text-xs opacity-60 sm:opacity-0 group-hover:opacity-100 transition-opacity ml-1"></i>
-                    </h4>
-                    <p class="btn-subtext text-[10px] sm:text-[11px] mt-1 leading-snug">
-                        Upload PDF. AI extracts timelines & diagnoses ATS mistakes.
-                    </p>
-                </div>
-            </button>
-
-            <!-- Option 2: Start Fresh -->
-            <button type="button" onclick="window.dismissChoiceModalPermanently()" 
-                    class="choice-btn group p-4 sm:p-5 rounded-2xl border text-left transition-all flex sm:flex-col items-center sm:items-start gap-3 sm:gap-0 justify-between hover:scale-[1.01] active:scale-[0.98]">
-                <div class="btn-icon-box purple shrink-0 w-11 h-11 rounded-xl flex items-center justify-center sm:mb-3 transition-transform group-hover:scale-110">
-                    <i class="fas fa-wand-magic-sparkles text-base sm:text-lg"></i>
-                </div>
-                <div class="flex-1">
-                    <h4 class="btn-heading text-xs sm:text-sm font-bold transition-colors flex items-center justify-between">
-                        <span>Start Fresh</span>
-                        <i class="fas fa-arrow-right text-xs opacity-60 sm:opacity-0 group-hover:opacity-100 transition-opacity ml-1"></i>
-                    </h4>
-                    <p class="btn-subtext text-[10px] sm:text-[11px] mt-1 leading-snug">
-                        Step-by-step editor with live preview & auto-formatting.
-                    </p>
-                </div>
-            </button>
-        </div>
-
-        <!-- Footer skip link -->
-        <button type="button" onclick="window.dismissChoiceModalPermanently()" class="skip-link text-xs transition-colors font-medium py-1">
-            Continue without choice →
-        </button>
-    </div>
-</div>
-
-<!-- ======================================================== -->
-<!-- 🚀 WIDE & CENTERED ATS REPORT MODAL (NO DUPLICATE IDs)   -->
-<!-- ======================================================== -->
-<div id="importAuditModal" 
-     class="import-modal-backdrop fixed inset-0 z-[160] hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
-     role="dialog" 
-     aria-modal="true" 
-     aria-labelledby="importModalTitle">
-    
-    <div class="import-modal-panel relative w-full max-w-xl sm:max-w-2xl lg:max-w-3xl rounded-3xl p-6 sm:p-9 shadow-2xl transition-all border my-auto max-h-[88vh] flex flex-col overflow-hidden">
-        
-        <!-- Ambient Glow Highlights -->
-        <div class="import-glow-top absolute -top-16 -left-16 w-56 h-56 rounded-full blur-3xl pointer-events-none opacity-25"></div>
-        <div class="import-glow-bottom absolute -bottom-16 -right-16 w-56 h-56 rounded-full blur-3xl pointer-events-none opacity-20"></div>
-
-        <!-- Accessible Close Button -->
-        <button type="button" 
-                onclick="window.closeImportAuditModal()" 
-                class="import-close-btn absolute top-5 right-5 w-10 h-10 rounded-xl flex items-center justify-center transition-all z-20 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-                aria-label="Close dialog">
-            <i class="fas fa-times text-sm"></i>
-        </button>
-
-        <!-- Inner Content (Single Clean Scroll) -->
-        <div class="import-modal-body overflow-y-auto pr-1 sm:pr-2">
-            
-            <!-- VIEW 1: DROPZONE & FILE CARD -->
-            <div id="importDropzoneView" class="import-view active">
-                <div class="text-center mb-6">
-                    <div class="import-header-icon-box w-14 h-14 mx-auto mb-3 rounded-2xl flex items-center justify-center shadow-md">
-                        <i class="fas fa-file-pdf text-2xl text-blue-500"></i>
-                    </div>
-                    <h3 id="importModalTitle" class="import-title text-2xl font-black tracking-tight">Import Your Resume</h3>
-                    <p class="import-subtitle text-xs sm:text-sm mt-1.5 max-w-md mx-auto leading-relaxed">
-                        Upload your PDF resume. Our AI parser extracts work history, education, and skills while checking ATS compatibility.
-                    </p>
-                </div>
-
-                <input type="file" 
-                       id="resumeImportFileInput" 
-                       accept="application/pdf,.pdf" 
-                       class="sr-only" 
-                       onchange="window.handlePdfFileSelect(event)">
-
-                <div id="resumeDropArea" 
-                     class="import-dropzone border-2 border-dashed rounded-2xl p-7 sm:p-9 text-center cursor-pointer transition-all mb-4 focus:outline-none"
-                     tabindex="0"
-                     role="button"
-                     onclick="document.getElementById('resumeImportFileInput').click()"
-                     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('resumeImportFileInput').click();}">
-                    
-                    <div class="import-floating-icon w-14 h-14 mx-auto rounded-2xl flex items-center justify-center mb-3.5 transition-all">
-                        <i class="fas fa-cloud-arrow-up text-2xl"></i>
-                    </div>
-                    
-                    <p class="import-drop-text text-sm font-bold mb-1" id="selectedFileName">
-                        Drop your PDF resume here or <span class="text-blue-500 underline underline-offset-4">browse</span>
-                    </p>
-                    <p class="import-drop-meta text-[11px]">Strictly PDF format only (Max 10MB)</p>
-                </div>
-
-                <div id="selectedPdfCard" class="import-file-card hidden rounded-2xl p-4 border transition-all mb-5">
-                    <div class="flex items-center justify-between gap-3">
-                        <div class="flex items-center gap-3.5 min-w-0">
-                            <div class="import-pdf-badge w-11 h-11 rounded-xl flex items-center justify-center shrink-0">
-                                <i class="fas fa-file-pdf text-red-500 text-xl"></i>
-                            </div>
-                            <div class="min-w-0">
-                                <h5 id="cardPdfName" class="import-card-name text-xs sm:text-sm font-bold truncate" aria-level="4">candidate_resume.pdf</h5>
-                                <div class="flex items-center gap-2 mt-0.5">
-                                    <span id="cardPdfSize" class="text-[11px] text-gray-400">1.4 MB</span>
-                                    <span class="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
-                                        <i class="fas fa-circle-check"></i> Ready to Analyze
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                        <button type="button" 
-                                onclick="window.removeSelectedPdf(event)" 
-                                class="import-remove-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-red-400 hover:text-red-300 transition-colors">
-                            Remove
-                        </button>
-                    </div>
-                </div>
-
-                <button type="button" 
-                        id="startScanBtn" 
-                        onclick="window.uploadAndScanResume()" 
-                        disabled
-                        class="import-cta-btn w-full py-3.5 sm:py-4 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-lg">
-                    <i class="fas fa-bolt"></i>
-                    <span>Analyze & Scan Resume</span>
-                </button>
-            </div>
-
-            <!-- VIEW 2: AI LASER SCANNING VIEW -->
-            <div id="importLoaderView" class="import-view hidden text-center py-6 sm:py-8">
-                <div class="import-scanner-container relative w-24 h-32 mx-auto mb-6 rounded-2xl flex items-center justify-center overflow-hidden border">
-                    <i class="fas fa-file-pdf text-4xl text-blue-500/70"></i>
-                    <div class="import-laser-line"></div>
-                </div>
-
-                <div class="mb-4">
-                    <span id="loaderPercentBadge" class="inline-block px-3 py-1 rounded-full text-xs font-black text-blue-400 bg-blue-500/10 border border-blue-500/20 mb-2">
-                        0%
-                    </span>
-                    <h4 id="loaderStatusHeading" class="import-title text-lg font-extrabold mb-1">
-                        Analyzing your resume...
-                    </h4>
-                    <p id="loaderStatusSub" class="import-subtitle text-xs max-w-sm mx-auto">
-                        Extracting skills, experience, contact details & education
-                    </p>
-                </div>
-
-                <div class="w-full max-w-xs mx-auto h-2 rounded-full overflow-hidden bg-slate-800/50 border border-slate-700/50">
-                    <div id="importScanProgressBar" class="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-cyan-400 transition-all duration-300 w-0"></div>
-                </div>
-            </div>
-
-            <!-- VIEW 3: SUCCESS STATE -->
-            <div id="importSuccessView" class="import-view hidden text-center py-5 sm:py-6">
-                <div class="import-success-checkmark w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center text-emerald-400 text-3xl shadow-lg border">
-                    <i class="fas fa-check"></i>
-                </div>
-
-                <h4 class="import-title text-2xl font-black mb-1">Resume Imported Successfully</h4>
-                <p class="import-subtitle text-xs sm:text-sm max-w-sm mx-auto mb-5 leading-relaxed">
-                    Your document was processed and mapped into structured career sections.
-                </p>
-
-                <div id="importExtractedChips" class="flex flex-wrap items-center justify-center gap-2 mb-6 text-xs font-semibold">
-                    <span class="import-chip px-3 py-1.5 rounded-xl border flex items-center gap-1.5">
-                        <i class="fas fa-user-check text-blue-400"></i> Personal Info
-                    </span>
-                    <span class="import-chip px-3 py-1.5 rounded-xl border flex items-center gap-1.5">
-                        <i class="fas fa-briefcase text-indigo-400"></i> Experience
-                    </span>
-                    <span class="import-chip px-3 py-1.5 rounded-xl border flex items-center gap-1.5">
-                        <i class="fas fa-graduation-cap text-cyan-400"></i> Education
-                    </span>
-                    <span class="import-chip px-3 py-1.5 rounded-xl border flex items-center gap-1.5">
-                        <i class="fas fa-code text-purple-400"></i> Skills
-                    </span>
-                </div>
-
-                <button type="button" 
-                        onclick="window.continueToBuilderSuccess()" 
-                        class="import-cta-btn w-full py-4 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all shadow-lg">
-                    <span>Continue to Resume Builder</span>
-                    <i class="fas fa-arrow-right"></i>
-                </button>
-            </div>
-
-            <!-- VIEW 4: ERROR STATE -->
-            <div id="importErrorView" class="import-view hidden text-center py-6 sm:py-8">
-                <div class="import-error-icon w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center text-rose-400 text-3xl shadow-lg border">
-                    <i class="fas fa-triangle-exclamation"></i>
-                </div>
-
-                <h4 class="import-title text-2xl font-black mb-1.5">Unable to Import Resume</h4>
-                <p id="importErrorMessageText" class="import-error-desc text-xs sm:text-sm max-w-sm mx-auto mb-6 leading-relaxed text-rose-300/80">
-                    We could not extract readable content from this PDF. Please ensure the document is not password-protected or an image-only scan.
-                </p>
-
-                <div class="space-y-3">
-                    <button type="button" 
-                            onclick="window.resetImportViews()" 
-                            class="import-cta-btn w-full py-3.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2">
-                        <i class="fas fa-rotate-right"></i>
-                        <span>Try Another PDF</span>
-                    </button>
-                    <button type="button" 
-                            onclick="window.closeImportAuditModal()" 
-                            class="import-secondary-btn w-full py-3 rounded-xl font-semibold text-xs transition-colors">
-                        Cancel
-                    </button>
-                </div>
-            </div>
-
-            <!-- VIEW 5: ATS DIAGNOSTIC REPORT (WIDE LAYOUT) -->
-            <div id="importReportView" class="import-view hidden animate-fade-in">
-                <div class="text-center mb-6">
-                    <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-semibold mb-2 shadow-sm border" id="reportHeaderBadge">
-                        <i class="fas fa-microchip"></i>
-                        <span id="reportHeaderBadgeText">AI ATS Diagnostic Complete</span>
-                    </div>
-                    <h3 class="import-title text-2xl sm:text-3xl font-black tracking-tight">ATS Audit Report</h3>
-                    <p class="import-subtitle text-xs sm:text-sm max-w-md mx-auto mt-1">Recruiter ATS scan simulation and keyword density analysis</p>
-                </div>
-
-                <div class="report-score-panel rounded-2xl p-5 sm:p-6 border mb-6 transition-all relative overflow-hidden">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-                        <div>
-                            <span class="text-[11px] uppercase font-bold tracking-widest text-gray-400">ATS Match Readiness</span>
-                            <div class="flex items-baseline gap-2 mt-1">
-                                <span class="text-4xl sm:text-5xl font-black" id="reportScoreDisplay">70</span>
-                                <span class="text-base font-bold text-gray-400">/ 100</span>
-                            </div>
-                            <div class="flex items-center gap-2 mt-2" id="reportVerdictWrapper">
-                                <span class="w-2.5 h-2.5 rounded-full" id="reportVerdictDot"></span>
-                                <span class="text-xs sm:text-sm font-bold" id="reportFriendlyBadge">Needs Keyword Optimization</span>
-                            </div>
-                        </div>
-
-                        <div class="report-radial-pill flex flex-row sm:flex-col items-center justify-center gap-2 sm:gap-0 px-5 sm:px-0 py-3 sm:py-0 w-full sm:w-28 sm:h-28 rounded-2xl border shadow-inner text-center shrink-0" id="reportGaugeContainer">
-                            <span class="text-3xl sm:text-4xl font-black tracking-tight" id="reportScoreBadge">70%</span>
-                            <span class="text-[10px] font-bold uppercase tracking-wider opacity-80 sm:mt-1" id="reportGradeText">Grade C (Average)</span>
-                        </div>
-                    </div>
-
-                    <div class="mt-5 pt-4 border-t border-white/10 grid grid-cols-3 gap-3 text-center text-xs font-semibold">
-                        <div class="p-2 sm:p-2.5 rounded-xl bg-white/5 border border-white/5">
-                            <span class="text-gray-400 block text-[10px] mb-0.5">Contact Data</span>
-                            <span class="text-emerald-500 font-bold" id="metricContact">Pass ✓</span>
-                        </div>
-                        <div class="p-2 sm:p-2.5 rounded-xl bg-white/5 border border-white/5">
-                            <span class="text-gray-400 block text-[10px] mb-0.5">Timeline Sync</span>
-                            <span class="text-rose-500 font-bold" id="metricTimeline">Issue ✗</span>
-                        </div>
-                        <div class="p-2 sm:p-2.5 rounded-xl bg-white/5 border border-white/5">
-                            <span class="text-gray-400 block text-[10px] mb-0.5">Keyword Density</span>
-                            <span class="text-amber-500 font-bold" id="metricKeywords">Needs Work !</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="mb-6">
-                    <div class="flex items-center justify-between mb-3">
-                        <h4 class="text-xs uppercase font-extrabold tracking-wider flex items-center gap-2">
-                            <i class="fas fa-triangle-exclamation text-amber-500"></i> 
-                            <span>Critical Issues Detected</span>
-                        </h4>
-                        <span class="text-xs text-gray-400 font-semibold" id="reportIssueCount">3 detected</span>
-                    </div>
-                    
-                    <div class="space-y-3 max-h-60 overflow-y-auto pr-1.5" id="reportMistakesList"></div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <button type="button" 
-                            onclick="window.applyParsedData('improved')" 
-                            class="import-cta-btn w-full py-4 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-xl hover:scale-[1.01] active:scale-[0.98]">
-                        <i class="fas fa-wand-magic-sparkles text-amber-300"></i>
-                        <span>Fix Resume with AI</span>
-                    </button>
-                    
-                    <button type="button" 
-                            onclick="window.applyParsedData('raw')" 
-                            class="import-secondary-btn w-full py-3.5 sm:py-4 rounded-xl font-bold text-xs sm:text-sm border transition-colors flex items-center justify-center gap-2">
-                        <i class="fas fa-file-lines text-gray-400"></i>
-                        <span>Keep My Old Resume</span>
-                    </button>
-                </div>
-            </div>
-
-        </div>
-    </div>
-</div>
-
-<!-- 🎁 CENTER REFERRAL PROMO MODAL -->
-{% set user_ref_code = current_user.referral_code if current_user and current_user.referral_code else '' %}
-{% set share_url = site_url ~ "/login?tab=signup&ref=" ~ user_ref_code %}
-
-<div id="referralCenterModal" class="fixed inset-0 z-[120] hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-4 transition-all duration-300">
-    <div class="relative w-full max-w-lg bg-gradient-to-b from-slate-900 via-slate-900 to-indigo-950 border border-purple-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl overflow-hidden animate-fade-in text-center">
-        
-        <!-- Glow Orbs -->
-        <div class="absolute -top-16 -left-16 w-36 h-36 bg-purple-600/30 rounded-full blur-2xl pointer-events-none"></div>
-        <div class="absolute -bottom-16 -right-16 w-36 h-36 bg-blue-600/30 rounded-full blur-2xl pointer-events-none"></div>
-
-        <!-- Close Button (X) -->
-        <button onclick="closeReferralModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center transition-colors">
-            <i class="fas fa-times text-lg"></i>
-        </button>
-
-        <!-- Big Gift Icon -->
-        <div class="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-tr from-amber-400 to-orange-500 flex items-center justify-center text-white shadow-xl shadow-orange-500/20 mb-5 transform hover:scale-105 transition-transform">
-            <i class="fas fa-gift text-3xl animate-bounce"></i>
-        </div>
-
-        <span class="inline-block text-xs font-extrabold uppercase px-3 py-1 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 text-white tracking-wider mb-2">
-            Limited Time Reward 🚀
-        </span>
-
-        <h3 class="text-2xl sm:text-3xl font-extrabold text-white mb-2 leading-tight">
-            Unlock <span class="text-amber-400">Luxury Pro Template</span> For Free!
-        </h3>
-
-        <p class="text-sm text-gray-300 leading-relaxed mb-6 max-w-sm mx-auto">
-            Invite 3 friends to ATS Resume Pro. When they register, you instantly unlock VIP Templates and get 50 AI credits.
-        </p>
-
-        {% if current_user %}
-            <!-- 🟢 LOGGED-IN VIEW: Direct WhatsApp Send Button -->
-            <div class="space-y-3">
-                <input type="hidden" id="builderRefLinkHidden" value="{{ share_url }}">
-                <button onclick="shareBuilderWhatsApp()" 
-                        class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white text-base font-extrabold flex items-center justify-center gap-3 shadow-xl shadow-green-500/30 transition-all hover:scale-[1.02] active:scale-95">
-                    <i class="fab fa-whatsapp text-2xl"></i> 
-                    <span>Send Invite on WhatsApp</span>
-                </button>
-                <p class="text-[11px] text-gray-400 font-mono">Invite Code: <span class="text-amber-400 font-bold">{{ user_ref_code }}</span></p>
-            </div>
-
-        {% else %}
-            <!-- 🟡 GUEST VIEW (Not Logged In): Promo + Redirect to Sign Up -->
-            <div class="space-y-3">
-                <a href="{{ url_for('login_page', tab='signup') }}" 
-                   class="w-full py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-extrabold text-base shadow-xl flex items-center justify-center gap-2 transition-transform hover:scale-[1.02] active:scale-95">
-                    <i class="fas fa-bolt"></i> 
-                    <span>Sign Up to Get Invite Link</span>
-                </a>
-                <p class="text-xs text-gray-400">
-                    Already have an account? <a href="{{ url_for('login_page') }}" class="text-blue-400 hover:underline font-bold">Log in</a>
-                </p>
-            </div>
-        {% endif %}
-
-        <div class="mt-5 pt-3 border-t border-white/10">
-            <button onclick="closeReferralModal()" class="text-xs text-gray-400 hover:text-gray-200 transition-colors">
-                No thanks, continue to builder →
-            </button>
-        </div>
-
-    </div>
-</div>
-
-<!-- 🟢 REVIEW POPUP MODAL -->
-<!-- 🟢 NAYA CODE (Tag ke andar band karo) -->
-<script>
-function showUpgradeModal() {
-    const modal = document.getElementById('upgradeModal');
-    if (modal) modal.classList.remove('hidden');
-}
-function closeUpgradeModal() {
-    const modal = document.getElementById('upgradeModal');
-    if (modal) modal.classList.add('hidden');
-}
-
-window.DYNAMIC_PREMIUM_TEMPLATES = {{ dynamic_premium_templates | default([]) | tojson | safe }};
-window.USER_UNLOCKED = {{ user_unlocked_templates | default([]) | tojson | safe }};
-window.IS_PRO_USER = {{ 'true' if is_pro_user else 'false' }};
-</script>
-
-<!-- In teeno par bhi 'defer' laga dein taaki HTML pehle show ho -->
-<script defer src="{{ url_for('static', filename='js/pdf.js') }}"></script>
-<script defer src="{{ url_for('static', filename='js/builder.js') }}"></script>
-<script defer src="{{ url_for('static', filename='js/navbar.js') }}"></script>
-<script defer src="{{ url_for('static', filename='js/activity_tracker.js') }}"></script>
-<script defer src="{{ url_for('static', filename='js/builder_import.js') }}"></script>
-<script>
-// ==========================================
-// 🚀 BUILDER CORE INITIALIZATION (CLEANED & UNIFIED)
-// ==========================================
-
-document.addEventListener('DOMContentLoaded', async () => {
-    // 1. Auth Status Check (Jinja2)
-    const isLoggedIn = {{ 'true' if current_user else 'false' }};
-    const currentUserId = "{{ current_user.id if current_user else 'guest' }}";
-
-    // 2. Protected Buttons Interceptor (Guest Auth Lock)
-    document.body.addEventListener('click', function(e) {
-        const targetBtn = e.target.closest('.auth-lock, #downloadPdfBtn, #downloadWordBtn, #saveResumeBtn, #saveResumeFinalBtn, #generateCoverLetterBtn');
-        
-        if (targetBtn && !isLoggedIn) {
-            e.preventDefault();
-            e.stopPropagation();
-            e.stopImmediatePropagation();
-
-            showLoginToast();
-
-            setTimeout(() => {
-                window.location.href = "/login?tab=signup"; 
-            }, 2000);
-        }
-    }, true);
-
-    // 3. Smart Resume Load from URL Param (/builder?id=12)
-    const urlParams = new URLSearchParams(window.location.search);
-    const resumeId = urlParams.get('id');
-
-    if (resumeId) {
-        try {
-            const res = await fetch(`/api/get-resume/${resumeId}`);
-            const data = await res.json();
-            
-            if (data.success) {
-                window.currentResumeId = resumeId; 
-                if (typeof populateResumeForm === "function") {
-                    populateResumeForm(data.resume.resume_data);
-                    if (data.resume.template_name) {
-                        window.currentTemplate = data.resume.template_name;
-                    }
-                }
-            } else {
-                alert("Could not load resume: " + data.message);
-            }
-        } catch (e) {
-            console.error("Failed to load resume", e);
-        }
-    }
-
-    // 4. Bind Download Event Listeners (Single Registration)
-    const pdfBtn = document.getElementById('downloadPdfBtn');
-    if (pdfBtn) {
-        pdfBtn.replaceWith(pdfBtn.cloneNode(true));
-        document.getElementById('downloadPdfBtn').addEventListener('click', window.downloadPDF);
-    }
-
-    const wordBtn = document.getElementById('downloadWordBtn');
-    if (wordBtn) {
-        wordBtn.replaceWith(wordBtn.cloneNode(true));
-        document.getElementById('downloadWordBtn').addEventListener('click', window.downloadWord);
-    }
-    
-    const finalPdf = document.getElementById('downloadPdfFinalBtn');
-    if (finalPdf) {
-        finalPdf.replaceWith(finalPdf.cloneNode(true));
-        document.getElementById('downloadPdfFinalBtn').addEventListener('click', window.downloadPDF);
-    }
-    
-    const finalWord = document.getElementById('downloadDocxFinalBtn');
-    if (finalWord) {
-        finalWord.replaceWith(finalWord.cloneNode(true));
-        document.getElementById('downloadDocxFinalBtn').addEventListener('click', window.downloadWord);
-    }
-
-    // 5. Intelligent Referral Modal Auto-Open
-    const modal = document.getElementById('referralCenterModal');
-    if (modal) {
-        const guestDismissed = localStorage.getItem('referralGuestDismissed');
-        const userDismissed = localStorage.getItem('referralUserDismissed_' + currentUserId);
-
-        let shouldShowModal = false;
-
-        if (!isLoggedIn && !guestDismissed) {
-            shouldShowModal = true;
-        } else if (isLoggedIn && !userDismissed) {
-            shouldShowModal = true;
-        }
-
-        if (shouldShowModal) {
-            setTimeout(() => {
-                modal.classList.remove('hidden');
-                document.body.style.overflow = 'hidden';
-            }, 1000);
-        }
-    }
-});
-
-// ==========================================
-// 🛠️ HELPER FUNCTIONS
-// ==========================================
-
-function closeReferralModal() {
-    const modal = document.getElementById('referralCenterModal');
-    if (modal) {
-        modal.classList.add('hidden');
-        document.body.style.overflow = '';
-        
-        const isLoggedIn = {{ 'true' if current_user else 'false' }};
-        const currentUserId = "{{ current_user.id if current_user else 'guest' }}";
-
-        if (isLoggedIn) {
-            localStorage.setItem('referralUserDismissed_' + currentUserId, 'true');
-        } else {
-            localStorage.setItem('referralGuestDismissed', 'true');
-        }
-    }
-}
-
-function shareBuilderWhatsApp() {
-    // 1. Referral Code Fetch (Backend fallback if missing)
-    const rawCode = "{{ current_user.referral_code if current_user and current_user.referral_code else '' }}".trim();
-    const fallbackCode = "{{ session.get('user_id') ~ 'PRO' if session.get('user_id') else 'ATS2026' }}";
-    const userCode = rawCode !== "" ? rawCode : fallbackCode;
-
-    const baseHost = window.location.origin;
-    const userReferralLink = `${baseHost}/login?tab=signup&ref=${userCode}`;
-
-    const customMessage = `🎯 *Tired of Job Rejections? Beat the ATS Screening Bots Today!*
-
-I am using *ATS Resume Pro* to craft recruiter-tested, high-scoring resumes and tailored cover letters in under 5 minutes with Next-Gen AI.
-
-✨ *Key Platform Features:*
-✅ *20+ Recruiter-Approved Formats* (Single-column, Chronological & Hybrid designs)
-✅ *AI Bullet & Summary Writer* (Instant action-driven phrasing)
-✅ *Live ATS Keyword Matcher* (Identifies missing skill gaps against job descriptions)
-✅ *Instant PDF & Word Exports* (Zero formatting glitches)
-
-🎁 *Exclusive Joining Perk:*
-Sign up with my personal invite code *${userCode}* to unlock the *Luxury Pro Template* and get *50 Free AI Credits* instantly!
-
-👉 *Claim your free perks and build your CV here:*
-${userReferralLink}`;
-
-    const encodedURL = "https://api.whatsapp.com/send?text=" + encodeURIComponent(customMessage);
-    window.open(encodedURL, '_blank');
-}
-
-function showLoginToast() {
-    const existing = document.querySelector('.auth-toast');
-    if (existing) existing.remove();
-
-    const toast = document.createElement('div');
-    const isLight = document.body.classList.contains('light-mode');
-
-    const bgClass = isLight ? "bg-white border-red-200 text-slate-900" : "bg-slate-900 border-red-500/50 text-white";
-    const textClass = isLight ? "text-slate-600" : "text-gray-400";
-    const iconBg = isLight ? "bg-red-100 text-red-600" : "bg-red-500/20 text-red-500";
-
-    toast.className = `auth-toast fixed top-24 right-5 z-[9999] px-6 py-4 rounded-xl shadow-2xl flex items-center gap-4 animate-bounce border ${bgClass}`;
-    toast.innerHTML = `
-        <div class="w-10 h-10 rounded-full ${iconBg} flex items-center justify-center">
-            <i class="fas fa-lock text-xl"></i>
-        </div>
-        <div>
-            <h4 class="font-bold text-lg">Access Restricted</h4>
-            <p class="text-sm ${textClass}">Please Sign Up to use this feature.</p>
-        </div>
-    `;
-    document.body.appendChild(toast);
-
-    setTimeout(() => {
-        if (toast) toast.remove();
-    }, 3000);
-}
-
-</script>
+    <template id="tpl-experience">
+        <article class="entry" data-list="experience">
+            <header class="entry-head"><h3>Experience</h3>{{ entry_tools("experience") }}</header>
+            {{ tf("Job title", field="title", ph="e.g. Software Engineer", ac="off") }}
+            {{ tf("Company", field="company", ph="e.g. Northwind Systems") }}
+            {{ tf("Location", field="location", ph="City, State") }}
+            <div class="two">{{ tf("Start date", field="start", ph="Jan 2022") }}{{ tf("End date", field="end", ph="Dec 2024") }}</div>
+            <label class="check"><input type="checkbox" data-field="current"> I currently work here</label>
+            {{ rte("Description", "experience", field="desc", max=900, ph="Use bullet points. Start each with an action verb.") }}
+        </article>
+    </template>
+
+    <template id="tpl-education">
+        <article class="entry" data-list="education">
+            <header class="entry-head"><h3>Education</h3>{{ entry_tools("education") }}</header>
+            {{ tf("Degree or course", field="degree", ph="e.g. B.E. Computer Engineering") }}
+            {{ tf("School or university", field="school", ph="e.g. SPPU") }}
+            {{ tf("Location", field="location", ph="City, State") }}
+            <div class="two">{{ tf("Start year", field="start", ph="2016") }}{{ tf("End year", field="end", ph="2020") }}</div>
+            <div class="two">{{ tf("CGPA", field="cgpa", ph="e.g. 8.3") }}{{ tf("Percentage", field="percentage", ph="e.g. 85") }}</div>
+            {{ rte("Details", "education", field="desc", max=500, ph="Grade, coursework or honours.") }}
+        </article>
+    </template>
+
+    <template id="tpl-skills">
+        <article class="entry" data-list="skills">
+            <header class="entry-head"><h3>Skill group</h3>{{ entry_tools("skill group") }}</header>
+            {{ tf("Group name", field="label", ph="e.g. Languages") }}
+            <label class="field"><span class="lbl">Skills</span><textarea data-field="items" rows="3" placeholder="Python, SQL, JavaScript"></textarea></label>
+            <div class="ai-row"><button type="button" class="ai-btn" data-ai-skills>{{ icon("sparkles", 16) }}<span>Suggest skills with AI</span></button><span class="ai-msg" role="status" aria-live="polite"></span></div>
+        </article>
+    </template>
+
+    <template id="tpl-projects">
+        <article class="entry" data-list="projects">
+            <header class="entry-head"><h3>Project</h3>{{ entry_tools("project") }}</header>
+            {{ tf("Project name", field="name", ph="e.g. Resume Builder") }}
+            {{ tf("Link", field="link", ph="github.com/you/project") }}
+            {{ tf("Technologies", field="tech", ph="Flask, MySQL, JavaScript") }}
+            {{ rte("Description", "project", field="desc", max=600, ph="What it does and the result.") }}
+        </article>
+    </template>
+
+    <template id="tpl-certs">
+        <article class="entry" data-list="certs">
+            <header class="entry-head"><h3>Certification</h3>{{ entry_tools("certification") }}</header>
+            {{ tf("Name", field="name", ph="e.g. AWS Cloud Practitioner") }}
+            <div class="two">{{ tf("Issuer", field="issuer", ph="e.g. Amazon") }}{{ tf("Year", field="year", ph="2023") }}</div>
+        </article>
+    </template>
+
+    <script defer src="{{ url_for('static', filename='js/navbar.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/activity_tracker.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/notify.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/rich-editor.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/resume-preview.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/ats-score.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/pdf-download.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/celebrate.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/resume-builder.js') }}"></script>
 </body>
+
 </html>

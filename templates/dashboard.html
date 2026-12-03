@@ -31,12 +31,12 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-20 w-full">
                 <!-- Logo -->
-                <div class="flex items-center space-x-3 cursor-pointer group flex-shrink-0" onclick="window.location.href='{{ url_for('index') }}'">
+                <a href="{{ url_for('index') }}" class="flex items-center space-x-3 cursor-pointer group flex-shrink-0">
                     <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300">
                         <i class="fas fa-file-alt text-white text-xl"></i>
                     </div>
                     <span class="text-xl font-bold text-white tracking-wide">ATS<span class="text-blue-400">Pro</span></span>
-                </div>
+                </a>
 
                 <!-- Desktop Menu -->
                 <div class="hidden md:flex items-center space-x-8">
@@ -248,8 +248,9 @@
                     </h3>
 
                     <div class="w-full bg-gray-700 h-1.5 rounded-full mt-3 overflow-hidden">
+                        {% set credit_pct = [100, [0, (((user.ai_credits or 0) | float) / 5.0 * 100)] | max] | min %}
                         <div class="bg-gradient-to-r from-purple-500 to-pink-500 h-full rounded-full transition-all duration-500" 
-                             style="width: {{ (user.ai_credits / 5) * 100 }}%"></div>
+                             data-progress-width="{{ credit_pct | round(0) | int }}"></div>
                     </div>
                     
                     <p class="text-xs text-gray-500 mt-2">
@@ -286,7 +287,7 @@
 
     {% if plan_type == 'Free' %}
         <div class="w-full bg-gray-200 rounded-full h-2.5 dark:bg-gray-700 mb-4">
-            <div class="bg-gradient-to-r from-blue-500 to-purple-600 h-2.5 rounded-full" style="width: {{ limit_percent }}%"></div>
+            <div class="bg-gradient-to-r from-blue-500 to-purple-600 h-2.5 rounded-full" data-progress-width="{{ limit_percent | default(0) }}"></div>
         </div>
         
         {% if resume_limit == 0 %}
@@ -310,8 +311,9 @@
                 {% for resume in my_resumes %}
                 <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-md transition-all group">
                     <div class="h-40 bg-gray-100 dark:bg-gray-900 relative overflow-hidden">
-                       <img src="{{ url_for('static', filename='images/template-previews/' + resume.template_name + '.png') }}" 
-                        alt="{{ resume.template_name }}" 
+                       {% set tpl_slug = (resume.template_name or 'default') | lower %}
+                       <img src="{{ url_for('static', filename='images/template-previews/' + ('classic.png' if tpl_slug == 'default' else tpl_slug + '.png')) }}" 
+                        alt="{{ tpl_slug }}" 
                         class="w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-500"
                          onerror="this.onerror=null;this.src='https://via.placeholder.com/400x300/1e293b/ffffff?text=Resume+Preview';">
                         
@@ -325,8 +327,8 @@
                     <div class="p-4">
                         <h3 class="font-bold text-gray-900 dark:text-white truncate">{{ resume.title }}</h3>
                         <div class="flex justify-between items-center mt-2">
-                            <span class="text-xs text-gray-500 uppercase bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">{{ resume.template_name }}</span>
-                            <span class="text-xs text-gray-400">{{ resume.updated_at.strftime('%d %b') }}</span>
+                            <span class="text-xs text-gray-500 uppercase bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">{{ resume.template_name or 'default' }}</span>
+                            <span class="text-xs text-gray-400">{{ resume.updated_at.strftime('%d %b') if resume.updated_at else 'Recently' }}</span>
                         </div>
                     </div>
                 </div>
@@ -453,6 +455,7 @@
                 <div class="flex items-center gap-2">
                     <input type="text" readonly id="refLinkInput" 
                            value="{{ user_referral_url }}" 
+                           data-ref-code="{{ user.referral_code or (current_user.referral_code if current_user else '') }}"
                            class="bg-black/60 text-yellow-300 text-xs px-3.5 py-2.5 rounded-xl font-mono outline-none border border-purple-500/40 w-full select-all focus:border-yellow-400 transition-colors">
                     <button onclick="copyRefLink(this)" class="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 flex items-center gap-1.5 flex-shrink-0">
                         <i class="fas fa-copy"></i> Copy
@@ -487,7 +490,7 @@ function copyRefLink(btn) {
 function shareUserReferralOnWhatsApp() {
     const inputField = document.getElementById('refLinkInput');
     const userReferralLink = inputField ? inputField.value.trim() : window.location.origin + '/login?tab=signup';
-    const userCode = "{{ user.referral_code or current_user.referral_code }}";
+    const userCode = inputField && inputField.dataset ? (inputField.dataset.refCode || '') : '';
 
      const customMessage = `🎯 *Tired of Job Rejections? Beat the ATS Screening Bots Today!*
 
@@ -763,6 +766,11 @@ ${userReferralLink}`;
     <script src="{{ url_for('static', filename='js/activity_tracker.js') }}"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('[data-progress-width]').forEach(function (el) {
+                const val = Math.max(0, Math.min(100, parseFloat(el.dataset.progressWidth) || 0));
+                el.style.width = val + '%';
+            });
+
             const mobileMenuBtn = document.getElementById('mobileMenuBtn');
             const mobileCloseBtn = document.getElementById('mobileCloseBtn');
             const mobileMenu = document.getElementById('mobileMenu');

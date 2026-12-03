@@ -1,0 +1,38 @@
+{
+  "id": "executive",
+  "name": "Executive",
+  "description": "Strong header rule and compact headings for senior roles.",
+  "defaults": {
+    "accent": "#111111",
+    "font": "arial"
+  },
+  "header": {
+    "align": "left",
+    "name_size": 20,
+    "name_case": "upper",
+    "name_color": "ink",
+    "title_case": "upper",
+    "title_color": "muted",
+    "contact": "line",
+    "rule": {
+      "color": "ink",
+      "width": 2
+    }
+  },
+  "section": {
+    "case": "upper",
+    "size": 9.5,
+    "color": "ink",
+    "style": "rule",
+    "rule_color": "#9CA3AF",
+    "rule_width": 0.5
+  },
+  "entry": {
+    "dates": "right",
+    "sub_color": "muted"
+  },
+  "body": {
+    "size": 9.5
+  },
+  "preview": "images/template-previews/executive.webp"
+}

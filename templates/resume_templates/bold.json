@@ -1,0 +1,44 @@
+{
+  "id": "bold",
+  "name": "Modern Bold",
+  "description": "High-contrast header band with bold section typography.",
+  "defaults": {
+    "accent": "#1E3A8A",
+    "font": "poppins"
+  },
+  "header": {
+    "align": "left",
+    "band": "accent",
+    "band_ink": "white",
+    "name_size": 24,
+    "name_case": "upper",
+    "name_weight": "bold",
+    "name_color": "ink",
+    "title_color": "ink",
+    "contact": "line"
+  },
+  "section": {
+    "case": "upper",
+    "size": 11,
+    "color": "accent",
+    "style": "rule",
+    "rule_color": "accent",
+    "rule_width": 1.5
+  },
+  "entry": {
+    "dates": "right",
+    "sub_color": "accent",
+    "head_color": "ink"
+  },
+  "skills": {
+    "style": "columns",
+    "columns": 3,
+    "chip_bg": "#EFF6FF"
+  },
+  "body": {
+    "size": 9.5,
+    "ink": "#111827",
+    "muted": "#4B5563"
+  },
+  "preview": "images/template-previews/bold.webp"
+}

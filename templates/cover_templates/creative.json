@@ -1,0 +1,32 @@
+{
+  "id": "creative",
+  "name": "Creative",
+  "description": "Soft grey page, deep blue name and a bold side stripe.",
+  "defaults": {
+    "accent": "#1F4E8C",
+    "font": "poppins"
+  },
+  "page_bg": "#EEF1F6",
+  "stripe": {
+    "color": "accent",
+    "width": 8
+  },
+  "header": {
+    "align": "left",
+    "name_size": 21,
+    "name_case": "upper",
+    "name_color": "accent",
+    "title_color": "muted",
+    "contact": "stack"
+  },
+  "subject": {
+    "style": "accent"
+  },
+  "body": {
+    "size": 10.5,
+    "ink": "#1b1b1b",
+    "muted": "#555555"
+  },
+  "premium": true,
+  "price": 19
+}

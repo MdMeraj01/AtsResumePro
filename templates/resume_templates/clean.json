@@ -1,0 +1,37 @@
+{
+  "id": "clean",
+  "name": "Clean",
+  "description": "Warm cream page with crimson headings and dates under each role.",
+  "defaults": {
+    "accent": "#8B1A1A",
+    "font": "lora"
+  },
+  "page_bg": "#FBF7EA",
+  "header": {
+    "align": "center",
+    "name_size": 24,
+    "name_case": "upper",
+    "name_color": "accent",
+    "title_italic": true,
+    "title_color": "muted",
+    "contact": "line",
+    "rule": {
+      "color": "#D9B867",
+      "width": 1
+    }
+  },
+  "section": {
+    "case": "title",
+    "size": 13,
+    "color": "accent",
+    "style": "rule",
+    "rule_color": "#D9B867",
+    "rule_width": 0.75
+  },
+  "entry": {
+    "dates": "below",
+    "sub_color": "muted",
+    "head_color": "accent"
+  },
+  "preview": "images/template-previews/clean.webp"
+}

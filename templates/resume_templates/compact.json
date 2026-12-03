@@ -1,0 +1,43 @@
+{
+  "id": "compact",
+  "name": "Compact",
+  "description": "Left aligned header with short colored underlines.",
+  "defaults": {
+    "accent": "#5B6CD9",
+    "font": "arial"
+  },
+  "header": {
+    "align": "left",
+    "name_size": 20,
+    "name_color": "#2B2D5B",
+    "title_color": "accent",
+    "contact": "stack"
+  },
+  "section": {
+    "case": "upper",
+    "size": 10,
+    "color": "#2B2D5B",
+    "style": "short",
+    "rule_color": "accent",
+    "rule_width": 2
+  },
+  "entry": {
+    "dates": "below",
+    "sub_color": "accent",
+    "sub_italic": false
+  },
+  "body": {
+    "size": 9.5,
+    "ink": "#222222",
+    "muted": "#555555"
+  },
+  "gap": 9,
+  "preview": "images/template-previews/compact.webp",
+  "photo": {
+    "shape": "circle",
+    "size": 76,
+    "where": "header-right"
+  },
+  "premium": true,
+  "price": 29
+}

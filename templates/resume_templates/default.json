@@ -1,0 +1,47 @@
+{
+  "id": "default",
+  "name": "Default Classic ATS",
+  "description": "Built-in clean ATS-friendly single-column resume layout.",
+  "defaults": {
+    "accent": "#1D3557",
+    "font": "arial"
+  },
+  "header": {
+    "align": "center",
+    "name_size": 24,
+    "name_case": "upper",
+    "name_weight": "bold",
+    "name_color": "ink",
+    "title_color": "muted",
+    "contact": "line",
+    "rule": {
+      "color": "#CCCCCC",
+      "width": 0.75
+    }
+  },
+  "section": {
+    "case": "upper",
+    "size": 11,
+    "color": "ink",
+    "style": "rule",
+    "rule_color": "#CCCCCC",
+    "rule_width": 1.0
+  },
+  "entry": {
+    "dates": "right",
+    "sub_color": "muted",
+    "sub_italic": true,
+    "head_color": "ink"
+  },
+  "body": {
+    "size": 9.5,
+    "ink": "#222222",
+    "muted": "#555555"
+  },
+  "photo": {
+    "shape": "circle",
+    "size": 76,
+    "where": "header-left"
+  },
+  "preview": "images/template-previews/classic.webp"
+}

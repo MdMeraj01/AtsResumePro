@@ -1,0 +1,29 @@
+{
+  "id": "professional",
+  "name": "Professional",
+  "description": "Teal accent line under a centered name. A safe choice for most jobs.",
+  "defaults": {
+    "accent": "#2F7F73",
+    "font": "calibri"
+  },
+  "header": {
+    "align": "center",
+    "name_size": 24,
+    "name_weight": "normal",
+    "name_color": "accent",
+    "title_color": "muted",
+    "contact": "line",
+    "rule": {
+      "color": "accent",
+      "width": 1.5
+    }
+  },
+  "subject": {
+    "style": "bold"
+  },
+  "body": {
+    "size": 11,
+    "ink": "#1b1b1b",
+    "muted": "#444444"
+  }
+}

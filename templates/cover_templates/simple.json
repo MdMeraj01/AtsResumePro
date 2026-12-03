@@ -1,0 +1,30 @@
+{
+  "id": "simple",
+  "name": "Simple",
+  "description": "Clean and centered with soft grey capitals.",
+  "defaults": {
+    "accent": "#4B5563",
+    "font": "verdana"
+  },
+  "header": {
+    "align": "center",
+    "name_size": 19,
+    "name_case": "upper",
+    "name_color": "accent",
+    "title_case": "upper",
+    "title_color": "muted",
+    "contact": "line",
+    "rule": {
+      "color": "#CBD5E1",
+      "width": 0.75
+    }
+  },
+  "subject": {
+    "style": "bold"
+  },
+  "body": {
+    "size": 10,
+    "ink": "#222222",
+    "muted": "#555555"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "id": "infographic",
+  "name": "Infographic",
+  "description": "Visual sidebar layout with structured skill chips and timeline.",
+  "defaults": {
+    "accent": "#0F766E",
+    "font": "worksans"
+  },
+  "layout": {
+    "type": "sidebar",
+    "side": "left",
+    "width": 0.32,
+    "sidebar_bg": "accent",
+    "sidebar_ink": "white",
+    "main_bg": "white",
+    "main_ink": "#111827",
+    "sidebar_sections": [
+      "contact",
+      "skills",
+      "languages"
+    ]
+  },
+  "header": {
+    "align": "left",
+    "name_size": 22,
+    "name_weight": "bold",
+    "name_color": "ink",
+    "title_color": "accent",
+    "contact": "none"
+  },
+  "section": {
+    "case": "upper",
+    "size": 10.5,
+    "color": "accent",
+    "style": "short",
+    "rule_color": "accent",
+    "rule_width": 1.5
+  },
+  "entry": {
+    "dates": "right",
+    "sub_color": "muted",
+    "head_color": "ink"
+  },
+  "body": {
+    "size": 9.5,
+    "ink": "#111827",
+    "muted": "#4B5563"
+  },
+  "photo": {
+    "shape": "circle",
+    "size": 84,
+    "where": "sidebar-top"
+  },
+  "preview": "images/template-previews/infographic.webp",
+  "premium": true,
+  "price": 49
+}

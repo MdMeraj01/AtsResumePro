@@ -54,6 +54,11 @@ function getCurrentTemplateId() {
         return dropdown.value.trim().toLowerCase();
     }
 
+    const bodyTemplate = document.body ? document.body.getAttribute('data-template') : '';
+    if (bodyTemplate && bodyTemplate.trim() !== '') {
+        return bodyTemplate.trim().toLowerCase();
+    }
+
     const preview = document.getElementById('template-render-area');
     if (preview) {
         if (preview.dataset.template && preview.dataset.template.trim() !== '') {
@@ -77,7 +82,7 @@ function getCurrentTemplateId() {
         return fromUrl.trim().toLowerCase();
     }
 
-    return 'modern';
+    return 'default';
 }
 
 // ==========================================
@@ -217,80 +222,33 @@ async function downloadPDF() {
         // 3. Silent Auto-Save (Non-blocking)
         saveResumeSilent();
 
-        const renderArea = document.getElementById('template-render-area');
-        if (!renderArea) throw new Error("Resume render area not found!");
-
-        // Inputs ko visual text me convert karo
-        const clone = renderArea.cloneNode(true);
-        clone.querySelectorAll('input, textarea').forEach(input => {
-            const span = document.createElement('span');
-            span.innerText = input.value || '';
-            input.parentNode.replaceChild(span, input);
-        });
-        clone.querySelectorAll('.no-print, button, .action-btn, .delete-btn').forEach(el => el.remove());
-
-        // CSS gather karo
-        let stylesHtml = '';
-        document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
-            stylesHtml += `<link rel="stylesheet" href="${link.href}">\n`;
-        });
-        document.querySelectorAll('style').forEach(style => {
-            stylesHtml += style.outerHTML + '\n';
-        });
-
         const rawName = document.getElementById('fullName')?.value || 
                         document.querySelector('[data-field="fullName"]')?.innerText || 
                         'Resume';
         const cleanFileName = rawName.trim().replace(/\s+/g, '_');
 
-        const fullHtmlDocument = `<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <base href="${window.location.origin}/">
-    <title>${cleanFileName}</title>
-    ${stylesHtml}
-    <style>
-        @page {
-            size: A4 portrait;
-            margin: 0 !important;
-        }
-        *, *::before, *::after {
-            box-sizing: border-box !important;
-        }
-        html, body {
-            margin: 0 !important;
-            padding: 0 !important;
-            width: 100% !important;
-            background: #ffffff !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-        }
-        #template-render-area {
-            width: 100% !important;
-            min-height: 100vh !important;
-            margin: 0 !important;
-            box-shadow: none !important;
-            border: none !important;
-            transform: none !important;
-            display: block !important;
-            visibility: visible !important;
-            opacity: 1 !important;
-        }
-    </style>
-</head>
-<body>
-    ${clone.outerHTML}
-</body>
-</html>`;
+        // Gather structured resume payload for ReportLab PDF engine
+        const baseData = (typeof gatherResumeData === 'function') ? gatherResumeData() : {};
+        const photoEl = document.getElementById('preview-image') || document.getElementById('profilePhotoPreview');
+        const rawPhotoSrc = window.currentProfilePhoto || (photoEl && photoEl.src ? photoEl.src : '');
+        const photoSrc = (rawPhotoSrc && rawPhotoSrc.startsWith('data:image/') && !rawPhotoSrc.startsWith('data:image/svg+xml')) ? rawPhotoSrc : '';
+        const structuredPayload = {
+            ...baseData,
+            personal: {
+                ...(baseData.personal || {}),
+                photo: photoSrc
+            },
+            languages: document.getElementById('languages')?.value || '',
+            hobbies: document.getElementById('hobbies')?.value || ''
+        };
 
-        // 4. Backend PDF Generation Call
+        // 4. Backend PDF Generation Call (ReportLab PDF Engine)
         const response = await fetch('/api/export/pdf', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 template_name: actualTemplateId,
-                full_html: fullHtmlDocument,
+                resume_data: structuredPayload,
                 candidate_name: cleanFileName
             })
         });
@@ -379,7 +337,7 @@ async function uploadPdfCopyToServer(pdfBlob, resumeTitle, templateName) {
                     body: JSON.stringify({
                         pdf_base64: base64data,
                         title: resumeTitle || 'Resume',
-                        template_name: templateName || 'modern'
+                        template_name: templateName || getCurrentTemplateId() || 'default'
                     })
                 });
                 await res.json();
@@ -421,7 +379,7 @@ async function downloadWord() {
         clone.querySelectorAll('button, .fas, .fa-trash').forEach(el => el.remove());
 
         let cssRules = `body { font-family: Arial, sans-serif; color: #000; }`;
-        const templateLink = document.getElementById('template-css');
+        const templateLink = document.getElementById('resume-templates-css') || document.getElementById('template-css');
         if (templateLink && templateLink.href) {
             try {
                 const response = await fetch(templateLink.href);
@@ -442,6 +400,17 @@ async function downloadWord() {
 
         const fileName = (document.getElementById('fullName')?.value || 'Resume').replace(/\s+/g, '_');
         saveAs(converted, `${fileName}.docx`);
+
+        // Track Word download once for the active template
+        fetch('/api/track-activity', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                activity_type: 'downloaded_docx',
+                template_name: actualTemplateId,
+                details: actualTemplateId
+            })
+        }).catch(() => {});
 
         setTimeout(() => { if (typeof openReviewModal === 'function') openReviewModal(); }, 1500);
     } catch(err) {

@@ -1,0 +1,36 @@
+{
+  "id": "minimal",
+  "name": "Minimal",
+  "description": "Dark name, grey heading bars and a tidy skills grid.",
+  "defaults": {
+    "accent": "#2B2B2B",
+    "font": "worksans"
+  },
+  "header": {
+    "align": "left",
+    "name_size": 26,
+    "name_case": "upper",
+    "name_color": "ink",
+    "title_case": "upper",
+    "title_color": "ink",
+    "contact": "line"
+  },
+  "section": {
+    "case": "upper",
+    "size": 9.5,
+    "color": "ink",
+    "style": "bar",
+    "bar_bg": "#D9D9D9",
+    "bar_italic": true
+  },
+  "entry": {
+    "dates": "right",
+    "sub_color": "muted"
+  },
+  "skills": {
+    "style": "columns",
+    "columns": 3,
+    "chip_bg": ""
+  },
+  "preview": "images/template-previews/minimal.webp"
+}

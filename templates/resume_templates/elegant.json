@@ -1,0 +1,39 @@
+{
+  "id": "elegant",
+  "name": "Elegant",
+  "description": "Dark header band with light blue accents.",
+  "defaults": {
+    "accent": "#5FA3D5",
+    "font": "instrument"
+  },
+  "header": {
+    "align": "center",
+    "band": "#2F3E4E",
+    "band_ink": "white",
+    "name_size": 22,
+    "name_color": "ink",
+    "title_color": "ink",
+    "contact": "line"
+  },
+  "section": {
+    "case": "upper",
+    "size": 10.5,
+    "color": "ink",
+    "style": "rule",
+    "rule_color": "accent",
+    "rule_width": 1
+  },
+  "entry": {
+    "dates": "right",
+    "sub_color": "accent",
+    "sub_italic": false
+  },
+  "skills": {
+    "style": "columns",
+    "columns": 4,
+    "chip_bg": "#EEF1F4"
+  },
+  "preview": "images/template-previews/elegant.webp",
+  "premium": true,
+  "price": 29
+}

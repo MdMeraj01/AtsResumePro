@@ -1,0 +1,36 @@
+{
+  "id": "stylish",
+  "name": "Stylish",
+  "description": "Navy headings with soft skill boxes.",
+  "defaults": {
+    "accent": "#1D4E89",
+    "font": "instrument"
+  },
+  "header": {
+    "align": "center",
+    "name_size": 20,
+    "name_color": "accent",
+    "title_color": "#1F7A6D",
+    "contact": "line"
+  },
+  "section": {
+    "case": "title",
+    "size": 11,
+    "color": "accent",
+    "style": "rule",
+    "rule_color": "#BFD0E4",
+    "rule_width": 0.75
+  },
+  "entry": {
+    "dates": "right",
+    "sub_color": "muted"
+  },
+  "skills": {
+    "style": "columns",
+    "columns": 3,
+    "chip_bg": "#EEF3F9"
+  },
+  "preview": "images/template-previews/stylish.webp",
+  "premium": true,
+  "price": 29
+}

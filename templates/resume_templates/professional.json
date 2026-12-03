@@ -1,0 +1,35 @@
+{
+  "id": "professional",
+  "name": "Professional",
+  "description": "Centered name, teal headings and clear dates. A safe choice for most jobs.",
+  "defaults": {
+    "accent": "#2F7F73",
+    "font": "worksans"
+  },
+  "header": {
+    "align": "center",
+    "name_size": 28,
+    "name_weight": "normal",
+    "name_color": "ink",
+    "title_case": "upper",
+    "title_color": "ink",
+    "contact": "row",
+    "rule": {
+      "color": "accent",
+      "width": 1.5
+    }
+  },
+  "section": {
+    "case": "upper",
+    "size": 10.5,
+    "color": "accent",
+    "style": "plain"
+  },
+  "entry": {
+    "dates": "right",
+    "sub_color": "accent",
+    "sub_italic": true
+  },
+  "gap": 11,
+  "preview": "images/template-previews/professional.webp"
+}

@@ -1,0 +1,33 @@
+{
+  "id": "executive",
+  "name": "Executive",
+  "description": "Bold left-aligned name with a heavy rule for senior roles.",
+  "defaults": {
+    "accent": "#111111",
+    "font": "arial"
+  },
+  "header": {
+    "align": "left",
+    "name_size": 20,
+    "name_case": "upper",
+    "name_color": "ink",
+    "title_case": "upper",
+    "title_color": "muted",
+    "contact": "line",
+    "rule": {
+      "color": "ink",
+      "width": 2.5
+    }
+  },
+  "subject": {
+    "style": "bold"
+  },
+  "date_align": "right",
+  "body": {
+    "size": 10.5,
+    "ink": "#111111",
+    "muted": "#444444"
+  },
+  "premium": true,
+  "price": 19
+}

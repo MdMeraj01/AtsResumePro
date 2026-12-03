@@ -1,0 +1,56 @@
+{
+  "id": "emerald",
+  "name": "Emerald",
+  "description": "Green side panel for contact, education and skills.",
+  "defaults": {
+    "accent": "#2E7D5B",
+    "font": "worksans"
+  },
+  "layout": {
+    "type": "sidebar",
+    "side": "left",
+    "width": 0.33,
+    "sidebar_bg": "accent",
+    "sidebar_ink": "white",
+    "main_bg": null,
+    "main_ink": "ink",
+    "sidebar_sections": [
+      "contact",
+      "education",
+      "certs",
+      "skills",
+      "languages"
+    ]
+  },
+  "header": {
+    "align": "left",
+    "name_size": 26,
+    "name_weight": "bold",
+    "name_color": "accent",
+    "title_color": "muted",
+    "contact": "none"
+  },
+  "section": {
+    "case": "upper",
+    "size": 10.5,
+    "color": "ink",
+    "style": "rule",
+    "rule_color": "accent",
+    "rule_width": 0.75
+  },
+  "entry": {
+    "dates": "below",
+    "sub_color": "muted"
+  },
+  "body": {
+    "size": 9.5
+  },
+  "preview": "images/template-previews/emerald.webp",
+  "photo": {
+    "shape": "square",
+    "size": "fill",
+    "where": "sidebar-top"
+  },
+  "premium": true,
+  "price": 39
+}

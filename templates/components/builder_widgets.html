@@ -1,0 +1,47 @@
+{% from "components/icons.html" import icon %}
+
+{% macro tf(label, path="", field="", type="text", icon_name=None, ph="", required=False, ac="off", extra="") %}
+<label class="field">
+  <span class="lbl">{{ label }}{% if required %} <em aria-hidden="true">*</em>{% endif %}</span>
+  <span class="control{% if icon_name %} has-icon{% endif %}">
+    {% if icon_name %}{{ icon(icon_name, 18) }}{% endif %}
+    <input type="{{ type }}" {% if path %}data-path="{{ path }}"{% else %}data-field="{{ field }}"{% endif %} placeholder="{{ ph }}" autocomplete="{{ ac }}"{% if required %} data-required="1" aria-required="true"{% endif %}{% if type == "email" %} inputmode="email" autocapitalize="off"{% endif %}{% if type == "tel" %} inputmode="tel"{% endif %} {{ extra|safe }}>
+  </span>
+  <span class="error" hidden></span>
+</label>
+{% endmacro %}
+
+{% macro rte(label, kind, path="", field="", max=600, ph="", required=False) %}
+<div class="field">
+  <span class="lbl">{{ label }}{% if required %} <em aria-hidden="true">*</em>{% endif %}</span>
+  <div class="rte" data-rte data-kind="{{ kind }}" data-max="{{ max }}" {% if path %}data-path="{{ path }}"{% else %}data-field="{{ field }}"{% endif %}>
+    <div class="rte-bar" role="toolbar" aria-label="Formatting for {{ label }}">
+      <button type="button" class="rb" data-cmd="bold" aria-label="Bold" aria-pressed="false">{{ icon("bold", 16) }}</button>
+      <button type="button" class="rb" data-cmd="italic" aria-label="Italic" aria-pressed="false">{{ icon("italic", 16) }}</button>
+      <button type="button" class="rb" data-cmd="underline" aria-label="Underline" aria-pressed="false">{{ icon("underline", 16) }}</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button type="button" class="rb" data-cmd="insertUnorderedList" aria-label="Bullet list" aria-pressed="false">{{ icon("list", 16) }}</button>
+      <button type="button" class="rb" data-cmd="insertOrderedList" aria-label="Numbered list" aria-pressed="false">{{ icon("list-ordered", 16) }}</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button type="button" class="rb" data-cmd="justifyLeft" aria-label="Align left">{{ icon("align-left", 16) }}</button>
+      <button type="button" class="rb" data-cmd="justifyCenter" aria-label="Align center">{{ icon("align-center", 16) }}</button>
+      <button type="button" class="rb" data-cmd="justifyRight" aria-label="Align right">{{ icon("align-right", 16) }}</button>
+      <button type="button" class="rb" data-cmd="justifyFull" aria-label="Justify">{{ icon("align-justify", 16) }}</button>
+      <span class="ai-group">
+        <button type="button" class="ai-btn ghost" data-ai-improve hidden>{{ icon("sparkles", 16) }}<span>Improve my text</span></button>
+        <button type="button" class="ai-btn" data-ai>{{ icon("sparkles", 16) }}<span>Generate with AI</span></button>
+      </span>
+    </div>
+    <div class="rte-area" contenteditable="true" role="textbox" aria-multiline="true" aria-label="{{ label }}" data-placeholder="{{ ph }}"></div>
+    <div class="rte-foot"><span class="ai-msg" role="status" aria-live="polite"></span><span class="count">0/{{ max }}</span></div>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro entry_tools(name) %}
+<div class="entry-tools">
+  <button type="button" class="icon-btn sm" data-act="up" aria-label="Move {{ name }} up">{{ icon("chevron-up", 18) }}</button>
+  <button type="button" class="icon-btn sm" data-act="down" aria-label="Move {{ name }} down">{{ icon("chevron-down", 18) }}</button>
+  <button type="button" class="icon-btn sm danger" data-act="remove" aria-label="Remove {{ name }}">{{ icon("trash", 18) }}</button>
+</div>
+{% endmacro %}

@@ -63,8 +63,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const urlParams = new URLSearchParams(window.location.search);
     const urlTemplate = urlParams.get('template');
 
-    
-    const targetTemplate = urlTemplate || 'default';
+    const targetTemplate = (urlTemplate || 'default').trim().toLowerCase();
+    window.currentTemplate = targetTemplate;
     document.body.setAttribute('data-template', targetTemplate);
 
     console.log(`URL says: ${urlTemplate} | Loading: ${targetTemplate}`);
@@ -481,304 +481,235 @@ function removeEntry(id) {
 // ==========================================
 // 🚀 100% COMPLETE & LIVE PREVIEW ENGINE
 // ==========================================
-function updatePreview() {
-    const getVal = (id) => { 
-        const el = document.getElementById(id); 
-        return el ? el.value.trim() : ''; 
-    };
+const LEGACY_TEMPLATE_ALIASES = {
+    'creative-2': 'creative',
+    'formal': 'classic',
+    'innovative': 'creative',
+    'timeline': 'professional',
+    'technical': 'compact'
+};
 
-    const fadePreviewElement = (element) => {
-        if (!element) return;
-        element.classList.remove('preview-fade-in');
-        void element.offsetWidth;
-        element.classList.add('preview-fade-in');
-    };
+function normalizeTemplateId(templateId) {
+    const raw = String(templateId || 'default').trim().toLowerCase() || 'default';
+    return LEGACY_TEMPLATE_ALIASES[raw] || raw;
+}
 
-    const setTxt = (id, val) => {
-        const el = document.getElementById(`preview-${id}`);
-        if (el) {
-            const wasEmpty = !el.textContent.trim();
-            el.innerText = val;
-            if (wasEmpty && val) fadePreviewElement(el);
-        }
-    };
-    
-    const toggle = (id, show) => { 
-        const el = document.getElementById(id); 
-        if (el) {
-            el.style.display = show ? '' : 'none';
-        }
-    };
+function escapePreviewHtml(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
 
-   // ====================================================
-    // 1. PERSONAL INFO & CLICKABLE LINKS (100% ATS COMPLIANT)
-    // ====================================================
-    const name      = getVal('fullName');
-    const title     = getVal('jobTitle');
-    const phone     = getVal('phone');
-    const email     = getVal('email');
-    const address   = getVal('location');
-    const linkedin  = getVal('linkedin');
-    const github    = getVal('github');
-    const portfolio = getVal('portfolio');
-    const profile   = getVal('summary');
-
-    setTxt('name', name);
-    setTxt('title', title);
-    setTxt('phone', phone);
-    setTxt('address', address);
-    setTxt('profile', profile);
-
-    // Email ko clickable 'mailto:' link banana
-    const emailEl = document.getElementById('preview-email');
-    if (emailEl) {
-        emailEl.innerText = email;
-        if (emailEl.tagName === 'A') {
-            emailEl.href = email ? `mailto:${email}` : '#';
-        }
+function linesToRichHtml(text) {
+    const cleaned = String(text || '').trim();
+    if (!cleaned) return '';
+    const lines = cleaned.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (!lines.length) return '';
+    const hasBullet = lines.some(l => /^[•\-*]\s*/.test(l));
+    if (lines.length > 1 || hasBullet) {
+        return '<ul>' + lines.map(l => `<li>${escapePreviewHtml(l.replace(/^[•\-*]\s*/, ''))}</li>`).join('') + '</ul>';
     }
-    toggle('wrap-email', Boolean(email));
+    return `<p>${escapePreviewHtml(lines[0])}</p>`;
+}
 
-    // Helper: Har link ko clickable <a> tag banana aur 'https://' auto-format karna
-    const setClickableLink = (id, url, defaultLabel) => {
-        const el = document.getElementById(`preview-${id}`);
-        const wrap = document.getElementById(`wrap-${id}`);
-        
-        if (el) {
-            if (!url) {
-                el.innerText = '';
-                if (el.tagName === 'A') el.removeAttribute('href');
-            } else {
-                // Short display text: "https://linkedin.com/in/abc" -> "linkedin.com/in/abc"
-                const cleanDisplay = url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
-                el.innerText = cleanDisplay || defaultLabel;
+function getUploadedPhotoDataUrl() {
+    if (window.currentProfilePhoto && !window.currentProfilePhoto.startsWith('data:image/svg+xml')) {
+        return window.currentProfilePhoto;
+    }
+    const formImg = document.getElementById('profilePhotoPreview');
+    const src = formImg ? (formImg.getAttribute('src') || '') : '';
+    if (src && !src.startsWith('data:image/svg+xml')) {
+        return src;
+    }
+    return '';
+}
 
-                // Actual functional URL for Click & PDF Output
-                const validUrl = url.startsWith('http://') || url.startsWith('https://') 
-                    ? url 
-                    : `https://${url}`;
-
-                if (el.tagName === 'A') {
-                    el.href = validUrl;
-                    el.target = '_blank';
-                    el.rel = 'noopener noreferrer';
-                }
-            }
-        }
-
-        // Agar input khali ho toh template me uska icon/dabba gayab ho jaye
-        toggle(`wrap-${id}`, Boolean(url));
+function buildAtsPreviewModel(spec) {
+    const getVal = (id) => {
+        const el = document.getElementById(id);
+        return el ? el.value.trim() : '';
     };
 
-    // Teeno social links ko dynamically set karein
-    setClickableLink('linkedin', linkedin, 'LinkedIn');
-    setClickableLink('github', github, 'GitHub');
-    setClickableLink('portfolio', portfolio, 'Portfolio');
-
-    // Phone & Address toggles
-    toggle('wrap-phone', Boolean(phone));
-    toggle('wrap-address', Boolean(address));
-    toggle('section-summary', Boolean(profile));
-    
-    // ----------------------------------------------------
-    // 2. SKILLS (Technical, Soft, Tools, Languages, Hobbies)
-    // ----------------------------------------------------
-    const renderUniversalSkills = (elementId, value) => {
-        const el = document.getElementById(elementId);
-        if (!el) return;
-        if (!value) { 
-            el.innerHTML = ''; 
-            return; 
+    const experience = [];
+    document.querySelectorAll('#experienceList .entry-card').forEach(card => {
+        const company = card.querySelector('.exp-company')?.value.trim() || '';
+        const position = card.querySelector('.exp-position')?.value.trim() || '';
+        const start = card.querySelector('.exp-start')?.value.trim() || '';
+        const end = card.querySelector('.exp-end')?.value.trim() || '';
+        const desc = card.querySelector('.exp-desc')?.value.trim() || '';
+        if (company || position || desc) {
+            experience.push({
+                title: position,
+                company: company,
+                location: '',
+                start: start,
+                end: end,
+                current: /^present$/i.test(end),
+                desc: linesToRichHtml(desc)
+            });
         }
+    });
 
-        // Agar array ya comma string ho to clean array banayein
-        const items = (Array.isArray(value) ? value : value.split(','))
-            .map(item => String(item).trim())
-            .filter(Boolean);
-
-        const wasEmpty = !el.textContent.trim();
-
-        // 🟢 Sahi formatting: Comma separated text with spaces OR Clean inline pills
-        // Yeh ATS aur visually dono ke liye 100% readable rahega
-        el.innerHTML = items.map((item, idx) => `
-            <span class="skill-item" style="display: inline-block; margin-right: 6px; margin-bottom: 4px;">
-                ${item}${idx < items.length - 1 ? ',' : ''}
-            </span>
-        `).join(' ');
-
-        if (wasEmpty && value) fadePreviewElement(el);
-    };
+    const education = [];
+    document.querySelectorAll('#educationList .entry-card').forEach(card => {
+        const school = card.querySelector('.edu-school')?.value.trim() || '';
+        const degree = card.querySelector('.edu-degree')?.value.trim() || '';
+        const field = card.querySelector('.edu-field')?.value.trim() || '';
+        const year = card.querySelector('.edu-year')?.value.trim() || '';
+        const desc = card.querySelector('.edu-desc')?.value.trim() || '';
+        if (school || degree || field) {
+            education.push({
+                degree: field && degree ? `${degree} in ${field}` : (degree || field),
+                school: school,
+                location: '',
+                start: '',
+                end: year,
+                cgpa: '',
+                percentage: '',
+                desc: linesToRichHtml(desc)
+            });
+        }
+    });
 
     const techSkills = getVal('technicalSkills') || getVal('skills');
     const softSkills = getVal('softSkills');
     const tools = getVal('tools');
-    const langs = getVal('languages');
-    const hobbies = getVal('hobbies');
+    const skills = [];
+    if (techSkills) skills.push({ label: 'Technical Skills', items: techSkills });
+    if (softSkills) skills.push({ label: 'Soft Skills', items: softSkills });
+    if (tools) skills.push({ label: 'Tools & Technologies', items: tools });
 
-    renderUniversalSkills('preview-skills', techSkills);
-    renderUniversalSkills('preview-soft-skills', softSkills);
-    renderUniversalSkills('preview-tools-skills', tools);
-    renderUniversalSkills('preview-languages', langs);
-    renderUniversalSkills('preview-hobbies', hobbies);
-
-    toggle('wrap-tech-skills', Boolean(techSkills));
-    toggle('wrap-soft-skills', Boolean(softSkills));
-    toggle('wrap-tools-skills', Boolean(tools));
-    toggle('section-skills', Boolean(techSkills || softSkills || tools));
-
-    // List rendering for simple bullet sections
-    const setList = (id, val) => {
-        const el = document.getElementById(`preview-${id}`);
-        if (el) {
-            const wasEmpty = !el.textContent.trim();
-            el.innerHTML = val ? val.split(',').map(s => `<li>${s.trim()}</li>`).join('') : '';
-            if (wasEmpty && val) fadePreviewElement(el);
+    const projects = [];
+    document.querySelectorAll('#projectsList .entry-card').forEach(card => {
+        const name = card.querySelector('.proj-name')?.value.trim() || '';
+        const tech = card.querySelector('.proj-tech')?.value.trim() || '';
+        const desc = card.querySelector('.proj-desc')?.value.trim() || '';
+        if (name || desc) {
+            projects.push({
+                name: name,
+                link: '',
+                tech: tech,
+                desc: linesToRichHtml(desc)
+            });
         }
+    });
+
+    const certs = [];
+    document.querySelectorAll('#certificationsList .entry-card').forEach(card => {
+        const name = card.querySelector('.cert-name')?.value.trim() || '';
+        const org = card.querySelector('.cert-org')?.value.trim() || '';
+        const date = card.querySelector('.cert-date')?.value.trim() || '';
+        const credId = card.querySelector('.cert-id')?.value.trim() || '';
+        if (name || org) {
+            certs.push({
+                name: name,
+                issuer: org + (credId ? ` (ID: ${credId})` : ''),
+                year: date
+            });
+        }
+    });
+
+    const additionalParts = [];
+    const hobbies = getVal('hobbies');
+    if (hobbies) {
+        additionalParts.push(`<p><b>Interests:</b> ${escapePreviewHtml(hobbies)}</p>`);
+    }
+    document.querySelectorAll('#extraInfoList .entry-card').forEach(card => {
+        const title = card.querySelector('.extra-title')?.value.trim() || '';
+        const category = card.querySelector('.extra-category')?.value.trim() || '';
+        const desc = card.querySelector('.extra-desc')?.value.trim() || '';
+        const heading = title || category;
+        if (heading || desc) {
+            if (heading) additionalParts.push(`<p><b>${escapePreviewHtml(heading)}</b>${category && title ? ` (${escapePreviewHtml(category)})` : ''}</p>`);
+            if (desc) additionalParts.push(linesToRichHtml(desc));
+        }
+    });
+
+    const github = getVal('github');
+    const portfolio = getVal('portfolio');
+
+    return {
+        design: {
+            template: (spec && spec.id) || 'default',
+            accent: (spec && spec.defaults && spec.defaults.accent) || '#1D3557',
+            font: (spec && spec.defaults && spec.defaults.font) || 'arial',
+            size: 'md',
+            spacing: 'normal'
+        },
+        personal: {
+            name: getVal('fullName'),
+            title: getVal('jobTitle'),
+            email: getVal('email'),
+            phone: getVal('phone'),
+            location: getVal('location'),
+            linkedin: getVal('linkedin'),
+            website: portfolio || github,
+            summary: linesToRichHtml(getVal('summary')),
+            photo: getUploadedPhotoDataUrl()
+        },
+        experience: experience,
+        education: education,
+        skills: skills,
+        projects: projects,
+        certs: certs,
+        languages: getVal('languages'),
+        additional: additionalParts.join('')
     };
+}
 
-    setList('languages', langs);
-    setList('hobbies', hobbies);
-    toggle('section-languages', Boolean(langs));
-    toggle('section-hobbies', Boolean(hobbies));
+function renderPaperIntoContainer(containerEl, templateId) {
+    const ATS = window.ATS;
+    if (!containerEl || !ATS || typeof ATS.renderResume !== 'function') return;
 
-    // ----------------------------------------------------
-    // 3. DYNAMIC REPEATER SECTIONS (Robust Class Extraction)
-    // ----------------------------------------------------
-    
-    // Experience
-    const expItems = document.querySelectorAll('#experienceList .entry-card');
-    const expPreview = document.getElementById('preview-experience');
-    if (expPreview) {
-        let expHtml = '';
-        expItems.forEach(card => {
-            const company = card.querySelector('.exp-company')?.value.trim() || '';
-            const position = card.querySelector('.exp-position')?.value.trim() || '';
-            const start = card.querySelector('.exp-start')?.value.trim() || '';
-            const end = card.querySelector('.exp-end')?.value.trim() || '';
-            const desc = card.querySelector('.exp-desc')?.value.trim() || '';
+    const normalizedId = normalizeTemplateId(templateId);
+    const spec = ATS.specOf(normalizedId);
+    if (!spec) return;
 
-            if (company || position) {
-                const dates = start ? `${start} ${end ? ' - ' + end : ''}` : '';
-                expHtml += `
-                    <div class="template-experience-item" style="margin-bottom: 12px;">
-                        <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                            <h3 style="margin: 0; font-weight: 700;">${position}</h3>
-                            <span style="font-size: 0.85em; opacity: 0.8;">${dates}</span>
-                        </div>
-                        <div class="sub-text" style="font-weight: 600; opacity: 0.9;">${company}</div>
-                        ${desc ? `<ul>${desc.split(/\r?\n/).filter(Boolean).map(line => `<li>${line}</li>`).join('')}</ul>` : ''}
-                    </div>
-                `;
-            }
-        });
-        expPreview.innerHTML = expHtml;
-        toggle('section-experience', Boolean(expHtml));
+    let box = containerEl.querySelector('.paper-box');
+    let paper = containerEl.querySelector('.paper');
+    if (!box || !paper) {
+        containerEl.innerHTML = '<div class="paper-box"><div class="paper"></div></div>';
+        box = containerEl.querySelector('.paper-box');
+        paper = containerEl.querySelector('.paper');
     }
 
-    // Education
-    const eduItems = document.querySelectorAll('#educationList .entry-card');
-    const eduPreview = document.getElementById('preview-education');
-    if (eduPreview) {
-        let eduHtml = '';
-        eduItems.forEach(card => {
-            const school = card.querySelector('.edu-school')?.value.trim() || '';
-            const degree = card.querySelector('.edu-degree')?.value.trim() || '';
-            const field = card.querySelector('.edu-field')?.value.trim() || '';
-            const year = card.querySelector('.edu-year')?.value.trim() || '';
-            const desc = card.querySelector('.edu-desc')?.value.trim() || '';
+    const model = buildAtsPreviewModel(spec);
+    paper.innerHTML = ATS.renderResume(model, spec);
+    ATS.applyDesign(paper, model.design, spec);
+    const fitWidth = box.clientWidth || containerEl.clientWidth;
+    ATS.fit(box, paper, fitWidth);
+    requestAnimationFrame(() => {
+        if (box.isConnected && paper.isConnected) {
+            ATS.fit(box, paper, box.clientWidth || containerEl.clientWidth);
+        }
+    });
+}
 
-            if (school || degree) {
-                eduHtml += `
-                    <div class="template-education-item" style="margin-bottom: 12px;">
-                        <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                            <h3 style="margin: 0; font-weight: 700;">${degree} ${field ? 'in ' + field : ''}</h3>
-                            <span style="font-size: 0.85em; opacity: 0.8;">${year}</span>
-                        </div>
-                        <div class="sub-text" style="font-weight: 600; opacity: 0.9;">${school}</div>
-                        ${desc ? `<ul>${desc.split(/\r?\n/).filter(Boolean).map(line => `<li>${line}</li>`).join('')}</ul>` : ''}
-                    </div>
-                `;
+let previewResizeBound = false;
+function updatePreview() {
+    const previewArea = document.getElementById('template-render-area');
+    if (!previewArea) return;
+
+    const activeTpl = normalizeTemplateId(
+        window.currentTemplate
+        || document.getElementById('templateSelector')?.value
+        || document.body.getAttribute('data-template')
+        || 'default'
+    );
+
+    renderPaperIntoContainer(previewArea, activeTpl);
+
+    if (!previewResizeBound) {
+        previewResizeBound = true;
+        window.addEventListener('resize', () => {
+            const area = document.getElementById('template-render-area');
+            const box = area?.querySelector('.paper-box');
+            const paper = area?.querySelector('.paper');
+            if (box && paper && window.ATS && typeof window.ATS.fit === 'function') {
+                window.ATS.fit(box, paper, area.clientWidth || box.clientWidth);
             }
         });
-        eduPreview.innerHTML = eduHtml;
-        toggle('section-education', Boolean(eduHtml));
-    }
-
-    // Projects
-    const projItems = document.querySelectorAll('#projectsList .entry-card');
-    const projPreview = document.getElementById('preview-projects');
-    if (projPreview) {
-        let projHtml = '';
-        projItems.forEach(card => {
-            const name = card.querySelector('.proj-name')?.value.trim() || '';
-            const tech = card.querySelector('.proj-tech')?.value.trim() || '';
-            const desc = card.querySelector('.proj-desc')?.value.trim() || '';
-
-            if (name) {
-                projHtml += `
-                    <div class="template-project-item" style="margin-bottom: 12px;">
-                        <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                            <h3 style="margin: 0; font-weight: 700;">${name}</h3>
-                            ${tech ? `<span style="font-size: 0.85em; opacity: 0.8;">${tech}</span>` : ''}
-                        </div>
-                        ${desc ? `<ul>${desc.split(/\r?\n/).filter(Boolean).map(line => `<li>${line}</li>`).join('')}</ul>` : ''}
-                    </div>
-                `;
-            }
-        });
-        projPreview.innerHTML = projHtml;
-        toggle('section-projects', Boolean(projHtml));
-    }
-
-    // Certifications
-    const certItems = document.querySelectorAll('#certificationsList .entry-card');
-    const certPreview = document.getElementById('preview-certifications');
-    if (certPreview) {
-        let certHtml = '';
-        certItems.forEach(card => {
-            const name = card.querySelector('.cert-name')?.value.trim() || '';
-            const org = card.querySelector('.cert-org')?.value.trim() || '';
-            const date = card.querySelector('.cert-date')?.value.trim() || '';
-            const id = card.querySelector('.cert-id')?.value.trim() || '';
-
-            if (name) {
-                certHtml += `
-                    <div class="certification-item" style="margin-bottom: 10px;">
-                        <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                            <h3 style="margin: 0; font-weight: 700;">${name}</h3>
-                            <span style="font-size: 0.85em; opacity: 0.8;">${date}</span>
-                        </div>
-                        <div class="sub-text">${org} ${id ? `| ID: ${id}` : ''}</div>
-                    </div>
-                `;
-            }
-        });
-        certPreview.innerHTML = certHtml;
-        toggle('section-certifications', Boolean(certHtml));
-    }
-
-    // Extras (Additional Info)
-    const extraItems = document.querySelectorAll('#extraInfoList .entry-card');
-    const extraPreview = document.getElementById('preview-extra');
-    if (extraPreview) {
-        let extraHtml = '';
-        extraItems.forEach(card => {
-            const title = card.querySelector('.extra-title')?.value.trim() || '';
-            const category = card.querySelector('.extra-category')?.value.trim() || '';
-            const desc = card.querySelector('.extra-desc')?.value.trim() || '';
-
-            if (title || desc) {
-                extraHtml += `
-                    <div class="template-extra-item" style="margin-bottom: 10px;">
-                        <h3 style="margin: 0; font-weight: 700;">${title || category}</h3>
-                        ${category && title ? `<div class="sub-text">${category}</div>` : ''}
-                        ${desc ? `<ul>${desc.split(/\r?\n/).filter(Boolean).map(line => `<li>${line}</li>`).join('')}</ul>` : ''}
-                    </div>
-                `;
-            }
-        });
-        extraPreview.innerHTML = extraHtml;
-        toggle('section-extra', Boolean(extraHtml));
     }
 }
 
@@ -1445,14 +1376,21 @@ function openPDFPreview() {
         modal.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
         
-        // Update PDF preview content
+        // Update PDF preview content using JSON template renderer
         const pdfPreview = document.getElementById('pdfPreview');
         if (pdfPreview) {
-            const data = gatherResumeData();
-            pdfPreview.innerHTML = generateResumeHTML(data, 
-                document.getElementById('templateSelector')?.value || 'modern', 
-                false // PDF is always light mode
+            const activeTpl = normalizeTemplateId(
+                (typeof window.getCurrentTemplateId === 'function' ? window.getCurrentTemplateId() : null)
+                || document.getElementById('templateSelector')?.value
+                || document.body.getAttribute('data-template')
+                || 'default'
             );
+            if (window.ATS && typeof window.ATS.renderResume === 'function') {
+                renderPaperIntoContainer(pdfPreview, activeTpl);
+            } else {
+                const data = gatherResumeData();
+                pdfPreview.innerHTML = generateResumeHTML(data, activeTpl, false);
+            }
         }
     }
 }
@@ -1604,10 +1542,8 @@ function initEventListeners() {
 
                 if (typeof actionFunction === 'function') {
                     actionFunction();
-                } else if (typeof window.downloadPDF === 'function') {
-                    window.downloadPDF();
                 } else {
-                    alert("Download function missing!");
+                    alert("Download function is still loading. Please try again.");
                 }
 
                 setTimeout(() => {
@@ -1618,10 +1554,10 @@ function initEventListeners() {
         }
     };
 
-    setupDownloadButton('downloadPdfBtn', window.exportResumePDF);
-    setupDownloadButton('downloadWordBtn', window.exportResumeDOCX);
-    setupDownloadButton('downloadPdfFinalBtn', window.exportResumePDF);
-    setupDownloadButton('downloadDocxFinalBtn', window.exportResumeDOCX);
+    setupDownloadButton('downloadPdfBtn', () => window.downloadPDF && window.downloadPDF());
+    setupDownloadButton('downloadWordBtn', () => window.downloadWord && window.downloadWord());
+    setupDownloadButton('downloadPdfFinalBtn', () => window.downloadPDF && window.downloadPDF());
+    setupDownloadButton('downloadDocxFinalBtn', () => window.downloadWord && window.downloadWord());
 
     // 7. Photo Upload Handler
     const photoInput = document.getElementById('profilePhoto') || document.getElementById('profilePhotoInput');
@@ -1792,61 +1728,44 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // builder.js -> loadTemplate (Cache Buster Fix)
 
-const templateHtmlCache = new Map();
-
 async function loadTemplate(templateId) {
+    const normalizedId = normalizeTemplateId(templateId);
+    window.currentTemplate = normalizedId;
+    document.body.setAttribute('data-template', normalizedId);
+
+    const selector = document.getElementById('templateSelector');
+    if (selector && selector.value !== normalizedId) {
+        selector.value = normalizedId;
+    }
+
     const previewArea = document.getElementById('template-render-area');
-    
-    // Loading Effect
-    previewArea.style.opacity = '0.5';
+    if (previewArea) {
+        previewArea.dataset.template = normalizedId;
+        previewArea.style.opacity = '0.5';
+    }
 
     try {
-        console.log(`🔄 Loading Template: ${templateId}`);
+        console.log(`🔄 Loading JSON Template: ${normalizedId}`);
 
-        // 1. HTML Load Karo
-        let html = templateHtmlCache.get(templateId);
-        if (html === undefined) {
-            const response = await fetch(`/resume_templates/${templateId}.html`);
-            if (!response.ok) throw new Error(`HTML file not found: ${templateId}.html`);
-            html = await response.text();
-            templateHtmlCache.set(templateId, html);   // switching back to a template is now instant
+        if (window.ATS && (!Array.isArray(window.ATS.TEMPLATES) || !window.ATS.TEMPLATES.length)) {
+            const response = await fetch(`/template/${normalizedId}?format=json`);
+            if (response.ok) {
+                const spec = await response.json();
+                window.ATS.TEMPLATES = [spec];
+            }
         }
-        previewArea.innerHTML = html;
 
-        // 2. CSS swap karo and let the browser reuse cached templates.
-        // Purana CSS hatao
-        const oldLink = document.getElementById('template-css');
-        if (oldLink) oldLink.remove();
-
-        // Naya CSS lagao
-        const link = document.createElement('link');
-        link.id = 'template-css';
-        link.rel = 'stylesheet';
-        link.href = `/static/css/templates/${templateId}.css`;
-        
-        // Error Check
-        link.onerror = () => {
-            console.error(`❌ CSS nahi mila: /static/css/templates/${templateId}.css`);
-            alert(`Error: ${templateId}.css file missing hai!`);
-        };
-        
-        link.onload = () => console.log(`✅ CSS Loaded: ${templateId}.css`);
-
-        document.head.appendChild(link);
-
-        // 3. Data Wapas Bharao
-        setTimeout(() => {
-            if (typeof updatePreview === 'function') updatePreview();
-            previewArea.style.opacity = '1';
-        }, 100);
-
+        if (typeof updatePreview === 'function') updatePreview();
+        if (previewArea) previewArea.style.opacity = '1';
     } catch (error) {
         console.error("Template Error:", error);
-        previewArea.innerHTML = `<div class="text-red-500 p-10">
-            <h3>Error Loading Template</h3>
-            <p>Make sure <b>${templateId}.html</b> exists in templates folder.</p>
-        </div>`;
-        previewArea.style.opacity = '1';
+        if (previewArea) {
+            previewArea.innerHTML = `<div class="text-red-500 p-10">
+                <h3>Error Loading Template</h3>
+                <p>Could not load JSON spec for <b>${normalizedId}</b>.</p>
+            </div>`;
+            previewArea.style.opacity = '1';
+        }
     }
 }
 
@@ -1909,24 +1828,16 @@ function handlePhotoUpload(event) {
 
     reader.onload = function(e) {
         const imageDataUrl = e.target.result;
+        window.currentProfilePhoto = imageDataUrl;
 
         // 1. Update Form Preview (Left Side)
-        // Aapka ID: profilePhotoPreview
         const formImg = document.getElementById('profilePhotoPreview');
         if (formImg) {
             formImg.src = imageDataUrl;
         }
 
-        // 2. Update Template Preview (Right Side)
-        // Template ka ID humesha 'preview-image' hona chahiye
-        const templateImg = document.getElementById('preview-image');
-        if (templateImg) {
-            templateImg.src = imageDataUrl;
-            
-            // Agar template image hidden thi to show karo
-            templateImg.style.display = 'block'; 
-            templateImg.parentElement.style.display = 'block'; // Container bhi show karo
-        }
+        // 2. Re-render JSON Preview (Right Side)
+        if (typeof updatePreview === 'function') updatePreview();
     };
 
     reader.readAsDataURL(file);
@@ -1973,55 +1884,15 @@ window.saveToLocalStorage = saveToLocalStorage;
 window.handlePhotoUpload = handlePhotoUpload; // Photo upload fix
 
 // builder.js - Connector
- window.exportResumePDF = function() {
-    // Check karo ki main download function ready hai ya nahi
+// PDF export & download count tracking are handled solely by /api/export/pdf inside pdf.js (downloadPDF)
+// so we never double-count downloads from the client.
+window.exportResumePDF = function() {
     if (typeof window.downloadPDF === 'function') {
-        
-        // 1. PDF Download Start Karo
         window.downloadPDF();
-
-        // ===============================================
-        // 🟢 TRACKING CODE (Database Update)
-        // ===============================================
-        
-        // A. Sahi Template Name Nikalo
-        // Priority: 1. Body Attribute -> 2. Dropdown Value -> 3. Default 'modern'
-        let templateName = document.body.getAttribute('data-template');
-        
-        if (!templateName) {
-            const selector = document.getElementById('templateSelector');
-            if (selector) templateName = selector.value;
-        }
-        
-        templateName = templateName || 'modern'; // Fallback
-        
-        console.log("📡 Sending Tracking for:", templateName);
-
-        // B. API Call to Update Database
-        fetch('/api/track-activity', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                activity_type: 'downloaded_pdf',
-                details: templateName 
-            })
-        }).then(res => {
-            if(res.ok) console.log("✅ Count Updated Successfully!");
-            else console.error("❌ Count Update Failed");
-        }).catch(err => console.error("Tracking Error:", err));
-
     } else {
         alert("Wait... pdf.js is loading.");
     }
 };
-
-// Ensure PDF download works on all buttons
-document.querySelectorAll('[id^="downloadPdf"]').forEach(btn => {
-    btn.onclick = (e) => {
-        e.preventDefault();
-        window.exportResumePDF();
-    };
-});
 
 async function generateWithAI() {
     const btn = document.getElementById('generateCoverLetterBtn');
@@ -2085,10 +1956,15 @@ async function saveResume(clickedButton) {
         // 2. Form से डेटा निकालें (ensure करें collectFormData() function मौजूद है)
         const resumeData = collectFormData(); 
         
+        const activeTpl = (typeof window.getCurrentTemplateId === 'function' ? window.getCurrentTemplateId() : null)
+            || window.currentTemplate
+            || document.body.getAttribute('data-template')
+            || 'default';
+
         // 3. Payload तैयार करें
         const payload = {
             data: resumeData,
-            template_name: window.currentTemplate || 'modern',
+            template_name: activeTpl,
             resume_id: window.currentResumeId || null // अगर पुराना है तो अपडेट करे
         };
 
@@ -2296,10 +2172,10 @@ function checkAndLockTemplate(templateName) {
             showUpgradeModal();
         }
         
-        // Dropdown ko wapas 'modern' par reset karo
+        // Dropdown ko wapas free 'default' template par reset karo
         const selector = document.getElementById('templateSelector');
-        if (selector) selector.value = 'modern';
-        if (typeof changeTemplate === 'function') changeTemplate('modern');
+        if (selector) selector.value = 'default';
+        if (typeof loadTemplate === 'function') loadTemplate('default');
         window.history.replaceState({}, document.title, window.location.pathname);
         return false;
     } else {

@@ -580,6 +580,8 @@ async function openUserDetail(userId) {
         document.getElementById('detailUserName').innerText = user.full_name;
         document.getElementById('detailUserEmail').innerText = user.email;
         document.getElementById('detailResumeCount').innerText = user.resume_count;
+        const dlCountEl = document.getElementById('detailDownloadCount');
+        if (dlCountEl) dlCountEl.innerText = user.download_count ?? 0;
         document.getElementById('detailPlanBadge').innerText = user.plan_type;
         document.getElementById('detailCreditsBadge').innerText = user.ai_credits;
         
@@ -629,7 +631,7 @@ async function openUserDetail(userId) {
                             <h5 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
                                 <i class="fas fa-file-pdf text-red-500"></i> ${adminEscape(pdf.resume_title)}
                             </h5>
-                            <p class="text-xs text-gray-400 mt-0.5">Template: <span class="uppercase text-blue-500 font-semibold">${pdf.template_name}</span> • ${pdf.downloaded_at}</p>
+                            <p class="text-xs text-gray-400 mt-0.5">Template: <span class="uppercase text-blue-500 font-semibold">${adminEscape(pdf.template_name)}</span> • ${pdf.downloaded_at}</p>
                         </div>
                         <a href="${pdf.pdf_url}" target="_blank" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow transition-transform hover:scale-105 flex items-center gap-1.5">
                             <i class="fas fa-external-link-alt"></i> View PDF
@@ -1490,3 +1492,10 @@ async function confirmDeleteAbusiveReview() {
         btn.disabled = false;
     }
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-progress-width]').forEach(el => {
+        const val = Math.max(0, Math.min(100, parseFloat(el.dataset.progressWidth) || 0));
+        el.style.width = `${val}%`;
+    });
+});

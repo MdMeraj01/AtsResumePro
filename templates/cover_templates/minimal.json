@@ -1,0 +1,26 @@
+{
+  "id": "minimal",
+  "name": "Minimal",
+  "description": "Quiet capitals and a thin grey line. Lots of white space.",
+  "defaults": {
+    "accent": "#4B5563",
+    "font": "instrument"
+  },
+  "header": {
+    "align": "left",
+    "name_size": 20,
+    "name_case": "upper",
+    "name_color": "ink",
+    "title_case": "upper",
+    "title_color": "muted",
+    "contact": "line",
+    "rule": {
+      "color": "#CBD5E1",
+      "width": 0.75
+    }
+  },
+  "subject": {
+    "style": "bold"
+  },
+  "date_align": "right"
+}

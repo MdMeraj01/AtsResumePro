@@ -1,0 +1,28 @@
+{
+  "id": "elegant",
+  "name": "Elegant",
+  "description": "Dark header band with white text and light blue details.",
+  "defaults": {
+    "accent": "#5FA3D5",
+    "font": "cambria"
+  },
+  "header": {
+    "align": "center",
+    "band": "#2F3E4E",
+    "band_ink": "white",
+    "name_size": 22,
+    "name_color": "ink",
+    "title_color": "ink",
+    "contact": "line"
+  },
+  "subject": {
+    "style": "accent"
+  },
+  "body": {
+    "size": 11,
+    "ink": "#1b1b1b",
+    "muted": "#444444"
+  },
+  "premium": true,
+  "price": 19
+}
