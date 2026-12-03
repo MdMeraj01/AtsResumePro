@@ -2599,6 +2599,15 @@ def builder_export(fmt):
         cursor.execute("UPDATE users SET last_active = NOW() WHERE id = %s", (session['user_id'],))
         conn.commit()
 
+        if fmt == 'pdf':
+            person_name = (resume['personal'].get('name') or '').strip()
+            archive_title = f"{person_name} Resume" if person_name else "My Resume"
+            threading.Thread(
+                target=_archive_pdf_async,
+                args=(session['user_id'], bytes(out_bytes), archive_title, template_name),
+                daemon=True,
+            ).start()
+
         safe_name = re.sub(r"[^A-Za-z0-9]+", "_", resume['personal'].get('name') or '').strip("_") or "My"
         return send_file(io.BytesIO(out_bytes), mimetype=mime, as_attachment=True, download_name=f"{safe_name}_Resume.{fmt}")
     except Exception as e:
@@ -3509,7 +3518,12 @@ def add_template():
         # Save JSON template spec (cloned from default if not supplied)
         json_path = os.path.join(app.root_path, 'templates/resume_templates', f"{name}.json")
         if json_spec:
-            spec_obj = json.loads(json_spec)
+            try:
+                spec_obj = json.loads(json_spec)
+            except ValueError:
+                return jsonify({'success': False, 'message': 'Invalid JSON spec syntax.'}), 400
+            if not isinstance(spec_obj, dict):
+                return jsonify({'success': False, 'message': 'JSON spec must be a JSON object.'}), 400
             spec_obj['id'] = name
             spec_obj.setdefault('label', display_name or name.title())
             with open(json_path, "w", encoding="utf-8") as f:
@@ -3553,15 +3567,24 @@ def add_template():
 def update_template():
     if 'admin_id' not in session: return jsonify({'error': 'Unauthorized'}), 401
     
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    tpl_id = data.get('id')
+    if not tpl_id:
+        return jsonify({'success': False, 'message': 'Template ID required.'}), 400
+    category = str(data.get('category') or '').strip()
+    description = str(data.get('description') or '').strip()
     conn = get_db_connection()
     cursor = conn.cursor()
     try:
         cursor.execute("""
             UPDATE templates 
-            SET display_name=%s, category=%s, description=%s, is_premium=%s, badge=%s
+            SET display_name=%s,
+                category=COALESCE(NULLIF(%s, ''), category),
+                description=COALESCE(NULLIF(%s, ''), description),
+                is_premium=%s,
+                badge=%s
             WHERE id=%s
-        """, (data['display_name'], data['category'], data['description'], data['is_premium'], data['badge'], data['id']))
+        """, (data.get('display_name'), category, description, bool(data.get('is_premium')), data.get('badge') or '', tpl_id))
         conn.commit()
         return jsonify({'success': True})
     finally:
@@ -5365,7 +5388,65 @@ def admin_delete_review_with_warning(review_id):
         cursor.close()
         conn.close()
 
-import cloudinary.uploader
+def archive_pdf_to_cloudinary(user_id, pdf_bytes, resume_title, template_name):
+    """Upload a generated resume PDF to Cloudinary (raw) and save its URL in user_downloaded_resumes."""
+    if not user_id or not isinstance(pdf_bytes, (bytes, bytearray)) or not bytes(pdf_bytes).startswith(b'%PDF-'):
+        return None
+    if len(pdf_bytes) > 5 * 1024 * 1024:
+        return None
+
+    c_name = (os.getenv("CLOUDINARY_CLOUD_NAME") or "lvdqyicr").strip()
+    c_key = (os.getenv("CLOUDINARY_API_KEY") or "").strip()
+    c_secret = (os.getenv("CLOUDINARY_API_SECRET") or "").strip()
+    if not c_key or not c_secret:
+        print("⚠️ Cloudinary archive skipped: API credentials missing.")
+        return None
+
+    clean_title = re.sub(r'[<>]', '', str(resume_title or 'My Resume')).strip()[:120] or 'My Resume'
+    clean_tpl = normalize_template_name(template_name, default='default')
+
+    upload_result = cloudinary.uploader.upload(
+        bytes(pdf_bytes),
+        resource_type="raw",
+        folder="user_resumes/",
+        public_id=f"user_{user_id}_{int(time.time())}_{secrets.token_hex(3)}.pdf",
+        cloud_name=c_name,
+        api_key=c_key,
+        api_secret=c_secret,
+    )
+    pdf_secure_url = upload_result.get('secure_url')
+    public_id = upload_result.get('public_id')
+    if not pdf_secure_url:
+        raise RuntimeError("Cloudinary upload returned no secure_url")
+
+    conn = get_db_connection()
+    cursor = None
+    try:
+        cursor = get_safe_cursor(conn)
+        cursor.execute("""
+            INSERT INTO user_downloaded_resumes
+            (user_id, resume_title, template_name, pdf_url, cloudinary_public_id, downloaded_at)
+            VALUES (%s, %s, %s, %s, %s, NOW())
+        """, (user_id, clean_title, clean_tpl, pdf_secure_url, public_id))
+        conn.commit()
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
+    print(f"✅ Cloudinary Upload & DB Save SUCCESS: {pdf_secure_url}")
+    return pdf_secure_url
+
+
+def _archive_pdf_async(user_id, pdf_bytes, resume_title, template_name):
+    """Background worker so builder PDF downloads return immediately without blocking on Cloudinary."""
+    try:
+        archive_pdf_to_cloudinary(user_id, pdf_bytes, resume_title, template_name)
+    except Exception as exc:
+        print(f"⚠️ Background Cloudinary PDF archive error: {exc}")
+
+
 @app.route('/api/upload-downloaded-pdf', methods=['POST'])
 @rate_limit(15, 600, key_func=user_or_ip_key)
 def upload_downloaded_pdf():
@@ -5389,39 +5470,7 @@ def upload_downloaded_pdf():
         if len(pdf_bytes) > 5 * 1024 * 1024 or not pdf_bytes.startswith(b'%PDF-'):
             return jsonify({'success': False, 'message': 'Invalid or oversized PDF payload.'}), 400
 
-        # 🟢 Direct Clean Config (Agar .env load hone me issue ho)
-        c_name = (os.getenv("CLOUDINARY_CLOUD_NAME") or "lvdqyicr").strip()
-        c_key = (os.getenv("CLOUDINARY_API_KEY") or "").strip()
-        c_secret = (os.getenv("CLOUDINARY_API_SECRET") or "").strip()
-
-        upload_result = cloudinary.uploader.upload(
-            pdf_bytes,
-            resource_type = "raw",
-            folder = "user_resumes/",
-            public_id = f"user_{user_id}_{int(datetime.now().timestamp())}.pdf",
-            cloud_name = c_name,
-            api_key = c_key,
-            api_secret = c_secret
-        )
-        
-        pdf_secure_url = upload_result.get('secure_url')
-        public_id = upload_result.get('public_id')
-
-        # Insert in DB
-        conn = get_db_connection()
-        cursor = get_safe_cursor(conn)
-        
-        cursor.execute("""
-            INSERT INTO user_downloaded_resumes 
-            (user_id, resume_title, template_name, pdf_url, cloudinary_public_id, downloaded_at) 
-            VALUES (%s, %s, %s, %s, %s, NOW())
-        """, (user_id, resume_title, template_name, pdf_secure_url, public_id))
-        
-        conn.commit()
-        cursor.close()
-        conn.close()
-
-        print(f"✅ Cloudinary Upload & DB Save SUCCESS: {pdf_secure_url}")
+        archive_pdf_to_cloudinary(user_id, pdf_bytes, resume_title, template_name)
         return jsonify({'success': True, 'message': 'Archived successfully'})
 
     except Exception as e:

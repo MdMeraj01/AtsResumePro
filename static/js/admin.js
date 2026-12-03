@@ -753,8 +753,15 @@ async function handleAddTemplate(e) {
         formData.append('position', document.getElementById('newTempPosition').value);
         formData.append('badge', document.getElementById('newTempBadge').value);
         formData.append('is_premium', document.getElementById('newTempPremium').checked);
-        formData.append('html_content', document.getElementById('newTempHtml').value);
-        formData.append('css_content', document.getElementById('newTempCss').value);
+        const jsonSpecEl = document.getElementById('newTempJsonSpec');
+        const jsonSpecVal = jsonSpecEl ? jsonSpecEl.value.trim() : '';
+        if (jsonSpecVal) {
+            try { JSON.parse(jsonSpecVal); } catch (_) {
+                alert("Invalid JSON Spec syntax. Leave blank to auto-clone default, or enter valid JSON.");
+                return;
+            }
+            formData.append('json_spec', jsonSpecVal);
+        }
         
         // 🟢 FIX: .files hatakar direct URL value uthayega
         const imgUrlInput = document.getElementById('newTempImageUrl');
@@ -787,6 +794,7 @@ async function handleAddTemplate(e) {
 function openEditTemplateModal(id, name, cat, isPremium, badge) {
     document.getElementById('editTempDbId').value = id;
     document.getElementById('editTempName').value = name;
+    window._editTempCat = (cat && cat !== 'None') ? cat : '';
     document.getElementById('editTempBadge').value = badge === 'None' ? '' : badge;
     document.getElementById('editTempPremium').checked = (isPremium === 'True' || isPremium === true || isPremium === '1');
     document.getElementById('editTemplateModal').classList.remove('hidden');
@@ -797,8 +805,7 @@ async function handleEditTemplate(e) {
     const data = {
         id: document.getElementById('editTempDbId').value,
         display_name: document.getElementById('editTempName').value,
-        category: 'modern',
-        description: 'Updated via Admin',
+        category: window._editTempCat || '',
         is_premium: document.getElementById('editTempPremium').checked,
         badge: document.getElementById('editTempBadge').value
     };

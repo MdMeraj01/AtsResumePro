@@ -1,5 +1,5 @@
 {# Shared navigation: collapsible left sidebar on desktop + top bar & slide-out drawer on mobile.
-   Supports Night Mode (default) and Light Mode (body.light-mode). #}
+   Unified Editorial Warm Minimal (Emerald & Charcoal) theme. #}
 {% from "components/icons.html" import icon %}
 <script>
 (function () {
@@ -13,6 +13,7 @@
     }
 })();
 </script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/emerald-theme.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/navbar.css') }}">
 
 <!-- Mobile Top Bar (<= 900px) -->
@@ -26,9 +27,6 @@
         </a>
     </div>
     <div class="mb-right">
-        <button type="button" id="mobileThemeToggle" onclick="toggleTheme()" class="sb-icon-btn theme-toggle-btn" aria-label="Toggle color theme" title="Toggle Theme">
-            <i class="theme-icon fas fa-sun"></i>
-        </button>
         {% if current_user %}
             <a href="/dashboard" class="mb-avatar-link" aria-label="Open dashboard for {{ current_user.full_name }}">
                 {% if current_user.profile_pic and current_user.profile_pic.startswith('http') %}
@@ -116,11 +114,6 @@
     </nav>
 
     <div class="sidebar-foot">
-        <button type="button" id="themeToggle" onclick="toggleTheme()" class="sb-link theme-toggle-btn" data-tip="Toggle theme" title="Toggle Theme">
-            <span class="sb-fa-wrap"><i class="theme-icon fas fa-sun"></i></span>
-            <span class="label theme-toggle-label">Light Mode</span>
-        </button>
-
         {% if current_user %}
             <a class="sb-link sb-profile" href="/dashboard" data-tip="{{ current_user.full_name }}">
                 {% if current_user.profile_pic and current_user.profile_pic.startswith('http') %}

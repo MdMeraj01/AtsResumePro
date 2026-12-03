@@ -43,11 +43,11 @@
     <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
 
 <style>
-.otp-verification-box{margin-top:18px;padding:16px;border-radius:16px;background:rgba(99,102,241,.06);border:1px solid rgba(99,102,241,.18)}
+.otp-verification-box{margin-top:18px;padding:16px;border-radius:16px;background:#ECFDF5;border:1px solid #99F6E4}
 .otp-status-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;flex-wrap:wrap}
-.otp-sent-message{margin:0;font-size:13px;font-weight:600;color:#16a34a}.otp-sent-message i{margin-right:4px}
-.otp-countdown{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;background:rgba(79,70,229,.1);color:#4f46e5;font-size:13px;font-weight:800;white-space:nowrap}.otp-countdown.warning{background:rgba(245,158,11,.12);color:#d97706}.otp-countdown.expired{background:rgba(239,68,68,.12);color:#dc2626}
-.otp-resend-btn{margin-top:8px;border:none;background:transparent;color:#4f46e5;font-size:13px;font-weight:700;cursor:pointer;padding:5px 0}.otp-resend-btn:hover:not(:disabled){text-decoration:underline}.otp-resend-btn:disabled{color:#9ca3af;cursor:not-allowed}
+.otp-sent-message{margin:0;font-size:13px;font-weight:600;color:#0F766E}.otp-sent-message i{margin-right:4px}
+.otp-countdown{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;background:#D1FAE5;color:#0F766E;font-size:13px;font-weight:800;white-space:nowrap}.otp-countdown.warning{background:rgba(245,158,11,.12);color:#d97706}.otp-countdown.expired{background:rgba(239,68,68,.12);color:#dc2626}
+.otp-resend-btn{margin-top:8px;border:none;background:transparent;color:#0F766E;font-size:13px;font-weight:700;cursor:pointer;padding:5px 0}.otp-resend-btn:hover:not(:disabled){text-decoration:underline}.otp-resend-btn:disabled{color:#9ca3af;cursor:not-allowed}
 @media(max-width:600px){.otp-status-row{align-items:flex-start;flex-direction:column}}
 </style>
 </head>

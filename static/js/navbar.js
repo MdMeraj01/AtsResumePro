@@ -1,42 +1,6 @@
 // static/js/navbar.js
-// Controls theme (Night default / Light toggle), collapsible desktop sidebar, mobile slide-out drawer, and active nav links.
+// Controls collapsible desktop sidebar, mobile slide-out drawer, active nav links, and fixed light Emerald mode.
 
-/* ============================================
-   THEME (light / night): single source of truth
-   ============================================ */
-function applyTheme(isLight, persist) {
-    document.documentElement.classList.toggle('dark', !isLight);
-    document.body.classList.toggle('light-mode', isLight);
-    if (persist) {
-        try { localStorage.setItem('theme', isLight ? 'light' : 'dark'); } catch (e) { /* storage blocked */ }
-    }
-    updateThemeIcons(isLight);
-    window.dispatchEvent(new CustomEvent('themechange', { detail: { light: isLight } }));
-}
-
-function toggleTheme() {
-    applyTheme(!document.body.classList.contains('light-mode'), true);
-}
-
-function updateThemeIcons(isLight) {
-    const removeClass = isLight ? 'fa-sun' : 'fa-moon';
-    const addClass    = isLight ? 'fa-moon' : 'fa-sun';
-    document.querySelectorAll('#themeIcon, #mobileThemeIcon, #bottomThemeToggle i, .theme-icon, .theme-toggle-btn i').forEach(icon => {
-        icon.classList.remove(removeClass);
-        icon.classList.add(addClass);
-    });
-    document.querySelectorAll('.theme-toggle-label').forEach(lbl => {
-        lbl.textContent = isLight ? 'Night Mode' : 'Light Mode';
-    });
-    document.querySelectorAll('#bottomThemeToggle i').forEach(icon => {
-        icon.classList.toggle('text-blue-500', isLight);
-        icon.classList.toggle('text-yellow-400', !isLight);
-    });
-}
-
-/* ============================================
-   ACTIVE PAGE HIGHLIGHT
-   ============================================ */
 function setActiveNavLink() {
     let currentPath = (window.location.pathname || '/').replace(/\/$/, '') || '/';
     currentPath = currentPath.split('?')[0].split('#')[0];
@@ -57,9 +21,6 @@ function setActiveNavLink() {
     });
 }
 
-/* ============================================
-   SIDEBAR (DESKTOP COLLAPSE) + MOBILE DRAWER
-   ============================================ */
 function initSidebarNavigation() {
     const root = document.documentElement;
     const sidebar = document.getElementById('sidebar');
@@ -104,7 +65,7 @@ function initSidebarNavigation() {
     });
 
     sidebar.addEventListener('click', (e) => {
-        if (mq.matches && e.target.closest('a, button.theme-toggle-btn')) {
+        if (mq.matches && e.target.closest('a')) {
             setDrawer(false);
         }
     });
@@ -119,22 +80,16 @@ function initSidebarNavigation() {
     window.toggleMobileMenu = () => setDrawer(!root.hasAttribute('data-drawer'));
 }
 
-/* ============================================
-   INIT
-   ============================================ */
+// Keep harmless no-ops in case legacy inline callers exist
+function toggleTheme() {}
+function applyTheme() {}
+function updateThemeIcons() {}
+
 document.addEventListener('DOMContentLoaded', () => {
-    let savedTheme = 'dark';
-    try { savedTheme = localStorage.getItem('theme') || 'dark'; } catch (e) {}
-    applyTheme(savedTheme === 'light', false);
+    document.documentElement.classList.remove('dark');
+    document.body.classList.remove('light-mode');
     setActiveNavLink();
     initSidebarNavigation();
-
-    document.addEventListener('click', (e) => {
-        const toggleBtn = e.target.closest('#bottomThemeToggle, #darkModeToggle, .theme-toggle-btn');
-        if (toggleBtn && !toggleBtn.getAttribute('onclick')) {
-            toggleTheme();
-        }
-    });
 });
 
 window.addEventListener('pageshow', setActiveNavLink);

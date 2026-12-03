@@ -1,12 +1,1 @@
-{# Applies the saved light/night choice while the page is still being built, so nothing has to be re-styled after load.
-   Without this the page first painted in night mode and navbar.js flipped it to light afterwards: the whole page was
-   styled twice and every transition ran (measured offline: ~3x more style-recalculation time in light mode). Put it right after <body>. #}
-<script>
-(function () {
-    try {
-        var light = localStorage.getItem('theme') === 'light';
-        document.documentElement.classList.toggle('dark', !light);
-        document.body.classList.toggle('light-mode', light);
-    } catch (e) { /* storage blocked: stay in night mode */ }
-})();
-</script>
+{# Fixed Editorial Warm Minimal (Emerald & Charcoal) theme — no dark/light toggle. #}

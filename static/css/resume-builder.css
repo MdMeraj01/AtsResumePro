@@ -1,75 +1,43 @@
-/* Base tokens & button primitives for Builder UX — Night Mode default + Light Mode (.light-mode) toggle */
+/* Base tokens & button primitives — Editorial Warm Minimal (Emerald & Charcoal) */
 :root{
-  --bg:#0a0f1c;
-  --bg-alt:#0f172a;
-  --surface:#111827;
-  --surface-2:#1e293b;
-  --input-bg:#0b1220;
-  --input-border:rgba(148,163,184,.28);
-  --stage-bg:#090d16;
-  --text:#e2e8f0;
-  --text-2:#94a3b8;
-  --border:rgba(148,163,184,.2);
-  --primary:#4f46e5;
-  --primary-hover:#4338ca;
-  --on-primary:#fff;
-  --active-bg:rgba(148,163,184,.14);
-  --focus:#6366f1;
-  --tint:rgba(79,70,229,.16);
-  --tint-2:rgba(99,102,241,.28);
-  --navy:#f8fafc;
-  --accent-chip:#4f46e5;
-  --blue:#818cf8;
-  --err:#f87171;
-  --err-bg:rgba(239,68,68,.14);
-  --prem-bg:rgba(245,158,11,.12);
-  --prem-border:rgba(245,158,11,.35);
-  --prem-text:#fcd34d;
+  --bg:#FFFFFF;
+  --bg-alt:#FAF9F6;
+  --surface:#FFFFFF;
+  --surface-2:#F8FAFC;
+  --input-bg:#FFFFFF;
+  --input-border:#CBD5E1;
+  --stage-bg:#F1F5F9;
+  --text:#374151;
+  --text-2:#64748B;
+  --border:#E2E8F0;
+  --primary:#0F766E;
+  --primary-hover:#115E59;
+  --on-primary:#FFFFFF;
+  --active-bg:#F0FDFA;
+  --focus:#0F766E;
+  --tint:#ECFDF5;
+  --tint-2:#D1FAE5;
+  --navy:#111827;
+  --accent-chip:#0F766E;
+  --blue:#0F766E;
+  --err:#B42318;
+  --err-bg:#FEF3F2;
+  --prem-bg:#FFFBEB;
+  --prem-border:#FDE68A;
+  --prem-text:#78350F;
   --radius:8px;
   --t:160ms ease;
   --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
 }
-body.page-builder.light-mode{
-  --bg:#fff;
-  --bg-alt:#F7F8FA;
-  --surface:#fff;
-  --surface-2:#fff;
-  --input-bg:#fff;
-  --input-border:#d1d5db;
-  --stage-bg:#E8EDF3;
-  --text:#171717;
-  --text-2:#626262;
-  --border:#E5E7EB;
-  --primary:#1D3557;
-  --primary-hover:#152941;
-  --on-primary:#fff;
-  --active-bg:#F1F5F9;
-  --focus:#426A91;
-  --tint:#EAF1F8;
-  --tint-2:#D9E6F3;
-  --navy:#1D3557;
-  --accent-chip:#1D3557;
-  --blue:#426A91;
-  --err:#B42318;
-  --err-bg:#FEF3F2;
-  --prem-bg:#FFF8EA;
-  --prem-border:#F5D9A8;
-  --prem-text:#5b4310;
-}
 body.page-builder{
   margin:0;
   padding-top:20px;
-  background:radial-gradient(circle at 20% 25%, rgba(79,70,229,.10) 0%, transparent 45%),
-             radial-gradient(circle at 80% 75%, rgba(124,58,237,.10) 0%, transparent 45%),
-             linear-gradient(to bottom right, #0a0f1c 0%, #111827 100%);
+  background:var(--bg-alt);
   color:var(--text);
   font-family:var(--font);
   font-size:16px;
   line-height:1.6;
   min-height:100vh;
-}
-body.page-builder.light-mode{
-  background:var(--bg-alt);
 }
 .builder *, .builder *::before, .builder *::after, .cf *, .toasts *{box-sizing:border-box}
 .builder h1,.builder h2,.builder h3,.builder p,.builder ul,.builder ol,.builder dl,.builder dd{margin:0}

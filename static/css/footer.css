@@ -6,25 +6,25 @@
    All colours are CSS variables, so changing the look = changing a few lines here.
    =========================================================================== */
 .site-footer {
-    --ft-bg: #020617;
-    --ft-border: #1e293b;
-    --ft-text: #94a3b8;         /* 7.7:1 on bg */
-    --ft-strong: #f1f5f9;
-    --ft-hover: #60a5fa;
-    --ft-card: rgba(30, 41, 59, .55);
-    --ft-card-border: #334155;
-    --ft-card-glow: linear-gradient(135deg, rgba(79, 70, 229, .18), rgba(59, 130, 246, .08));
-    --ft-icon-bg: #0f172a;
-    --ft-icon-border: #334155;
-    --ft-btn: #4f46e5;          /* white on this = 6.3:1 */
-    --ft-btn-hover: #4338ca;
-    --ft-btn-text: #ffffff;
-    --ft-ghost-border: #475569;
-    --ft-ring: #a5b4fc;
-    --ft-star: #fbbf24;
-    --ft-link-accent: #60a5fa;
-    --ft-heart: #f87171;
-    --ft-global: #4ade80;
+    --ft-bg: #FFFFFF;
+    --ft-border: #E2E8F0;
+    --ft-text: #475569;
+    --ft-strong: #111827;
+    --ft-hover: #0F766E;
+    --ft-card: #FFFFFF;
+    --ft-card-border: #D1FAE5;
+    --ft-card-glow: linear-gradient(135deg, #ECFDF5 0%, #F0FDFA 100%);
+    --ft-icon-bg: #F8FAFC;
+    --ft-icon-border: #CBD5E1;
+    --ft-btn: #0F766E;
+    --ft-btn-hover: #115E59;
+    --ft-btn-text: #FFFFFF;
+    --ft-ghost-border: #CBD5E1;
+    --ft-ring: #0F766E;
+    --ft-star: #D97706;
+    --ft-link-accent: #0F766E;
+    --ft-heart: #DC2626;
+    --ft-global: #0F766E;
 
     position: relative;
     z-index: 10;
@@ -35,26 +35,6 @@
     line-height: 1.6;
     font-size: .95rem;
     text-align: left;
-}
-
-body.light-mode .site-footer[data-ft="navbar"],
-html:not(.dark) .site-footer[data-ft="class"] {
-    --ft-bg: #f8fafc;
-    --ft-border: #e2e8f0;
-    --ft-text: #475569;         /* 7.2:1 on bg */
-    --ft-strong: #0f172a;
-    --ft-hover: #1d4ed8;        /* 6.1:1 on bg */
-    --ft-card: #ffffff;
-    --ft-card-border: #e2e8f0;
-    --ft-card-glow: linear-gradient(135deg, rgba(79, 70, 229, .08), rgba(59, 130, 246, .05));
-    --ft-icon-bg: #ffffff;
-    --ft-icon-border: #cbd5e1;
-    --ft-ghost-border: #94a3b8;
-    --ft-ring: #4338ca;
-    --ft-star: #d97706;
-    --ft-link-accent: #1d4ed8;
-    --ft-heart: #dc2626;
-    --ft-global: #15803d;       /* 4.9:1 on bg */
 }
 
 .site-footer *, .site-footer *::before, .site-footer *::after { box-sizing: border-box; }

@@ -513,37 +513,6 @@
         </div>
     </div>
 
-<div id="bottomNav" class="fixed bottom-0 left-0 right-0 z-[100] bg-slate-900/95 backdrop-blur-xl border-t border-gray-800 md:hidden pb-safe transition-all duration-300">
-    <div class="flex justify-around items-center h-16 px-2">
-        
-        <a href="{{ url_for('index') }}" class="bottom-nav-item flex flex-col items-center justify-center w-full h-full text-gray-400 hover:text-blue-400 transition-colors">
-            <i class="fas fa-home text-lg mb-1"></i>
-            <span class="text-[10px] font-medium">Home</span>
-        </a>
-
-        <a href="{{ url_for('builder') }}" class="bottom-nav-item flex flex-col items-center justify-center w-full h-full text-gray-400 hover:text-blue-400 transition-colors">
-            <i class="fas fa-file-alt text-lg mb-1"></i>
-            <span class="text-[10px] font-medium">Resume</span>
-        </a>
-
-        <a href="/cover-letter" aria-label="Write cover letter" class="relative -top-5">
-            <div class="w-14 h-14 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 flex items-center justify-center shadow-lg shadow-pink-500/50 border-4 border-slate-900 transform scale-110 transition-transform">
-                <i class="fas fa-pen-nib text-white text-xl animate-pulse"></i>
-            </div>
-        </a>
-
-        <a href="{{ url_for('templates_section') }}" class="bottom-nav-item flex flex-col items-center justify-center w-full h-full text-gray-400 hover:text-blue-400 transition-colors">
-            <i class="fas fa-layer-group text-lg mb-1"></i>
-            <span class="text-[10px] font-medium">Templates</span>
-        </a>
-
-         <button id="bottomThemeToggle" class="bottom-nav-item flex flex-col items-center justify-center w-full h-full text-gray-400 hover:text-yellow-400 transition-colors">
-            <i class="fas fa-sun text-lg mb-1"></i>
-            <span class="text-[10px] font-medium">Theme</span>
-        </button>
-    </div>
-</div>
-
 <div id="upgradeModal" class="fixed inset-0 z-[200] hidden">
     <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closeUpgradeModal()"></div>
     <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full max-w-md p-6">

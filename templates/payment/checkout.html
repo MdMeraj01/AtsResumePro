@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Secure Checkout | ATS Pro</title>
     {% if tw_built('media') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.media.min.css') }}">{% else %}<script src="https://cdn.tailwindcss.com"></script>{% endif %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/emerald-theme.css') }}">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet';document.documentElement.classList.add('fa-ready')">
@@ -223,8 +224,8 @@
                         "email": "{{ current_user.email if current_user else '' }}"
                     },
                     "theme": {
-                        "color": "#4f46e5", // Indigo-600 to match UI
-                        "backdrop_color": "rgba(15, 23, 42, 0.85)" // Dark premium background
+                        "color": "#0F766E",
+                        "backdrop_color": "rgba(15, 23, 42, 0.72)"
                     }
                 };
 

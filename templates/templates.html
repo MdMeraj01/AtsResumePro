@@ -737,37 +737,6 @@
     <!-- Hidden element for template base URL -->
     <div id="templateBaseUrl" data-url="{{ url_for('static', filename='images/template-previews/') }}" style="display: none;"></div>
 
-   <div id="bottomNav" class="fixed bottom-0 left-0 right-0 z-[100] bg-slate-900/95 backdrop-blur-xl border-t border-gray-800 md:hidden pb-safe transition-all duration-300">
-    <div class="flex justify-around items-center h-16 px-2">
-        
-        <a href="{{ url_for('index') }}" class="bottom-nav-item flex flex-col items-center justify-center w-full h-full text-gray-400 hover:text-blue-400 transition-colors">
-            <i class="fas fa-home text-lg mb-1"></i>
-            <span class="text-[10px] font-medium">Home</span>
-        </a>
-
-        <a href="{{ url_for('templates_section') }}" class="bottom-nav-item active flex flex-col items-center justify-center w-full h-full text-blue-400 transition-colors">
-            <i class="fas fa-layer-group text-lg mb-1"></i>
-            <span class="text-[10px] font-medium">Templates</span>
-        </a>
-
-        <a href="{{ url_for('builder') }}" aria-label="Build your resume" class="relative -top-5">
-            <div class="w-14 h-14 rounded-full bg-gradient-to-r from-blue-600 to-purple-600 flex items-center justify-center shadow-lg shadow-blue-500/30 border-4 border-slate-900 transform transition-transform active:scale-95">
-                <i class="fas fa-magic text-white text-xl"></i>
-            </div>
-        </a>
-
-        <a href="{{ url_for('interview_prep') }}" class="bottom-nav-item flex flex-col items-center justify-center w-full h-full text-gray-400 hover:text-blue-400 transition-colors">
-            <i class="fas fa-user-tie text-lg mb-1"></i>
-            <span class="text-[10px] font-medium">Interview</span>
-        </a>
-
-        <button type="button" id="bottomThemeToggle" class="bottom-nav-item flex flex-col items-center justify-center w-full h-full text-gray-400 hover:text-yellow-400 transition-colors">
-            <i class="fas fa-sun text-lg mb-1"></i>
-            <span class="text-[10px] font-medium">Theme</span>
-        </button>
-    </div>
-</div>
-
 <div id="pricingModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center">
     <div class="bg-white dark:bg-gray-800 rounded-3xl p-8 max-w-lg w-full shadow-2xl transform transition-all">
         <div class="flex justify-between items-center mb-6">

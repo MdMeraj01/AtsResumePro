@@ -2,7 +2,7 @@
 (function () {
   var ATS = (window.ATS = window.ATS || {});
   var STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0 14.6 9.4 24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg>';
-  var COLORS = ["#1D3557", "#426A91", "#2F5D8C", "#F2B705", "#A9C4E0"];
+  var COLORS = ["#0F766E", "#059669", "#10B981", "#F59E0B", "#111827"];
 
   ATS.celebrate = function () {
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
