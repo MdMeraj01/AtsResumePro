@@ -322,7 +322,13 @@ def enforce_same_origin_csrf():
 
 @app.after_request
 def add_security_headers(response):
-    response.headers.setdefault('Content-Security-Policy', SITE_CSP)
+    csp = SITE_CSP
+    if request.path == '/furqan':
+        csp = csp.replace(
+            "connect-src 'self' ",
+            "connect-src 'self' https://cdn.jsdelivr.net ",
+        )
+    response.headers.setdefault('Content-Security-Policy', csp)
     response.headers.setdefault('X-Content-Type-Options', 'nosniff')
     response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
     response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
