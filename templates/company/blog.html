@@ -12,6 +12,10 @@
     <meta property="og:description" content="Resume writing tips, ATS guides, interview advice and career insights.">
     <meta property="og:url" content="{{ canonical_url }}">
     <meta name="twitter:card" content="summary">
+    <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
+    {% if posts and posts[0].image_file %}
+    <link rel="preload" as="image" href="{{ posts[0].image_file|blog_img(480) }}" fetchpriority="high">
+    {% endif %}
     {% if tw_built('class') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.class.min.css') }}">{% else %}<script src="https://cdn.tailwindcss.com"></script>{% endif %}
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
@@ -37,10 +41,8 @@
         }
     </script>{% endif %}
     <style>
-        body, nav, div, section, p, h1, h2, h3, a, button { transition: all 0.3s ease; }
         .glass-panel {
             background: rgba(255, 255, 255, 0.7);
-            backdrop-filter: blur(12px);
             border: 1px solid rgba(0, 0, 0, 0.1);
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
         }
@@ -94,7 +96,9 @@
                     {% for post in posts %}
                     <article class="blog-card glass-panel rounded-2xl overflow-hidden border border-gray-200 dark:border-white/10 transition-all bg-white dark:bg-transparent flex flex-col h-full">
                         <div class="h-48 overflow-hidden relative group">
-                             <img src="{{ post.image_file|blog_img(640) }}" width="640" height="320" loading="{{ 'eager' if loop.index <= 2 else 'lazy' }}"{% if loop.first %} fetchpriority="high"{% endif %} decoding="async" 
+                             <img src="{{ post.image_file|blog_img(480) }}"
+                                  {% if post.image_file and 'res.cloudinary.com' in post.image_file %}srcset="{{ post.image_file|blog_img(400) }} 400w, {{ post.image_file|blog_img(640) }} 640w" sizes="(max-width: 767px) 92vw, 380px"{% endif %}
+                                  width="480" height="240" loading="{{ 'eager' if loop.index <= 2 else 'lazy' }}"{% if loop.first %} fetchpriority="high"{% endif %} decoding="async" 
                                  alt="{{ post.title }}"
                                  class="w-full h-48 object-cover rounded-t-xl"
                                  referrerpolicy="no-referrer"
@@ -112,9 +116,9 @@
                                 <span>{{ post.author }}</span>
                             </div>
                             
-                            <h3 class="text-xl font-bold mb-3 text-gray-900 dark:text-white leading-tight hover:text-blue-600 dark:hover:text-blue-400 transition-colors" aria-level="2">
+                            <h2 class="text-xl font-bold mb-3 text-gray-900 dark:text-white leading-tight hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
                                 {{ post.title }}
-                            </h3>
+                            </h2>
                             
                             <p class="text-gray-600 dark:text-gray-400 mb-6 text-sm line-clamp-3 flex-grow">
                                 {{ post.summary }}
@@ -132,7 +136,7 @@
                     <div class="w-20 h-20 bg-gray-100 dark:bg-white/10 rounded-full flex items-center justify-center mx-auto mb-6">
                         <i class="fas fa-pen-fancy text-4xl text-gray-400"></i>
                     </div>
-                    <h3 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">No Posts Yet</h3>
+                    <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">No Posts Yet</h2>
                     <p class="text-gray-500 dark:text-gray-400">Check back later for exciting career updates!</p>
                 </div>
             {% endif %}

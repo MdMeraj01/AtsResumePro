@@ -14,7 +14,7 @@
   --em-accent: #059669;
   --em-ink: #111827;
   --em-text: #374151;
-  --em-muted: #64748B;
+  --em-muted: #475569;
   --em-border: #E2E8F0;
   --em-input-border: #CBD5E1;
   --em-shadow: 0 2px 12px rgba(17, 24, 39, 0.04);
@@ -42,8 +42,13 @@ body > div.fixed.inset-0.pointer-events-none,
 /* Surfaces & Cards (never touch A4 .paper or mini .thumb-box) */
 .glass-panel:not(.paper):not(.paper *),
 .glass-card:not(.paper):not(.paper *),
+.seo-card-glow,
 .bg-slate-900:not(.paper):not(.paper *),
 .bg-slate-950:not(.paper):not(.paper *),
+.bg-slate-950\/60:not(.paper):not(.paper *),
+.bg-slate-950\/50:not(.paper):not(.paper *),
+.bg-slate-950\/40:not(.paper):not(.paper *),
+.bg-slate-950\/30:not(.paper):not(.paper *),
 .bg-slate-900\/90:not(.paper):not(.paper *),
 .bg-slate-900\/80:not(.paper):not(.paper *),
 .bg-slate-900\/60:not(.paper):not(.paper *),
@@ -80,7 +85,7 @@ h1:not(.paper *), h2:not(.paper *), h3:not(.paper *), h4:not(.paper *) {
   color: var(--em-ink) !important;
 }
 
-.text-white:not(.paper):not(.paper *):not(.btn-primary-glow):not(.btn-primary-glow *):not(.btn-gradient):not(.btn-gradient *):not(a[class*="bg-gradient-to-"]):not(a[class*="bg-gradient-to-"] *):not(button[class*="bg-gradient-to-"]):not(button[class*="bg-gradient-to-"] *):not(.bg-emerald-600):not(.bg-emerald-600 *):not(.bg-teal-700):not(.bg-teal-700 *):not(.sb-signup):not(.sb-signup *):not(.sb-new-pill):not(.mb-login-pill):not(.sb-avatar):not(.ft-btn:not(.ft-btn-ghost)):not(.ft-btn:not(.ft-btn-ghost) *):not(.badge-solid) {
+.text-white:not(.paper):not(.paper *):not(.btn-primary-glow):not(.btn-primary-glow *):not(.btn-gradient):not(.btn-gradient *):not(a[class*="bg-gradient-to-"]):not(a[class*="bg-gradient-to-"] *):not(button[class*="bg-gradient-to-"]):not(button[class*="bg-gradient-to-"] *):not(.bg-emerald-600):not(.bg-emerald-600 *):not(.bg-emerald-700):not(.bg-emerald-700 *):not(.bg-teal-700):not(.bg-teal-700 *):not(.bg-blue-600):not(.bg-blue-600 *):not(.bg-indigo-600):not(.bg-indigo-600 *):not(.bg-red-500):not(.bg-red-600):not(.sb-signup):not(.sb-signup *):not(.sb-new-pill):not(.mb-login-pill):not(.sb-avatar):not(.ft-btn:not(.ft-btn-ghost)):not(.ft-btn:not(.ft-btn-ghost) *):not(.badge-solid):not(.badge-solid *) {
   color: var(--em-ink) !important;
 }
 
@@ -142,14 +147,29 @@ button[class*="bg-gradient-to-"] * {
   color: #FFFFFF !important;
 }
 
-/* Icon & Badge accents: convert blue/purple/indigo tints cleanly to Emerald Mint */
+/* Icon & Badge accents: convert pastel/light dark-mode tints cleanly to high-contrast Emerald & Amber */
 .text-blue-400:not(.paper *),
 .text-blue-300:not(.paper *),
 .text-blue-500:not(.paper *),
 .text-indigo-400:not(.paper *),
+.text-indigo-300:not(.paper *),
 .text-purple-400:not(.paper *),
-.text-cyan-400:not(.paper *) {
+.text-purple-300:not(.paper *),
+.text-cyan-400:not(.paper *),
+.text-teal-300:not(.paper *),
+.text-sky-300:not(.paper *),
+.text-emerald-300:not(.paper *),
+.text-emerald-400:not(.paper *),
+.text-green-300:not(.paper *),
+.text-green-400:not(.paper *) {
   color: var(--em-primary) !important;
+}
+.text-yellow-400:not(.paper *),
+.text-amber-300:not(.paper *),
+.text-amber-400:not(.paper *),
+.text-orange-300:not(.paper *),
+.text-orange-400:not(.paper *) {
+  color: #B45309 !important;
 }
 
 .bg-blue-500\/10,
@@ -204,7 +224,7 @@ select:focus,
   --bg-main: #FAF9F6 !important;
   --bg-secondary: #FFFFFF !important;
   --text-main: #111827 !important;
-  --text-muted: #64748B !important;
+  --text-muted: #475569 !important;
   --glass-bg: #FFFFFF !important;
   --glass-border: #E2E8F0 !important;
 }

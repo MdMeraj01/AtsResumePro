@@ -28,6 +28,10 @@
     <meta name="twitter:image" content="{{ site_url }}/static/images/template-previews/modern.png">
 
     <!-- CDN & Script Asset Vectors -->
+    <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
+    {% if initial_templates and initial_templates[0].thumb_src %}
+    <link rel="preload" as="image" href="{{ initial_templates[0].thumb_src }}" fetchpriority="high">
+    {% endif %}
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet';document.documentElement.classList.add('fa-ready')">
@@ -55,12 +59,6 @@
 </head>
 <body class="antialiased font-sans min-h-screen">
 {% include 'partials/theme_boot.html' %}
-    <!-- Animated Background -->
-    <div class="fixed inset-0 overflow-hidden pointer-events-none">
-        <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full mix-blend-multiply filter blur-3xl animate-pulse"></div>
-        <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full mix-blend-multiply filter blur-3xl animate-pulse" style="animation-delay: 1s"></div>
-        <div class="absolute top-3/4 left-3/4 w-64 h-64 bg-cyan-500/10 rounded-full mix-blend-multiply filter blur-3xl animate-pulse" style="animation-delay: 2s"></div>
-    </div>
 
     <!-- ========== NAVBAR ========== -->
       {% include 'partials/navbar.html' %}
@@ -137,7 +135,7 @@
                     <i class="fas fa-minimize mr-2"></i>Minimal
                 </button>
             </div>
-                <div id="skeletonLoader" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-6">
+                <div id="skeletonLoader" class="{{ 'hidden ' if initial_templates else '' }}grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-6">
                     <div class="rounded-2xl overflow-hidden bg-gray-800/50 border border-gray-700 h-[400px] animate-pulse">
                         <div class="h-56 bg-gray-700/50 w-full"></div>
                         <div class="p-5 space-y-3">
@@ -156,329 +154,61 @@
               </div>
                   
             <!-- Templates Grid Container -->
-          <div id="templatesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 w-full min-h-[400px]">
+          <h2 class="sr-only">Browse Resume Templates</h2>
+          <div id="templatesGrid" class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6 lg:gap-8 w-full min-h-[400px]">
 
          <div id="noResults" class="hidden col-span-full text-center py-20">
-            <div class="inline-flex items-center justify-center w-24 h-24 rounded-full bg-gray-800 mb-6 relative">
-                <i class="fas fa-search text-4xl text-gray-600"></i>
-                <div class="absolute top-0 right-0 w-8 h-8 bg-red-500 rounded-full flex items-center justify-center text-white text-xs font-bold animate-bounce">?</div>
+            <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gray-800/60 mb-4 border border-gray-700">
+                <i class="fas fa-search text-3xl text-gray-500" aria-hidden="true"></i>
             </div>
-            <h3 class="text-2xl font-bold text-white mb-2" aria-level="2">No Templates Found</h3>
-            <p class="text-gray-400 max-w-md mx-auto mb-8">Try searching for "Modern", "Creative" or "ATS".</p>
-            <button onclick="resetFilters()" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-all font-semibold">
+            <h2 class="text-xl font-bold text-white mb-2">No Templates Found</h2>
+            <p class="text-gray-400 text-sm mb-6">Try searching for "Modern", "Executive", or "ATS".</p>
+            <button type="button" onclick="resetFilters()" class="px-5 py-2.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl transition-all font-semibold text-sm badge-solid">
                 Clear Filters
             </button>
-        </div>  
-               
-                
-                <!-- Template 1: Modern Professional -->
-                <div class="template-card rounded-2xl overflow-hidden group" data-category="modern">
-                    <div class="relative overflow-hidden h-56 bg-gradient-to-br from-blue-500/10 to-purple-600/10">
-                        <div class="badge">Most Popular</div>
-                        <div class="absolute inset-0 flex items-center justify-center">
-                            <img loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template-previews/modern.png') }}" 
-                                 alt="Modern Professional Template" 
-                                 class="template-image w-full h-full object-contain p-6">
-                        </div>
-                    </div>
-                    <div class="p-5">
-                        <h3 class="font-bold text-lg text-white mb-2">Modern Professional</h3>
-                        <p class="text-sm text-gray-400 mb-4">Clean and Modern Design</p>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs px-3 py-1.5 bg-blue-500/20 text-blue-300 rounded-full font-semibold">Modern</span>
-                            <div class="flex space-x-2">
-                                <button class="preview-template p-2.5 rounded-lg glass-panel text-gray-300 hover:text-blue-400 hover:bg-white/10 transition-all duration-300" data-template="modern" data-title="Quick Preview">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <a href="{{ url_for('builder', template='modern') }}" class="p-2.5 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-600 text-white hover:scale-105 transition-transform duration-300" title="Use Template">
-                                    <i class="fas fa-play"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
+        </div>
+        {% for t in initial_templates or [] %}
+        <div class="template-card relative rounded-2xl overflow-hidden group bg-slate-900/80 border border-slate-800 flex flex-col transition-all duration-300 hover:shadow-2xl hover:border-blue-500/50 w-full" data-category="{{ t.category }}" style="display: flex !important; opacity: 1 !important; visibility: visible !important;">
+            <div class="relative h-72 overflow-hidden bg-slate-950/60">
+                {% if t.is_premium %}
+                    {% if t.user_has_access %}
+                    <div class="absolute top-3 right-3 bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-bold px-3 py-1 rounded-full shadow-lg z-10"><i class="fas fa-check" aria-hidden="true"></i> Owned</div>
+                    {% else %}
+                    <div class="absolute top-3 right-3 bg-amber-300 text-gray-900 text-[11px] font-bold px-3 py-1 rounded-full shadow-lg z-10"><i class="fas fa-crown" aria-hidden="true"></i> ₹{{ t.price }}</div>
+                    {% endif %}
+                {% else %}
+                <div class="badge-solid absolute top-3 right-3 bg-teal-700 text-white text-[11px] font-bold px-3 py-1 rounded-full shadow-lg z-10">Free</div>
+                {% endif %}
+                <img src="{{ t.thumb_src or t.image_src }}"
+                     {% if loop.first %}loading="eager" fetchpriority="high"{% elif loop.index <= 4 %}loading="eager"{% else %}loading="lazy"{% endif %}
+                     width="340" height="480" decoding="async"
+                     alt="{{ t.display_name }}"
+                     class="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105">
+                <div class="template-card-actions absolute inset-0 bg-slate-950/80 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center gap-3 z-20">
+                    <button type="button" data-tpl="{{ t.name }}" onclick="previewTemplate(this.dataset.tpl)"
+                            class="preview-template w-11 h-11 bg-white/20 hover:bg-white text-white hover:text-slate-900 rounded-full flex items-center justify-center transition-all transform hover:scale-110"
+                            aria-label="Preview {{ t.display_name }} template" title="Preview Template" data-template="{{ t.name }}">
+                        <i class="fas fa-eye text-lg" aria-hidden="true"></i>
+                    </button>
+                    {% if t.user_has_access %}
+                    <a href="/builder?template={{ t.name }}"
+                       class="px-5 py-2.5 rounded-full font-bold shadow-lg transform hover:scale-105 transition-all flex items-center gap-2 bg-teal-700 text-white hover:bg-teal-800 text-sm badge-solid">
+                        <i class="fas fa-pen-fancy" aria-hidden="true"></i> <span>Use Template</span>
+                    </a>
+                    {% else %}
+                    <button type="button" data-tpl="{{ t.name }}" data-price="{{ t.price }}" onclick="window.buySingleTemplate(this.dataset.tpl, Number(this.dataset.price), this)"
+                            class="px-5 py-2.5 rounded-full font-bold shadow-lg transform hover:scale-105 transition-all flex items-center gap-2 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-sm badge-solid">
+                        <i class="fas fa-lock" aria-hidden="true"></i> <span>Unlock ₹{{ t.price }}</span>
+                    </button>
+                    {% endif %}
                 </div>
-                
-                <!-- Template 2: Creative Edge -->
-                <div class="template-card rounded-2xl overflow-hidden group" data-category="creative">
-                    <div class="relative overflow-hidden h-56 bg-gradient-to-br from-purple-500/10 to-pink-600/10">
-                        <div class="badge">Creative</div>
-                        <div class="absolute inset-0 flex items-center justify-center">
-                            <img loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template-previews/classic.png') }}" 
-                                 alt="Creative Edge Template" 
-                                 class="template-image w-full h-full object-contain p-6">
-                        </div>
-                    </div>
-                    <div class="p-5">
-                        <h3 class="font-bold text-lg text-white mb-2">Creative Edge</h3>
-                        <p class="text-sm text-gray-400 mb-4">Stand out Design</p>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs px-3 py-1.5 bg-purple-500/20 text-purple-300 rounded-full font-semibold">Creative</span>
-                            <div class="flex space-x-2">
-                                <button class="preview-template p-2.5 rounded-lg glass-panel text-gray-300 hover:text-blue-400 hover:bg-white/10 transition-all duration-300" data-template="creative" data-title="Quick Preview">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <a href="{{ url_for('builder', template='creative') }}" class="p-2.5 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-600 text-white hover:scale-105 transition-transform duration-300" title="Use Template">
-                                    <i class="fas fa-play"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Template 3: Classic ATS -->
-                <div class="template-card rounded-2xl overflow-hidden group" data-category="professional">
-                    <div class="relative overflow-hidden h-56 bg-gradient-to-br from-gray-700/20 to-gray-900/20">
-                        <div class="badge">ATS Optimized</div>
-                        <div class="absolute inset-0 flex items-center justify-center">
-                            <img loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template-previews/minimal.png') }}" 
-                                 alt="Classic ATS Template" 
-                                 class="template-image w-full h-full object-contain p-6">
-                        </div>
-                    </div>
-                    <div class="p-5">
-                        <h3 class="font-bold text-lg text-white mb-2">Classic ATS</h3>
-                        <p class="text-sm text-gray-400 mb-4">Traditional ATS-friendly</p>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs px-3 py-1.5 bg-gray-700/20 text-gray-300 rounded-full font-semibold">Professional</span>
-                            <div class="flex space-x-2">
-                                <button class="preview-template p-2.5 rounded-lg glass-panel text-gray-300 hover:text-blue-400 hover:bg-white/10 transition-all duration-300" data-template="classic" data-title="Quick Preview">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <a href="{{ url_for('builder', template='classic') }}" class="p-2.5 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-600 text-white hover:scale-105 transition-transform duration-300" title="Use Template">
-                                    <i class="fas fa-play"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Template 4: Minimal Clean -->
-                <div class="template-card rounded-2xl overflow-hidden group" data-category="minimal">
-                    <div class="relative overflow-hidden h-56 bg-gradient-to-br from-emerald-500/10 to-teal-600/10">
-                        <div class="absolute inset-0 flex items-center justify-center">
-                            <img loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template-previews/creative.png') }}" 
-                                 alt="Minimal Clean Template" 
-                                 class="template-image w-full h-full object-contain p-6">
-                        </div>
-                    </div>
-                    <div class="p-5">
-                        <h3 class="font-bold text-lg text-white mb-2">Minimal Clean</h3>
-                        <p class="text-sm text-gray-400 mb-4">Simple and elegant</p>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs px-3 py-1.5 bg-emerald-500/20 text-emerald-300 rounded-full font-semibold">Minimal</span>
-                            <div class="flex space-x-2">
-                                <button class="preview-template p-2.5 rounded-lg glass-panel text-gray-300 hover:text-blue-400 hover:bg-white/10 transition-all duration-300" data-template="minimal" data-title="Quick Preview">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                               <a href="{{ url_for('builder', template='minimal') }}" class="p-2.5 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-600 text-white hover:scale-105 transition-transform duration-300" title="Use Template">
-                                    <i class="fas fa-play"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Template 5: Modern Professional Bold -->
-                <div class="template-card rounded-2xl overflow-hidden group" data-category="modern">
-                    <div class="relative overflow-hidden h-56 bg-gradient-to-br from-indigo-500/10 to-blue-600/10">
-                        <div class="absolute inset-0 flex items-center justify-center">
-                            <img loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template-previews/professional.png') }}" 
-                                 alt="Modern Professional Template" 
-                                 class="template-image w-full h-full object-contain p-6">
-                        </div>
-                    </div>
-                    <div class="p-5">
-                        <h3 class="font-bold text-lg text-white mb-2">Modern Bold</h3>
-                        <p class="text-sm text-gray-400 mb-4">Bold and stylish design</p>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs px-3 py-1.5 bg-indigo-500/20 text-indigo-300 rounded-full font-semibold">Modern</span>
-                            <div class="flex space-x-2">
-                                <button class="preview-template p-2.5 rounded-lg glass-panel text-gray-300 hover:text-blue-400 hover:bg-white/10 transition-all duration-300" data-template="bold" data-title="Quick Preview">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <a href="{{ url_for('builder', template='bold') }}" class="p-2.5 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-600 text-white hover:scale-105 transition-transform duration-300" title="Use Template">
-                                    <i class="fas fa-play"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Template 6: Minimal clean Alternative -->
-                <div class="template-card rounded-2xl overflow-hidden group" data-category="minimal">
-                    <div class="relative overflow-hidden h-56 bg-gradient-to-br from-teal-500/10 to-cyan-600/10">
-                        <div class="absolute inset-0 flex items-center justify-center">
-                            <img loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template-previews/bold.png') }}" 
-                                 alt="Minimal Clean Template" 
-                                 class="template-image w-full h-full object-contain p-6">
-                        </div>
-                    </div>
-                    <div class="p-5">
-                        <h3 class="font-bold text-lg text-white mb-2">Minimalist</h3>
-                        <p class="text-sm text-gray-400 mb-4">Clean and minimal design</p>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs px-3 py-1.5 bg-teal-500/20 text-teal-300 rounded-full font-semibold">Minimal</span>
-                            <div class="flex space-x-2">
-                                <button class="preview-template p-2.5 rounded-lg glass-panel text-gray-300 hover:text-blue-400 hover:bg-white/10 transition-all duration-300" data-template="clean" data-title="Quick Preview">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <a href="{{ url_for('builder', template='clean') }}" class="p-2.5 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-600 text-white hover:scale-105 transition-transform duration-300" title="Use Template">
-                                    <i class="fas fa-play"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Template 7: Elegant -->
-                <div class="template-card rounded-2xl overflow-hidden group" data-category="professional">
-                    <div class="relative overflow-hidden h-56 bg-gradient-to-br from-violet-500/10 to-purple-600/10">
-                        <div class="badge">Elegant</div>
-                        <div class="absolute inset-0 flex items-center justify-center">
-                            <img loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template-previews/elegant.png') }}" 
-                                 alt="Elegant Template" 
-                                 class="template-image w-full h-full object-contain p-6">
-                        </div>
-                    </div>
-                    <div class="p-5">
-                        <h3 class="font-bold text-lg text-white mb-2">Elegant Dark</h3>
-                        <p class="text-sm text-gray-400 mb-4">Sophisticated design</p>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs px-3 py-1.5 bg-violet-500/20 text-violet-300 rounded-full font-semibold">Professional</span>
-                            <div class="flex space-x-2">
-                                <button class="preview-template p-2.5 rounded-lg glass-panel text-gray-300 hover:text-blue-400 hover:bg-white/10 transition-all duration-300" data-template="elegant" data-title="Quick Preview">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <a href="{{ url_for('builder', template='elegant') }}" class="p-2.5 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-600 text-white hover:scale-105 transition-transform duration-300" title="Use Template">
-                                    <i class="fas fa-play"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Template 8: Stylish -->
-                <div class="template-card rounded-2xl overflow-hidden group" data-category="creative">
-                    <div class="relative overflow-hidden h-56 bg-gradient-to-br from-pink-500/10 to-rose-600/10">
-                        <div class="absolute inset-0 flex items-center justify-center">
-                            <img loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template-previews/stylish.png') }}" 
-                                 alt="Stylish Template" 
-                                 class="template-image w-full h-full object-contain p-6">
-                        </div>
-                    </div>
-                    <div class="p-5">
-                        <h3 class="font-bold text-lg text-white mb-2">Stylish</h3>
-                        <p class="text-sm text-gray-400 mb-4">Trendy and fashionable</p>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs px-3 py-1.5 bg-pink-500/20 text-pink-300 rounded-full font-semibold">Creative</span>
-                            <div class="flex space-x-2">
-                                <button class="preview-template p-2.5 rounded-lg glass-panel text-gray-300 hover:text-blue-400 hover:bg-white/10 transition-all duration-300" data-template="stylish" data-title="Quick Preview">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                               <a href="{{ url_for('builder', template='stylish') }}" class="p-2.5 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-600 text-white hover:scale-105 transition-transform duration-300" title="Use Template">
-                                    <i class="fas fa-play"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-span-1 md:col-span-2 relative rounded-2xl overflow-hidden group h-[400px] flex items-center justify-center fade-in-up">
-                    <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1497215728101-856f4ea42174?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80')] bg-cover bg-center"></div>
-                    <div class="absolute inset-0 bg-blue-900/80 backdrop-blur-sm group-hover:bg-blue-900/90 transition-all"></div>
-    
-                        <div class="relative z-10 text-center p-8 border-2 border-white/20 rounded-xl m-4 bg-white/5 backdrop-blur-md">
-                        <div class="w-16 h-16 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg animate-bounce">
-                            <i class="fas fa-crown text-white text-2xl"></i>
-                        </div>
-                        <h3 class="text-3xl font-bold text-white mb-2">Unlock Premium</h3>
-                        <p class="text-blue-100 mb-6 max-w-sm mx-auto">Get access to 50+ exclusive templates, AI writing assistant, and cover letter builder.</p>
-                        <button class="px-8 py-3 bg-white text-blue-900 font-bold rounded-xl hover:scale-105 transition-transform shadow-xl">
-                            Upgrade Now - $9/mo
-                        </button>
-                    </div>
-                </div>
-                
-                <!-- Template 9: Professional -->
-                <div class="template-card rounded-2xl overflow-hidden group" data-category="professional">
-                    <div class="relative overflow-hidden h-56 bg-gradient-to-br from-sky-500/10 to-blue-600/10">
-                        <div class="absolute inset-0 flex items-center justify-center">
-                            <img loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template-previews/compact.png') }}" 
-                                 alt="Professional Template" 
-                                 class="template-image w-full h-full object-contain p-6">
-                        </div>
-                    </div>
-                    <div class="p-5">
-                        <h3 class="font-bold text-lg text-white mb-2">Professional</h3>
-                        <p class="text-sm text-gray-400 mb-4">Clean business layout</p>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs px-3 py-1.5 bg-sky-500/20 text-sky-300 rounded-full font-semibold">Professional</span>
-                            <div class="flex space-x-2">
-                                <button class="preview-template p-2.5 rounded-lg glass-panel text-gray-300 hover:text-blue-400 hover:bg-white/10 transition-all duration-300" data-template="professional" data-title="Quick Preview">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                               <a href="{{ url_for('builder', template='professional') }}" class="p-2.5 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-600 text-white hover:scale-105 transition-transform duration-300" title="Use Template">
-                                    <i class="fas fa-play"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Template 10: Luxury -->
-                <div class="template-card rounded-2xl overflow-hidden group" data-category="creative">
-                    <div class="relative overflow-hidden h-56 bg-gradient-to-br from-amber-500/10 to-yellow-600/10">
-                        <div class="badge premium-badge">Premium</div>
-                        <div class="absolute inset-0 flex items-center justify-center">
-                            <img loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template-previews/luxury.png') }}" 
-                                 alt="Luxury template" 
-                                 class="template-image w-full h-full object-contain p-6">
-                        </div>
-                    </div>
-                    <div class="p-5">
-                        <h3 class="font-bold text-lg text-white mb-2">Luxury Gold</h3>
-                        <p class="text-sm text-gray-400 mb-4">Premium And Elegant Look</p>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs px-3 py-1.5 bg-amber-500/20 text-amber-300 rounded-full font-semibold">Creative</span>
-                            <div class="flex space-x-2">
-                                <button class="preview-template p-2.5 rounded-lg glass-panel text-gray-300 hover:text-blue-400 hover:bg-white/10 transition-all duration-300" data-template="luxury" data-title="Quick Preview">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <a href="{{ url_for('builder', template='luxury') }}" class="p-2.5 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-600 text-white hover:scale-105 transition-transform duration-300" title="Use Template">
-                                    <i class="fas fa-play"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Template 11: Infographic -->
-                <div class="template-card rounded-2xl overflow-hidden group" data-category="creative">
-                    <div class="relative overflow-hidden h-56 bg-gradient-to-br from-orange-500/10 to-red-600/10">
-                        <div class="badge">Visual</div>
-                        <div class="absolute inset-0 flex items-center justify-center">
-                            <img loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template-previews/infographic.png') }}" 
-                                 alt="Infographic Template" 
-                                 class="template-image w-full h-full object-contain p-6">
-                        </div>
-                    </div>
-                    <div class="p-5">
-                        <h3 class="font-bold text-lg text-white mb-2">Infographic</h3>
-                        <p class="text-sm text-gray-400 mb-4">Visual and engaging</p>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs px-3 py-1.5 bg-orange-500/20 text-orange-300 rounded-full font-semibold">Creative</span>
-                            <div class="flex space-x-2">
-                                <button class="preview-template p-2.5 rounded-lg glass-panel text-gray-300 hover:text-blue-400 hover:bg-white/10 transition-all duration-300" data-template="infographic" data-title="Quick Preview">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                               <a href="{{ url_for('builder', template='infographic') }}" class="p-2.5 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-600 text-white hover:scale-105 transition-transform duration-300" title="Use Template">
-                                    <i class="fas fa-play"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                                
+            </div>
+            <div class="p-4 border-t border-slate-800 bg-slate-900/90 z-30">
+                <h3 class="font-bold text-base text-white truncate">{{ t.display_name }}</h3>
+                <p class="text-xs text-gray-400 mt-1 line-clamp-2">{{ t.description or 'Professional ATS optimized resume template.' }}</p>
+            </div>
+        </div>
+        {% endfor %}
             </div>
         </section>
 
@@ -700,24 +430,13 @@
         </div>
     </div>
 
-    <!-- Toast -->
-    <div id="toast" class="fixed bottom-6 right-6 bg-gradient-to-r from-green-500 to-emerald-600 text-white px-6 py-4 rounded-xl shadow-xl transform translate-x-full transition-transform duration-500 z-50">
-        <div class="flex items-center">
-            <i class="fas fa-check-circle text-xl mr-3"></i>
-            <div>
-                <div class="font-semibold">Success!</div>
-                <div id="toastMessage" class="text-sm">Template preview loaded</div>
-            </div>
-        </div>
-    </div>
-
     <!-- Template Preview Modal -->
     <div id="templatePreviewModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 hidden p-4">
         <div class="glass-panel rounded-2xl p-8 max-w-5xl w-full max-h-[90vh] flex flex-col border border-gray-700 shadow-2xl">
             <div class="flex justify-between items-center mb-6">
                 <h3 class="text-2xl font-bold text-white" id="previewModalTitle">Template Preview</h3>
-                <button id="closePreviewBtn" class="text-gray-400 hover:text-white transition-colors p-2 rounded-full hover:bg-white/10">
-                    <i class="fas fa-times text-xl"></i>
+                <button type="button" id="closePreviewBtn" aria-label="Close template preview" class="text-gray-400 hover:text-white transition-colors p-2 rounded-full hover:bg-white/10">
+                    <i class="fas fa-times text-xl" aria-hidden="true"></i>
                 </button>
             </div>
             <div class="flex-1 overflow-auto">
@@ -734,15 +453,20 @@
         <i class="fas fa-arrow-up"></i>
     </button>
     
-    <!-- Hidden element for template base URL -->
-    <div id="templateBaseUrl" data-url="{{ url_for('static', filename='images/template-previews/') }}" style="display: none;"></div>
+    <!-- Hidden metadata element (keeps JSON & state cleanly outside inline JS) -->
+    <div id="templateBaseUrl"
+         data-url="{{ url_for('static', filename='images/template-previews/') }}"
+         data-logged-in="{{ 'true' if session.get('user_id') else 'false' }}"
+         data-user-plan="{{ initial_user_plan if initial_user_plan is defined else (current_user.plan_type if current_user else 'Free') }}"
+         style="display: none;"></div>
+    <script id="initial-templates-data" type="application/json">{{ (initial_templates or []) | tojson | safe }}</script>
 
 <div id="pricingModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center">
     <div class="bg-white dark:bg-gray-800 rounded-3xl p-8 max-w-lg w-full shadow-2xl transform transition-all">
         <div class="flex justify-between items-center mb-6">
             <h3 class="text-2xl font-bold text-gray-900 dark:text-white">Unlock Template</h3>
-            <button onclick="document.getElementById('pricingModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500">
-                <i class="fas fa-times text-xl"></i>
+            <button type="button" aria-label="Close unlock modal" onclick="document.getElementById('pricingModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500">
+                <i class="fas fa-times text-xl" aria-hidden="true"></i>
             </button>
         </div>
         
@@ -785,16 +509,24 @@
         </div>
     </div>
 </div>
-    <script src="{{ url_for('static', filename='js/template-section.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/navbar.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/pricing.js') }}"></script>
     <script>
-        window.currentUserPlan = "{{ current_user.plan_type if current_user else 'Free' }}";
+        try {
+            var _tplEl = document.getElementById('initial-templates-data');
+            window.__INITIAL_TEMPLATES__ = _tplEl ? JSON.parse(_tplEl.textContent || '[]') : [];
+        } catch (e) {
+            window.__INITIAL_TEMPLATES__ = [];
+        }
+        var _baseMetaEl = document.getElementById('templateBaseUrl');
+        window.currentUserPlan = (_baseMetaEl && _baseMetaEl.dataset.userPlan) || 'Free';
+    </script>
+    <script defer src="{{ url_for('static', filename='js/template-section.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/navbar.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/pricing.js') }}"></script>
+    <script>
 
         function useTemplate(templateName, isPremium) {
-        // Flask se check karo ki user login hai ya nahi
-        // Note: Ye value server side se aayegi
-        const isLoggedIn = "{{ 'true' if session.get('user_id') else 'false' }}" === "true";
+        var metaEl = document.getElementById('templateBaseUrl');
+        const isLoggedIn = Boolean(metaEl && metaEl.dataset.loggedIn === 'true');
 
         if (isPremium && !isLoggedIn) {
             // 🛑 1. RED NOTIFICATION SHOW KARO

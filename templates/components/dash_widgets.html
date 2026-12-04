@@ -25,17 +25,20 @@
 {% endmacro %}
 
 {% macro doc_card(d, kind) %}
+{% set view_url = url_for('dashboard_resume_view', rid=d.id) if kind == 'resume' else url_for('dashboard_letter_view', lid=d.id) %}
+{% set edit_url = url_for('builder', id=d.id) if kind == 'resume' else url_for('cover_letter_builder', id=d.id) %}
 <article class="doc-card">
-  <a class="doc-thumb" href="{{ url_for('builder', id=d.id) if kind == 'resume' else url_for('cover_letter_builder', id=d.id) }}" aria-label="Edit {{ d.title }}">
+  <a class="doc-thumb" href="{{ view_url }}" aria-label="Open {{ d.title }}">
     {% if d.preview_url %}
     <img src="{{ d.preview_url }}" alt="{{ d.title }} preview" loading="lazy">
     {% endif %}
   </a>
   <div class="doc-info">
-    <h3><a href="{{ url_for('builder', id=d.id) if kind == 'resume' else url_for('cover_letter_builder', id=d.id) }}">{{ d.title }}</a></h3>
+    <h3><a href="{{ view_url }}">{{ d.title }}</a></h3>
     <p class="muted small">{{ d.template_display }} template &middot; {{ d.updated_label }}</p>
     <div class="doc-actions">
-      <a class="btn btn-primary sm" href="{{ url_for('builder', id=d.id) if kind == 'resume' else url_for('cover_letter_builder', id=d.id) }}">{{ icon("pencil", 16) }}<span>Edit</span></a>
+      <a class="btn btn-primary sm" href="{{ view_url }}">View</a>
+      <a class="btn btn-secondary sm" href="{{ edit_url }}">{{ icon("pencil", 16) }}<span>Edit</span></a>
       <form method="post" action="{{ url_for('dashboard_resume_duplicate', rid=d.id) if kind == 'resume' else url_for('dashboard_letter_duplicate', lid=d.id) }}">
         <button type="submit" class="icon-btn sm" aria-label="Duplicate {{ d.title }}" title="Duplicate">{{ icon("copy", 16) }}</button>
       </form>

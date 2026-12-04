@@ -25,13 +25,13 @@ let allGalleryImages = [];
 (function initDarkMode() {
     const darkModeToggle = document.getElementById('darkModeToggle');
     const html = document.documentElement;
-    const currentTheme = localStorage.getItem('theme') || 'light';
-    html.classList.toggle('dark', currentTheme === 'dark');
+    // Unified Editorial Warm Minimal Emerald light theme across admin portal
+    html.classList.remove('dark');
+    try { localStorage.setItem('theme', 'light'); } catch (e) {}
 
     if (darkModeToggle) {
         darkModeToggle.addEventListener('click', () => {
-            html.classList.toggle('dark');
-            localStorage.setItem('theme', html.classList.contains('dark') ? 'dark' : 'light');
+            html.classList.remove('dark');
         });
     }
 })();
@@ -121,6 +121,8 @@ document.querySelectorAll('.nav-item').forEach(item => {
 document.addEventListener('DOMContentLoaded', () => {
     const lastTab = localStorage.getItem('activeAdminTab') || '#dashboard';
     switchTab(lastTab);
+    loadSettings();
+    initRealtimeMaintenanceToggle();
 });
 
 // ==========================================
@@ -170,8 +172,8 @@ async function initDashboardCharts() {
                 datasets: [{
                     label: 'New Users',
                     data: data.user_growth.data,
-                    borderColor: '#4F46E5',
-                    backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                    borderColor: '#0F766E',
+                    backgroundColor: 'rgba(15, 118, 110, 0.12)',
                     borderWidth: 2,
                     fill: true,
                     tension: 0.4,
@@ -261,7 +263,7 @@ async function renderAnalyticsCharts() {
                 datasets: [{
                     label: 'Active Users',
                     data: data.user_growth.data,
-                    backgroundColor: '#8b5cf6',
+                    backgroundColor: '#0F766E',
                     borderRadius: 5
                 }]
             },
@@ -1057,6 +1059,58 @@ async function deleteImage(filename) {
 // ==========================================
 // ⚙️ SETTINGS MANAGER
 // ==========================================
+function updateMaintenanceIndicators(isOn) {
+    const liveBadge = document.getElementById('maintenanceLiveBadge');
+    const topBadge = document.getElementById('maintenanceTopBadge');
+    if (liveBadge) {
+        if (isOn) {
+            liveBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700';
+            liveBadge.textContent = 'LIVE: Maintenance ON';
+        } else {
+            liveBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+            liveBadge.textContent = 'Site Online';
+        }
+    }
+    if (topBadge) {
+        if (isOn) {
+            topBadge.classList.remove('hidden');
+            topBadge.classList.add('inline-flex');
+        } else {
+            topBadge.classList.add('hidden');
+            topBadge.classList.remove('inline-flex');
+        }
+    }
+}
+
+function initRealtimeMaintenanceToggle() {
+    const toggle = document.getElementById('maintenance_mode');
+    if (!toggle || toggle.dataset.bound === '1') return;
+    toggle.dataset.bound = '1';
+
+    toggle.addEventListener('change', async () => {
+        const nextVal = Boolean(toggle.checked);
+        toggle.disabled = true;
+        try {
+            const res = await fetch('/api/admin/update-settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ maintenance_mode: nextVal ? 'true' : 'false' })
+            });
+            const result = await res.json();
+            if (!res.ok || !result.success) {
+                throw new Error(result.error || result.message || 'Failed to update Maintenance Mode');
+            }
+            updateMaintenanceIndicators(nextVal);
+        } catch (err) {
+            toggle.checked = !nextVal;
+            updateMaintenanceIndicators(!nextVal);
+            alert('Error toggling Maintenance Mode: ' + err.message);
+        } finally {
+            toggle.disabled = false;
+        }
+    });
+}
+
 async function loadSettings() {
     try {
         const res = await fetch('/api/admin/settings');
@@ -1067,7 +1121,9 @@ async function loadSettings() {
         document.getElementById('ai_model').value = settings.ai_model || 'gemini-1.5-flash';
         document.getElementById('free_resume_limit').value = settings.free_resume_limit || 1;
         document.getElementById('enable_signups').checked = (settings.enable_signups === 'true');
-        document.getElementById('maintenance_mode').checked = (settings.maintenance_mode === 'true');
+        const isMaint = (settings.maintenance_mode === 'true');
+        document.getElementById('maintenance_mode').checked = isMaint;
+        updateMaintenanceIndicators(isMaint);
         document.getElementById('stripe_public_key').value = settings.stripe_public_key || '';
         document.getElementById('stripe_secret_key').value = settings.stripe_secret_key || '';
         document.getElementById('google_client_id').value = settings.google_client_id || '';
@@ -1080,18 +1136,19 @@ async function loadSettings() {
 }
 
 async function saveSettings() {
-    const btn = document.querySelector('#settings-section button');
+    const btn = document.querySelector('#settings-section button[type="button"][onclick*="saveSettings"]') || document.querySelector('#settings-section button');
     const originalText = btn.innerHTML;
     btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Saving...';
     btn.disabled = true;
 
+    const isMaint = document.getElementById('maintenance_mode').checked;
     const data = {
         site_title: document.getElementById('site_title').value,
         gemini_api_key: document.getElementById('gemini_api_key').value,
         ai_model: document.getElementById('ai_model').value,
         free_resume_limit: document.getElementById('free_resume_limit').value,
         enable_signups: document.getElementById('enable_signups').checked ? 'true' : 'false',
-        maintenance_mode: document.getElementById('maintenance_mode').checked ? 'true' : 'false',
+        maintenance_mode: isMaint ? 'true' : 'false',
         stripe_public_key: document.getElementById('stripe_public_key').value,
         stripe_secret_key: document.getElementById('stripe_secret_key').value,
         google_client_id: document.getElementById('google_client_id').value,
@@ -1108,6 +1165,7 @@ async function saveSettings() {
         
         const result = await res.json();
         if(result.success) {
+            updateMaintenanceIndicators(isMaint);
             alert("✅ Settings Updated Successfully!");
         } else {
             alert("❌ Error: " + result.error);

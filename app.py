@@ -31,6 +31,7 @@ from backend.services.razorpay_security import (
     verify_webhook_signature_strict,
 )
 from backend.pdf.fonts import public_list as font_list
+from backend.services.receipt_service import receipt_number, receipt_pdf_for_tx
 from backend.ai import ai_service
 from backend.ai.prompt_templates import TASKS as AI_TASKS
 from security import (
@@ -38,6 +39,7 @@ from security import (
     validate_password, generate_secure_otp, rate_limit
 )
 import os
+import asset_opt
 from flask_cors import CORS  
 import json
 import time 
@@ -243,6 +245,60 @@ SITE_CSP = (
 )
 
 _SENSITIVE_HTML_PREFIXES = ('/dashboard', '/checkout', '/login', '/furqan', '/admin', '/interview-prep')
+_maintenance_cache = perf_utils.TTLCache(ttl=3)
+_MAINT_ALLOWED_PREFIXES = ('/static/', '/furqan', '/admin', '/api/admin/')
+
+
+def _set_maintenance_cache(enabled: bool):
+    _maintenance_cache.set('enabled', bool(enabled), ttl=3)
+
+
+def _is_maintenance_mode() -> bool:
+    cached = _maintenance_cache.peek('enabled')
+    if cached is not None:
+        return bool(cached)
+    conn = None
+    cursor = None
+    enabled = False
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute("SELECT setting_value FROM system_settings WHERE setting_key = 'maintenance_mode' LIMIT 1")
+        row = cursor.fetchone()
+        val = (row['setting_value'] if isinstance(row, dict) else row[0]) if row else 'false'
+        enabled = str(val or '').strip().lower() in ('true', '1', 'yes', 'on')
+    except Exception:
+        enabled = False
+    finally:
+        if cursor:
+            try: cursor.close()
+            except Exception: pass
+        if conn:
+            try: conn.close()
+            except Exception: pass
+    _maintenance_cache.set('enabled', enabled, ttl=3)
+    return enabled
+
+
+@app.before_request
+def enforce_maintenance_mode():
+    """When Maintenance Mode is active, allow only Admin panel routes + static assets + /healthz."""
+    path = request.path or '/'
+    if path == '/healthz' or path.startswith(_MAINT_ALLOWED_PREFIXES):
+        return None
+    if not _is_maintenance_mode():
+        return None
+    if path.startswith('/api/'):
+        return jsonify({
+            'success': False,
+            'maintenance': True,
+            'error': 'maintenance_mode',
+            'message': 'Site is currently under scheduled maintenance. Please check back shortly.',
+        }), 503
+    resp = make_response(render_template('maintenance.html'), 503)
+    resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    resp.headers['Retry-After'] = '300'
+    return resp
 
 
 @app.before_request
@@ -330,21 +386,66 @@ def add_cache_headers(response):
     if request.method in ('POST', 'PUT', 'PATCH', 'DELETE') and path.startswith('/api/admin/'):
         templates_cache.clear()
         page_cache.clear()
+    # Gzip compressible payloads when client supports it
+    if (
+        response.status_code == 200
+        and 'Content-Encoding' not in response.headers
+        and 'Range' not in request.headers
+        and 'gzip' in (request.headers.get('Accept-Encoding') or '').lower()
+        and response.mimetype in (
+            'text/html', 'text/css', 'application/javascript', 'text/javascript',
+            'application/json', 'image/svg+xml', 'application/xml', 'text/plain'
+        )
+    ):
+        try:
+            raw = response.get_data()
+            if raw and len(raw) >= 400:
+                cache_key = f"{path}:{response.headers.get('ETag', '')}" if path.startswith('/static/') else None
+                gz = asset_opt.gzip_cached(cache_key, raw)
+                if len(gz) < len(raw):
+                    response.set_data(gz)
+                    response.headers['Content-Encoding'] = 'gzip'
+                    response.headers['Content-Length'] = str(len(gz))
+                    existing_vary = response.headers.get('Vary')
+                    if existing_vary:
+                        if 'Accept-Encoding' not in existing_vary:
+                            response.headers['Vary'] = f"{existing_vary}, Accept-Encoding"
+                    else:
+                        response.headers['Vary'] = 'Accept-Encoding'
+        except Exception:
+            pass
     return response
 
 
 # Serve a .webp twin instead of a big .png/.jpg when the browser supports it and the twin exists
-# (no template/JS changes needed). Social crawlers and old browsers still get the original file.
+# (no template/JS changes needed), and minify unminified .css/.js assets on the fly with mtime cache.
 _original_static_view = app.view_functions['static']
 
 def _static_with_webp(filename):
-    if filename.lower().endswith(('.png', '.jpg', '.jpeg')) and 'image/webp' in request.headers.get('Accept', ''):
+    lower = filename.lower()
+    if lower.endswith(('.png', '.jpg', '.jpeg')) and 'image/webp' in request.headers.get('Accept', ''):
         webp_name = filename.rsplit('.', 1)[0] + '.webp'
         full = safe_join(app.static_folder, webp_name)
         if full and os.path.isfile(full):
             resp = _original_static_view(filename=webp_name)
             resp.headers['Vary'] = 'Accept'
             return resp
+    if lower.endswith('.css') and not lower.endswith('.min.css'):
+        full = safe_join(app.static_folder, filename)
+        if full and os.path.isfile(full):
+            data = asset_opt.get_minified_asset(full, 'css')
+            if data is not None:
+                resp = Response(data, mimetype='text/css; charset=utf-8')
+                resp.set_etag(f"css-{int(os.stat(full).st_mtime_ns)}-{len(data)}")
+                return resp
+    elif lower.endswith('.js') and not lower.endswith('.min.js'):
+        full = safe_join(app.static_folder, filename)
+        if full and os.path.isfile(full):
+            data = asset_opt.get_minified_asset(full, 'js')
+            if data is not None:
+                resp = Response(data, mimetype='application/javascript; charset=utf-8')
+                resp.set_etag(f"js-{int(os.stat(full).st_mtime_ns)}-{len(data)}")
+                return resp
     return _original_static_view(filename=filename)
 
 app.view_functions['static'] = _static_with_webp
@@ -415,16 +516,64 @@ def optimize_blog_html(html):
         return tag
     return _IMG_TAG.sub(fix, str(html or ''))
 
+def _plain_text(val):
+    import html as _html_mod
+    txt = re.sub(r'<[^>]+>', ' ', str(val or ''))
+    return ' '.join(_html_mod.unescape(txt).split())
+
 app.jinja_env.filters['cld'] = cld_optimize
 app.jinja_env.filters['blog_img'] = blog_img
 app.jinja_env.filters['optimize_html'] = optimize_blog_html
+app.jinja_env.filters['plain'] = _plain_text
+app.jinja_env.filters['wordcount'] = lambda v: len(_plain_text(v).split())
 
 
-def template_image_src(image_file):
-    """Final URL for a template preview: resized Cloudinary copy, or a versioned local file."""
+def template_image_src(image_file, thumb=False):
+    """Final URL for a template preview: resized Cloudinary copy, or a versioned local file/thumb."""
     if image_file and str(image_file).startswith('http'):
-        return cld_optimize(image_file, 480)
-    return url_for('static', filename='images/template-previews/' + (image_file or 'default.png'))
+        return cld_optimize(image_file, 340 if thumb else 480)
+    raw_name = image_file or 'default.png'
+    if thumb:
+        stem = raw_name.rsplit('.', 1)[0]
+        thumb_rel = f"images/template-previews/thumb/{stem}.webp"
+        if os.path.isfile(os.path.join(app.static_folder, 'images', 'template-previews', 'thumb', f"{stem}.webp")):
+            return url_for('static', filename=thumb_rel)
+    return url_for('static', filename='images/template-previews/' + raw_name)
+
+
+def _load_enriched_templates(user_id=None):
+    """Return (enriched_templates_list, user_plan) for both /templates SSR and /api/templates."""
+    conn = get_db_connection()
+    cursor = get_safe_cursor(conn)
+    try:
+        ensure_default_template_row(cursor, conn)
+        templates = _cached_template_rows(cursor)
+        purchased_templates = set()
+        user_plan = 'Free'
+
+        if user_id:
+            cursor.execute("SELECT plan_type FROM users WHERE id = %s", (user_id,))
+            user_row = cursor.fetchone()
+            if user_row:
+                user_plan = user_row['plan_type'] or 'Free'
+            cursor.execute("SELECT template_name FROM user_purchases WHERE user_id = %s", (user_id,))
+            purchases = cursor.fetchall() or []
+            purchased_templates = {p['template_name'] for p in purchases}
+    finally:
+        conn.close()
+
+    pro = is_pro_plan(user_plan)
+    for t in templates:
+        img = t.get('image_file')
+        t['image_src'] = template_image_src(img, thumb=False)
+        t['thumb_src'] = template_image_src(img, thumb=True)
+        t['user_has_access'] = bool(
+            not t['is_premium']
+            or t['name'] in purchased_templates
+            or pro
+            or (user_plan == 'Basic' and t.get('plan_level') == 'Basic')
+        )
+    return templates, user_plan
 
 
 def guest_cached(view):
@@ -1018,12 +1167,20 @@ def _build_dashboard_context(user_id):
         try:
             cursor.execute("""
                 SELECT id, plan_name, amount, transaction_id, payment_method, status,
+                       created_at as raw_created_at,
                        DATE_FORMAT(DATE_ADD(created_at, INTERVAL 330 MINUTE), '%%d %%b %%Y, %%h:%%i %%p') as created_at
                 FROM transactions
                 WHERE user_id = %s
                 ORDER BY created_at DESC LIMIT 30
             """, (user_id,))
-            orders = cursor.fetchall() or []
+            raw_orders = cursor.fetchall() or []
+            orders = []
+            for o in raw_orders:
+                row = dict(o) if isinstance(o, dict) else o
+                if isinstance(row, dict):
+                    st_low = str(row.get('status') or '').strip().lower()
+                    row['receipt_no'] = receipt_number(row) if st_low in ('success', 'paid') else None
+                orders.append(row)
         except Exception as tx_err:
             print(f"Transactions fetch warning: {tx_err}")
 
@@ -1127,6 +1284,114 @@ def dashboard_my_resumes():
     return render_template('dashboard_my_resumes.html', **ctx)
 
 
+def _user_doc_entitlements(cursor, user_id):
+    pro = False
+    resume_ids, cover_ids = [], []
+    cursor.execute("SELECT plan_type, pro_reward_until FROM users WHERE id = %s", (user_id,))
+    u = cursor.fetchone()
+    if u:
+        pro = is_pro_plan(u.get('plan_type')) or is_pro_reward_active(u)
+    cursor.execute("SELECT LOWER(template_name) as t_name FROM user_purchases WHERE user_id = %s", (user_id,))
+    for p in (cursor.fetchall() or []):
+        name = (p.get('t_name') if isinstance(p, dict) else p[0]) or ''
+        if name.startswith('cover:'):
+            cover_ids.append(name.split(':', 1)[1])
+        else:
+            resume_ids.append(name)
+            cover_ids.append(name)
+    return {'pro': bool(pro), 'resume': resume_ids, 'cover': cover_ids}
+
+
+@app.route('/dashboard/resume/<int:rid>')
+def dashboard_resume_view(rid):
+    if 'user_id' not in session:
+        return redirect(url_for('login_page', next=f'/dashboard/resume/{rid}'))
+    uid = session['user_id']
+    conn = get_db_connection()
+    cursor = get_safe_cursor(conn)
+    try:
+        cursor.execute(
+            "SELECT id, user_id, title, template_name, resume_data, updated_at FROM saved_resumes WHERE id = %s AND user_id = %s LIMIT 1",
+            (rid, uid),
+        )
+        row = cursor.fetchone()
+        if not row:
+            return "Resume not found", 404
+        ent = _user_doc_entitlements(cursor, uid)
+    finally:
+        cursor.close()
+        conn.close()
+
+    try:
+        raw_obj = json.loads(row.get('resume_data') or '{}')
+    except (ValueError, TypeError):
+        raw_obj = {}
+    data = clean_resume(raw_obj)
+    tpl_id = normalize_template_name(
+        (data.get('design') or {}).get('template') or row.get('template_name'),
+        default='classic',
+    )
+    if tpl_id == 'default':
+        tpl_id = 'classic'
+    data['design']['template'] = tpl_id
+    spec = all_specs().get(tpl_id) or {'id': tpl_id, 'name': tpl_id.title(), 'premium': False, 'price': 0}
+    return render_template(
+        'dashboard_resume_view.html',
+        row=row,
+        data=data,
+        specs=browser_specs(),
+        fonts=font_list(),
+        ent=ent,
+        tpl=spec,
+        updated_label=_fmt_dt_label(row.get('updated_at')),
+    )
+
+
+@app.route('/dashboard/cover-letter/<int:lid>')
+@app.route('/dashboard/letter/<int:lid>')
+def dashboard_letter_view(lid):
+    if 'user_id' not in session:
+        return redirect(url_for('login_page', next=f'/dashboard/letter/{lid}'))
+    uid = session['user_id']
+    conn = get_db_connection()
+    cursor = get_safe_cursor(conn)
+    try:
+        ensure_cover_letters_table(cursor, conn)
+        cursor.execute(
+            "SELECT id, user_id, title, template_name, data, updated_at FROM saved_cover_letters WHERE id = %s AND user_id = %s LIMIT 1",
+            (lid, uid),
+        )
+        row = cursor.fetchone()
+        if not row:
+            return "Cover letter not found", 404
+        ent = _user_doc_entitlements(cursor, uid)
+    finally:
+        cursor.close()
+        conn.close()
+
+    try:
+        raw_obj = json.loads(row.get('data') or '{}')
+    except (ValueError, TypeError):
+        raw_obj = {}
+    data = clean_letter(raw_obj)
+    tpl_id = normalize_template_name(
+        (data.get('design') or {}).get('template') or row.get('template_name'),
+        default='classic',
+    )
+    data['design']['template'] = tpl_id
+    spec = cover_all_specs().get(tpl_id) or {'id': tpl_id, 'name': tpl_id.title(), 'premium': False, 'price': 0}
+    return render_template(
+        'dashboard_letter_view.html',
+        row=row,
+        data=data,
+        specs=cover_browser_specs(),
+        fonts=font_list(),
+        ent=ent,
+        tpl=spec,
+        updated_label=_fmt_dt_label(row.get('updated_at')),
+    )
+
+
 @app.route('/dashboard/billing')
 def dashboard_billing():
     if 'user_id' not in session:
@@ -1136,6 +1401,44 @@ def dashboard_billing():
         session.clear()
         return redirect(url_for('login_page'))
     return render_template('dashboard_billing.html', **ctx)
+
+
+@app.route('/dashboard/receipt/<int:tx_id>')
+def dashboard_receipt(tx_id):
+    """Download the PDF receipt for one of the logged-in user's paid transactions."""
+    if 'user_id' not in session:
+        return redirect(url_for('login_page', next=f'/dashboard/receipt/{tx_id}'))
+    uid = session['user_id']
+    conn = get_db_connection()
+    cursor = get_safe_cursor(conn)
+    try:
+        cursor.execute(
+            """
+            SELECT id, user_id, plan_name, amount, transaction_id, payment_method, status,
+                   created_at as raw_created_at
+            FROM transactions
+            WHERE id = %s AND user_id = %s
+            LIMIT 1
+            """,
+            (tx_id, uid),
+        )
+        tx = cursor.fetchone()
+        if not tx or str(tx.get('status') or '').strip().lower() not in ('success', 'paid'):
+            return "Receipt not found", 404
+        cursor.execute("SELECT full_name, email FROM users WHERE id = %s", (uid,))
+        buyer = cursor.fetchone() or {'full_name': 'Customer', 'email': ''}
+    finally:
+        cursor.close()
+        conn.close()
+
+    rno = receipt_number(tx)
+    pdf_bytes = receipt_pdf_for_tx(tx, buyer)
+    return send_file(
+        io.BytesIO(pdf_bytes),
+        mimetype='application/pdf',
+        as_attachment=True,
+        download_name=f"Receipt_{rno}.pdf",
+    )
 
 
 @app.route('/dashboard/settings')
@@ -1456,7 +1759,16 @@ def builder():
 @app.route('/templates')
 @guest_cached
 def templates_section():
-    return render_template('templates.html')
+    try:
+        initial_templates, user_plan = _load_enriched_templates(session.get('user_id'))
+    except Exception as exc:
+        print(f"SSR templates preload skipped: {exc}")
+        initial_templates, user_plan = [], 'Free'
+    return render_template(
+        'templates.html',
+        initial_templates=initial_templates,
+        initial_user_plan=user_plan,
+    )
 
 def _user_has_subscription(user_id):
     """Return True only when user has an active paid subscription plan (Monthly, Yearly, Lifetime, or active reward)."""
@@ -3734,12 +4046,17 @@ def update_settings():
     if 'admin_id' not in session: 
         return jsonify({'error': 'Unauthorized'}), 401
     
-    data = request.json
+    data = request.get_json(silent=True) or {}
     conn = get_db_connection()
     cursor = conn.cursor()
     
     try:
-        # Loop through data and update each key
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS system_settings (
+                setting_key VARCHAR(100) PRIMARY KEY,
+                setting_value TEXT
+            )
+        """)
         for key, value in data.items():
             cursor.execute("""
                 INSERT INTO system_settings (setting_key, setting_value) 
@@ -3748,7 +4065,17 @@ def update_settings():
             """, (key, str(value), str(value)))
             
         conn.commit()
-        return jsonify({'success': True, 'message': 'Settings saved successfully!'})
+        if 'maintenance_mode' in data:
+            is_maint = str(data['maintenance_mode']).strip().lower() in ('true', '1', 'yes', 'on')
+            _set_maintenance_cache(is_maint)
+            page_cache.clear()
+        else:
+            is_maint = _is_maintenance_mode()
+        return jsonify({
+            'success': True,
+            'message': 'Settings saved successfully!',
+            'maintenance_mode': is_maint,
+        })
     except Exception as e:
         return jsonify({'error': str(e)}), 500
     finally:
@@ -3940,50 +4267,7 @@ def admin_analytics():
 # 1. Get All Templates (With User Access Info)
 @app.route('/api/templates', methods=['GET'])
 def get_templates():
-    conn = get_db_connection()
-    cursor = get_safe_cursor(conn)
-    ensure_default_template_row(cursor, conn)
-    
-    # 1. Fetch All Templates
-    templates = _cached_template_rows(cursor)
-    
-    # 2. Check User Access (Agar logged in hai)
-    purchased_templates = []
-    user_plan = 'Free'
-    
-    if 'user_id' in session:
-        # User ka Plan check karo
-        cursor.execute("SELECT plan_type FROM users WHERE id = %s", (session['user_id'],))
-        user_row = cursor.fetchone()
-        if user_row:
-            user_plan = user_row['plan_type'] # Basic, Standard, Premium
-            
-        # User ne kaunse single templates kharide hain?
-        cursor.execute("SELECT template_name FROM user_purchases WHERE user_id = %s", (session['user_id'],))
-        purchases = cursor.fetchall()
-        purchased_templates = [p['template_name'] for p in purchases]
-
-    conn.close()
-
-    # 3. Data Enrich karo (Frontend ko batane ke liye ki access hai ya nahi)
-    for t in templates:
-        t['image_src'] = template_image_src(t.get('image_file'))
-        t['user_has_access'] = False
-        
-        # Logic: Kab access milega?
-        # 1. Agar Template Free hai
-        if not t['is_premium']:
-            t['user_has_access'] = True
-            
-        # 2. Agar User ne Single Template kharida hai
-        elif t['name'] in purchased_templates:
-            t['user_has_access'] = True
-            
-        elif is_pro_plan(user_plan):
-            t['user_has_access'] = True
-        elif user_plan == 'Basic' and t['plan_level'] == 'Basic':
-            t['user_has_access'] = True
-            
+    templates, user_plan = _load_enriched_templates(session.get('user_id'))
     return jsonify({
         'templates': templates,
         'user_plan': user_plan

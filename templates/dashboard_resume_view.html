@@ -1,0 +1,190 @@
+{% from "components/icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ row.title or 'Resume' }} | ATS Resume Pro</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
+
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"></noscript>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/notify.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/resume-fonts.css') }}" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="{{ url_for('static', filename='css/resume-fonts.css') }}"></noscript>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/resume-templates.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+
+<body class="page-dash">
+    {% include 'partials/navbar.html' %}
+
+    {% set p = data.personal %}
+    {% set locked = tpl.premium and not (ent.pro or tpl.id in ent.resume) %}
+    <main id="main-content">
+        <div class="dash" id="doc-view" data-kind="resume" data-export-url="{{ url_for('builder_export', fmt='pdf')[:-3] }}" data-tpl="{{ tpl.id }}">
+            <p class="back"><a class="link" href="{{ url_for('dashboard_my_resumes') }}">{{ icon("arrow-left", 16) }}<span>Back to My Resumes</span></a></p>
+
+            <header class="d-head">
+                <div>
+                    <h1>{{ row.title or 'Untitled resume' }}</h1>
+                    <p class="muted">{{ tpl.name }} template &middot; last updated {{ updated_label }}</p>
+                </div>
+                <div class="d-cta">
+                    <a class="btn btn-primary" href="{{ url_for('builder', id=row.id) }}">{{ icon("pencil", 18) }}<span>Edit</span></a>
+                    <div class="dl">
+                        <button type="button" class="btn btn-secondary" id="dl-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="dl-menu">
+                            <span>Download</span>{{ icon("chevron-down", 16) }}
+                        </button>
+                        <ul class="dl-menu" id="dl-menu" role="menu" hidden>
+                            <li role="none"><button type="button" role="menuitem" data-format="pdf"><strong>PDF</strong><small>Text-based document (.pdf)</small></button></li>
+                            <li role="none"><button type="button" role="menuitem" data-format="docx"><strong>Word</strong><small>Editable document (.docx)</small></button></li>
+                            <li role="none"><button type="button" role="menuitem" data-format="txt"><strong>Plain text</strong><small>For online forms (.txt)</small></button></li>
+                        </ul>
+                    </div>
+                    <form method="post" action="{{ url_for('dashboard_resume_duplicate', rid=row.id) }}">
+                        <button class="btn btn-secondary" type="submit">{{ icon("copy", 18) }}<span>Copy</span></button>
+                    </form>
+                    <form method="post"
+                          action="{{ url_for('dashboard_resume_delete', rid=row.id) }}"
+                          data-confirm="This permanently deletes this resume from your account."
+                          data-confirm-title="Delete this resume?"
+                          data-confirm-label="Delete">
+                        <button class="btn btn-secondary danger-text" type="submit">{{ icon("trash", 18) }}<span>Delete</span></button>
+                    </form>
+                </div>
+            </header>
+
+            {% with messages = get_flashed_messages() %}
+            {% if messages %}
+            <div class="d-alert" role="status">{{ icon("check", 18) }}<span>{{ messages[0] }}</span></div>
+            {% endif %}
+            {% endwith %}
+
+            {% if locked %}
+            <div class="d-alert" role="status">
+                {{ icon("crown", 18) }}
+                <span>This is the premium {{ tpl.name }} template. You can view it for free. To download, unlock it or upgrade to Pro.</span>
+                <button type="button" class="btn btn-primary sm" id="buy-tpl">Unlock for &#8377;{{ tpl.price }}</button>
+                <a class="btn btn-secondary sm" href="{{ url_for('pricing') }}#plans">Get Pro</a>
+            </div>
+            {% endif %}
+
+            <div class="view-grid">
+                <section class="view-paper" aria-label="Your resume preview">
+                    <div class="pp-stage" id="pp-stage">
+                        <div class="paper-box" id="paper-box">
+                            <div class="paper" id="paper"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <aside class="view-details" aria-label="What is in this resume">
+                    <div class="d-card">
+                        <h2 class="d-h3">{{ p.name or 'No name added' }}</h2>
+                        {% if p.title %}<p class="muted">{{ p.title }}</p>{% endif %}
+                        <ul class="kv">
+                            {% for label, val in (("Email", p.email), ("Phone", p.phone), ("Location", p.location), ("LinkedIn", p.linkedin), ("Website", p.website)) if val %}
+                            <li><span>{{ label }}</span>{{ val }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+
+                    {% if p.summary|plain %}
+                    <div class="d-card">
+                        <h3 class="d-h3">Summary</h3>
+                        <p>{{ p.summary|plain }}</p>
+                    </div>
+                    {% endif %}
+
+                    {% if data.experience %}
+                    <div class="d-card">
+                        <h3 class="d-h3">Experience</h3>
+                        <ul class="plain-list">
+                            {% for e in data.experience %}
+                            <li>
+                                <strong>{{ e.title }}</strong>{% if e.company %} at {{ e.company }}{% endif %}
+                                <small>{{ e.start }}{% if e.start %} - {% endif %}{{ 'Present' if e.current else e.end }}</small>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    {% if data.education %}
+                    <div class="d-card">
+                        <h3 class="d-h3">Education</h3>
+                        <ul class="plain-list">
+                            {% for e in data.education %}
+                            <li>
+                                <strong>{{ e.degree }}</strong>{% if e.school %}, {{ e.school }}{% endif %}
+                                <small>{{ e.start }}{% if e.start and e.end %} - {% endif %}{{ e.end }}</small>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    {% set skills = data.skills|selectattr('items')|list %}
+                    {% if skills %}
+                    <div class="d-card">
+                        <h3 class="d-h3">Skills</h3>
+                        <ul class="plain-list">
+                            {% for g in skills %}
+                            <li>{% if g.label %}<strong>{{ g.label }}:</strong> {% endif %}{{ g.items }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    {% if data.projects %}
+                    <div class="d-card">
+                        <h3 class="d-h3">Projects</h3>
+                        <ul class="plain-list">
+                            {% for x in data.projects %}
+                            <li><strong>{{ x.name }}</strong>{% if x.tech %}<small>{{ x.tech }}</small>{% endif %}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    {% if data.certs or data.languages %}
+                    <div class="d-card">
+                        <h3 class="d-h3">More</h3>
+                        <ul class="plain-list">
+                            {% for c in data.certs %}<li>{{ c.name }}{% if c.issuer %} ({{ c.issuer }}){% endif %}</li>{% endfor %}
+                            {% if data.languages %}<li><strong>Languages:</strong> {{ data.languages }}</li>{% endif %}
+                        </ul>
+                    </div>
+                    {% endif %}
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <div class="toasts" id="toasts" role="region" aria-label="Notifications"></div>
+    {% include 'partials/footer.html' %}
+
+    <script type="application/json" id="doc-data">{{ data|tojson }}</script>
+    <script type="application/json" id="tpl-data">{{ specs|tojson }}</script>
+    <script type="application/json" id="font-data">{{ fonts|tojson }}</script>
+
+    <script defer src="{{ url_for('static', filename='js/navbar.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/notify.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/rich-editor.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/resume-preview.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/pdf-download.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/celebrate.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/doc-view.js') }}"></script>
+</body>
+
+</html>

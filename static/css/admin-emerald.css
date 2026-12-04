@@ -1,0 +1,191 @@
+/* ============================================================================
+   ATS Resume Pro — Admin Panel Editorial Warm Minimal Theme (Emerald & Charcoal)
+   Matches public site & user dashboard UI without altering admin DOM hooks or JS.
+   ============================================================================ */
+
+:root {
+  --ad-bg: #FAF9F6;
+  --ad-surface: #FFFFFF;
+  --ad-surface-2: #F8FAFC;
+  --ad-tint: #ECFDF5;
+  --ad-tint-2: #D1FAE5;
+  --ad-primary: #0F766E;
+  --ad-primary-hover: #115E59;
+  --ad-accent: #059669;
+  --ad-ink: #111827;
+  --ad-text: #374151;
+  --ad-muted: #475569;
+  --ad-border: #E2E8F0;
+  --ad-input-border: #CBD5E1;
+}
+
+html, body {
+  background-color: var(--ad-bg) !important;
+  color: var(--ad-text) !important;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color-scheme: light !important;
+}
+
+/* Force crisp light surfaces across legacy dark: utility classes */
+body > nav.fixed {
+  background-color: var(--ad-surface) !important;
+  border-bottom: 1px solid var(--ad-border) !important;
+  box-shadow: 0 1px 4px rgba(17, 24, 39, 0.04) !important;
+}
+
+#sidebar {
+  background-color: var(--ad-surface) !important;
+  border-right: 1px solid var(--ad-border) !important;
+  box-shadow: none !important;
+}
+
+#sidebar > div.absolute.bottom-0 {
+  background-color: var(--ad-surface) !important;
+  border-top: 1px solid var(--ad-border) !important;
+}
+
+/* Sidebar nav links: Forest Emerald active pill matching main navbar */
+#sidebar .nav-item {
+  color: #475569 !important;
+  border-radius: 10px !important;
+  font-weight: 500 !important;
+  border: 1px solid transparent !important;
+}
+
+#sidebar .nav-item:hover {
+  background-color: #F0FDFA !important;
+  color: var(--ad-primary) !important;
+}
+
+#sidebar .nav-item.active,
+#sidebar .nav-item.bg-blue-50 {
+  background-color: var(--ad-tint) !important;
+  color: var(--ad-primary) !important;
+  border-color: #A7F3D0 !important;
+  font-weight: 600 !important;
+}
+
+#sidebar .nav-item.active i,
+#sidebar .nav-item.bg-blue-50 i {
+  color: var(--ad-primary) !important;
+}
+
+/* Headings & Text Hierarchy */
+h1, h2, h3, h4, h5 {
+  color: var(--ad-ink);
+}
+
+.content-section .bg-white,
+.content-section [class*="dark:bg-dark-card"],
+.content-section [class*="dark:bg-slate-8"],
+.content-section [class*="dark:bg-gray-8"] {
+  background-color: var(--ad-surface) !important;
+  border-color: var(--ad-border) !important;
+  box-shadow: 0 2px 12px rgba(17, 24, 39, 0.04) !important;
+}
+
+/* Newsletter Test Sandbox & dark indigo panels -> crisp Emerald Tint card */
+#newsletter-section .from-indigo-900\/60,
+#newsletter-section [class*="via-purple-900"] {
+  background: var(--ad-surface) !important;
+  background-image: none !important;
+  border: 1px solid #A7F3D0 !important;
+  box-shadow: 0 4px 16px rgba(15, 118, 110, 0.08) !important;
+}
+#newsletter-section .from-indigo-900\/60 h3 { color: var(--ad-ink) !important; }
+#newsletter-section .from-indigo-900\/60 p,
+#newsletter-section .from-indigo-900\/60 label { color: var(--ad-muted) !important; }
+#newsletter-section .from-indigo-900\/60 .text-indigo-400 { color: var(--ad-primary) !important; }
+#newsletter-section .from-indigo-900\/60 .bg-indigo-500\/20 {
+  background-color: var(--ad-tint) !important;
+  border-color: var(--ad-tint-2) !important;
+}
+
+/* Tables */
+table thead,
+table thead tr {
+  background-color: var(--ad-bg) !important;
+  border-bottom: 1px solid var(--ad-border) !important;
+}
+table thead th {
+  color: var(--ad-ink) !important;
+}
+table tbody tr:hover {
+  background-color: #F8FAFC !important;
+}
+
+/* Primary Buttons & Emerald Gradients (keep white text inside) */
+.gradient-bg,
+button[class*="from-blue-"][class*="to-purple-"],
+button[class*="from-indigo-"],
+a[class*="from-blue-"][class*="to-purple-"],
+button.bg-blue-600,
+button.bg-blue-500,
+button.bg-indigo-600,
+a.bg-blue-600,
+a.bg-indigo-600 {
+  background: linear-gradient(135deg, #0F766E 0%, #059669 100%) !important;
+  color: #FFFFFF !important;
+  border-color: #0F766E !important;
+  box-shadow: 0 4px 14px rgba(15, 118, 110, 0.2) !important;
+}
+
+button[class*="from-blue-"][class*="to-purple-"]:hover,
+button[class*="from-indigo-"]:hover,
+button.bg-blue-600:hover,
+button.bg-blue-500:hover,
+button.bg-indigo-600:hover,
+a.bg-blue-600:hover,
+a.bg-indigo-600:hover {
+  background: linear-gradient(135deg, #115E59 0%, #047857 100%) !important;
+}
+
+/* Preserve white text on solid KPI gradient cards */
+[class*="bg-gradient-to-"].text-white,
+[class*="bg-gradient-to-"].text-white * {
+  color: #FFFFFF !important;
+}
+.from-blue-500.to-blue-600,
+.from-purple-500.to-indigo-600 {
+  background: linear-gradient(135deg, #0F766E 0%, #115E59 100%) !important;
+}
+
+/* Clean Editorial Inputs */
+input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+textarea,
+select {
+  background-color: #FFFFFF !important;
+  color: var(--ad-ink) !important;
+  border-color: var(--ad-input-border) !important;
+}
+input:not([type="checkbox"]):not([type="radio"]):focus,
+textarea:focus,
+select:focus {
+  border-color: var(--ad-primary) !important;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14) !important;
+  outline: none !important;
+}
+
+/* Toggle switches */
+.peer:checked ~ .peer-checked\:bg-indigo-600,
+input:checked + div {
+  background-color: var(--ad-primary) !important;
+}
+
+/* Brand icon & glow overrides */
+.neon-glow {
+  box-shadow: 0 4px 14px rgba(15, 118, 110, 0.22) !important;
+}
+.bg-blue-100 { background-color: var(--ad-tint) !important; }
+.text-blue-600 { color: var(--ad-primary) !important; }
+
+/* Hide theme switcher cleanly (unified light UI) */
+#darkModeToggle {
+  display: none !important;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #F1F5F9; }
+::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #94A3B8; }

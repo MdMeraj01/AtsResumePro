@@ -95,7 +95,10 @@ body.light-mode .group:hover a {
     margin-bottom: 4px;
     word-spacing: 2px;
 }
-/* phones: no backdrop blur, also in light mode (see navbar.css) */
+/* phones: no backdrop blur (avoid expensive universal selector) */
 @media (max-width: 767px) {
-    html body *:not(#x) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+    .glass-panel, .nav-glass, .template-card, .template-card-actions {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
 }

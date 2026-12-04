@@ -1,0 +1,138 @@
+{% from "components/icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ row.title or 'Cover letter' }} | ATS Resume Pro</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
+
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"></noscript>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/notify.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/resume-fonts.css') }}" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="{{ url_for('static', filename='css/resume-fonts.css') }}"></noscript>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cover-templates.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+
+<body class="page-dash">
+    {% include 'partials/navbar.html' %}
+
+    {% set s = data.sender %}{% set rc = data.recipient %}
+    {% set locked = tpl.premium and not (ent.pro or tpl.id in ent.cover) %}
+    <main id="main-content">
+        <div class="dash" id="doc-view" data-kind="letter" data-export-url="{{ url_for('cover_letter_export', fmt='pdf')[:-3] }}" data-tpl="{{ tpl.id }}">
+            <p class="back"><a class="link" href="{{ url_for('dashboard_my_resumes') }}#letters">{{ icon("arrow-left", 16) }}<span>Back to My Resumes</span></a></p>
+
+            <header class="d-head">
+                <div>
+                    <h1>{{ row.title or 'Untitled cover letter' }}</h1>
+                    <p class="muted">{{ tpl.name }} template &middot; last updated {{ updated_label }}</p>
+                </div>
+                <div class="d-cta">
+                    <a class="btn btn-primary" href="{{ url_for('cover_letter_builder', id=row.id) }}">{{ icon("pencil", 18) }}<span>Edit</span></a>
+                    <div class="dl">
+                        <button type="button" class="btn btn-secondary" id="dl-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="dl-menu">
+                            <span>Download</span>{{ icon("chevron-down", 16) }}
+                        </button>
+                        <ul class="dl-menu" id="dl-menu" role="menu" hidden>
+                            <li role="none"><button type="button" role="menuitem" data-format="pdf"><strong>PDF</strong><small>Text-based document (.pdf)</small></button></li>
+                            <li role="none"><button type="button" role="menuitem" data-format="docx"><strong>Word</strong><small>Editable document (.docx)</small></button></li>
+                            <li role="none"><button type="button" role="menuitem" data-format="txt"><strong>Plain text</strong><small>For online forms (.txt)</small></button></li>
+                        </ul>
+                    </div>
+                    <form method="post" action="{{ url_for('dashboard_letter_duplicate', lid=row.id) }}">
+                        <button class="btn btn-secondary" type="submit">{{ icon("copy", 18) }}<span>Copy</span></button>
+                    </form>
+                    <form method="post"
+                          action="{{ url_for('dashboard_letter_delete', lid=row.id) }}"
+                          data-confirm="This permanently deletes this cover letter from your account."
+                          data-confirm-title="Delete this cover letter?"
+                          data-confirm-label="Delete">
+                        <button class="btn btn-secondary danger-text" type="submit">{{ icon("trash", 18) }}<span>Delete</span></button>
+                    </form>
+                </div>
+            </header>
+
+            {% with messages = get_flashed_messages() %}
+            {% if messages %}
+            <div class="d-alert" role="status">{{ icon("check", 18) }}<span>{{ messages[0] }}</span></div>
+            {% endif %}
+            {% endwith %}
+
+            {% if locked %}
+            <div class="d-alert" role="status">
+                {{ icon("crown", 18) }}
+                <span>This is the premium {{ tpl.name }} cover letter template. You can view it for free. To download, unlock it or upgrade to Pro.</span>
+                <button type="button" class="btn btn-primary sm" id="buy-tpl">Unlock for &#8377;{{ tpl.price }}</button>
+                <a class="btn btn-secondary sm" href="{{ url_for('pricing') }}#plans">Get Pro</a>
+            </div>
+            {% endif %}
+
+            <div class="view-grid">
+                <section class="view-paper" aria-label="Your cover letter preview">
+                    <div class="pp-stage" id="pp-stage">
+                        <div class="paper-box" id="paper-box">
+                            <div class="paper" id="paper"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <aside class="view-details" aria-label="What is in this cover letter">
+                    <div class="d-card">
+                        <h2 class="d-h3">Applying for</h2>
+                        <ul class="kv">
+                            <li><span>Position</span>{{ data.job.position or 'Not added' }}</li>
+                            <li><span>Company</span>{{ rc.company or 'Not added' }}</li>
+                            {% if rc.manager %}<li><span>Hiring manager</span>{{ rc.manager }}</li>{% endif %}
+                            {% if rc.location %}<li><span>Location</span>{{ rc.location }}</li>{% endif %}
+                            {% if data.date %}<li><span>Date</span>{{ data.date }}</li>{% endif %}
+                        </ul>
+                    </div>
+
+                    <div class="d-card">
+                        <h3 class="d-h3">From</h3>
+                        <p><strong>{{ s.name or 'No name added' }}</strong>{% if s.title %}<br><span class="muted">{{ s.title }}</span>{% endif %}</p>
+                        <ul class="kv">
+                            {% for label, val in (("Email", s.email), ("Phone", s.phone), ("Location", s.location), ("LinkedIn", s.linkedin)) if val %}
+                            <li><span>{{ label }}</span>{{ val }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+
+                    <div class="d-card">
+                        <h3 class="d-h3">The letter</h3>
+                        <p class="muted small">{{ data.body|wordcount }} words</p>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <div class="toasts" id="toasts" role="region" aria-label="Notifications"></div>
+    {% include 'partials/footer.html' %}
+
+    <script type="application/json" id="doc-data">{{ data|tojson }}</script>
+    <script type="application/json" id="tpl-data">{{ specs|tojson }}</script>
+    <script type="application/json" id="font-data">{{ fonts|tojson }}</script>
+
+    <script defer src="{{ url_for('static', filename='js/navbar.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/notify.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/rich-editor.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/cover-preview.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/pdf-download.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/celebrate.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/doc-view.js') }}"></script>
+</body>
+
+</html>

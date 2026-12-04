@@ -11,7 +11,8 @@
   Social links: fill linkedin_url below to show the LinkedIn icon.
 #}
 {% set linkedin_url = '' %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/footer.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/footer.css') }}" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="{{ url_for('static', filename='css/footer.css') }}"></noscript>
 <footer class="site-footer" data-ft="{{ footer_theme | default('none') }}" role="contentinfo">
     <div class="ft-wrap">
 

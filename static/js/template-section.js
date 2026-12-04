@@ -40,17 +40,15 @@ document.addEventListener('DOMContentLoaded', async function() {
     initBottomNav();
 
     try {
-        const res = await fetch('/api/templates');
-        const data = await res.json();
+        if (Array.isArray(window.__INITIAL_TEMPLATES__) && window.__INITIAL_TEMPLATES__.length > 0) {
+            TEMPLATES = window.__INITIAL_TEMPLATES__;
+        } else {
+            const res = await fetch('/api/templates');
+            const data = await res.json();
+            TEMPLATES = data.templates || [];
+            renderTemplatesGrid(TEMPLATES);
+        }
 
-        TEMPLATES = data.templates || [];
-        const userPlan = data.user_plan || 'Free';
-        console.log(`✅ Loaded ${TEMPLATES.length} templates. User Plan: ${userPlan}`);
-
-        // Render Templates Grid
-        renderTemplatesGrid(TEMPLATES);
-
-        // Hide Skeleton & Show Grid with Force Visible Style
         const skeleton = document.getElementById('skeletonLoader');
         const grid = document.getElementById('templatesGrid');
 
@@ -86,9 +84,9 @@ function renderTemplatesGrid(templates) {
         <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gray-800/60 mb-4 border border-gray-700">
             <i class="fas fa-search text-3xl text-gray-500"></i>
         </div>
-        <h3 class="text-xl font-bold text-white mb-2">No Templates Found</h3>
+        <h2 class="text-xl font-bold text-white mb-2">No Templates Found</h2>
         <p class="text-gray-400 text-sm mb-6">Try searching for "Modern", "Executive", or "ATS".</p>
-        <button onclick="resetFilters()" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-all font-semibold text-sm">
+        <button type="button" onclick="resetFilters()" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-all font-semibold text-sm badge-solid">
             Clear Filters
         </button>
     </div>
@@ -100,52 +98,57 @@ function renderTemplatesGrid(templates) {
 
         if (t.is_premium) {
             if (t.user_has_access) {
-                badgeHTML = `<div class="absolute top-3 right-3 bg-green-500 text-gray-900 text-[11px] font-bold px-3 py-1 rounded-full shadow-lg z-10"><i class="fas fa-check"></i> Owned</div>`;
+                badgeHTML = `<div class="absolute top-3 right-3 bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-bold px-3 py-1 rounded-full shadow-lg z-10"><i class="fas fa-check" aria-hidden="true"></i> Owned</div>`;
             } else {
-                badgeHTML = `<div class="absolute top-3 right-3 bg-amber-500 text-gray-900 text-[11px] font-bold px-3 py-1 rounded-full shadow-lg z-10"><i class="fas fa-crown"></i> ₹${t.price}</div>`;
+                badgeHTML = `<div class="absolute top-3 right-3 bg-amber-300 text-gray-900 text-[11px] font-bold px-3 py-1 rounded-full shadow-lg z-10"><i class="fas fa-crown" aria-hidden="true"></i> ₹${t.price}</div>`;
             }
         } else {
-            badgeHTML = `<div class="absolute top-3 right-3 bg-blue-600 text-white text-[11px] font-bold px-3 py-1 rounded-full shadow-lg z-10">Free</div>`;
+            badgeHTML = `<div class="badge-solid absolute top-3 right-3 bg-teal-700 text-white text-[11px] font-bold px-3 py-1 rounded-full shadow-lg z-10">Free</div>`;
         }
 
         if (t.user_has_access) {
             buttonHTML = `
                 <a href="/builder?template=${t.name}" 
-                   class="px-5 py-2.5 rounded-full font-bold shadow-lg transform hover:scale-105 transition-all flex items-center gap-2 bg-blue-600 text-white hover:bg-blue-700 text-sm">
-                    <i class="fas fa-pen-fancy"></i> <span>Use Template</span>
+                   class="px-5 py-2.5 rounded-full font-bold shadow-lg transform hover:scale-105 transition-all flex items-center gap-2 bg-teal-700 text-white hover:bg-teal-800 text-sm badge-solid">
+                    <i class="fas fa-pen-fancy" aria-hidden="true"></i> <span>Use Template</span>
                 </a>`;
         } else {
             buttonHTML = `
-                <button onclick="window.buySingleTemplate('${t.name}', ${t.price}, this)" 
-                        class="px-5 py-2.5 rounded-full font-bold shadow-lg transform hover:scale-105 transition-all flex items-center gap-2 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-sm">
-                    <i class="fas fa-lock"></i> <span>Unlock ₹${t.price}</span>
+                <button type="button" onclick="window.buySingleTemplate('${t.name}', ${t.price}, this)" 
+                        class="px-5 py-2.5 rounded-full font-bold shadow-lg transform hover:scale-105 transition-all flex items-center gap-2 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-sm badge-solid">
+                    <i class="fas fa-lock" aria-hidden="true"></i> <span>Unlock ₹${t.price}</span>
                 </button>`;
         }
 
-        // image_src comes from the server (resized Cloudinary URL, or a local file with ?v=<version> so it can be cached for a year)
-        const imageSrc = t.image_src || ((t.image_file && t.image_file.startsWith('http')) 
-            ? optimizeCloudinary(t.image_file, 480) 
+        // image_src comes from the server (resized Cloudinary URL, or a thumb .webp URL)
+        const imageSrc = t.thumb_src || t.image_src || ((t.image_file && t.image_file.startsWith('http')) 
+            ? optimizeCloudinary(t.image_file, 340) 
             : `/static/images/template-previews/${t.image_file || 'default.png'}`);
+
+        const isAboveFold = index < 4;
+        const imgAttrs = isAboveFold
+            ? (index === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="eager"')
+            : 'loading="lazy"';
 
         return `
         <div class="template-card relative rounded-2xl overflow-hidden group bg-slate-900/80 border border-slate-800 flex flex-col transition-all duration-300 hover:shadow-2xl hover:border-blue-500/50 w-full" data-category="${t.category}" style="display: flex !important; opacity: 1 !important; visibility: visible !important;">
             <div class="relative h-72 overflow-hidden bg-slate-950/60">
                 ${badgeHTML}
-                <img src="${imageSrc}" loading="lazy" decoding="async" 
+                <img src="${imageSrc}" ${imgAttrs} width="340" height="480" decoding="async" 
                      alt="${t.display_name}" 
                      class="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                      onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'300\\' height=\\'400\\' viewBox=\\'0 0 300 400\\'><rect width=\\'100%\\' height=\\'100%\\' fill=\\'%231e293b\\'/><text x=\\'50%\\' y=\\'50%\\' dominant-baseline=\\'middle\\' text-anchor=\\'middle\\' fill=\\'%2394a3b8\\' font-family=\\'sans-serif\\' font-size=\\'18\\'>${t.display_name}</text></svg>'">
                 <div class="template-card-actions absolute inset-0 bg-slate-950/80 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center gap-3 backdrop-blur-sm z-20">
-                    <button onclick="previewTemplate('${t.name}')" 
+                    <button type="button" onclick="previewTemplate('${t.name}')" 
                             class="preview-template w-11 h-11 bg-white/20 hover:bg-white text-white hover:text-slate-900 rounded-full flex items-center justify-center backdrop-blur-md transition-all transform hover:scale-110"
-                            title="Preview Template" data-template="${t.name}">
-                        <i class="fas fa-eye text-lg"></i>
+                            aria-label="Preview ${t.display_name} template" title="Preview Template" data-template="${t.name}">
+                        <i class="fas fa-eye text-lg" aria-hidden="true"></i>
                     </button>
                     ${buttonHTML}
                 </div>
             </div>
             <div class="p-4 border-t border-slate-800 bg-slate-900/90 z-30">
-                <h3 aria-level="2" class="font-bold text-base text-white truncate">${t.display_name}</h3>
+                <h3 class="font-bold text-base text-white truncate">${t.display_name}</h3>
                 <p class="text-xs text-gray-400 mt-1 line-clamp-2">${t.description || 'Professional ATS optimized resume template.'}</p>
             </div>
         </div>

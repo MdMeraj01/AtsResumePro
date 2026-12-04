@@ -40,7 +40,10 @@ _registered = set()
 
 
 def font_dir():
-    return Path(current_app.root_path) / "static" / FONT_DIR_NAME
+    try:
+        return Path(current_app.root_path) / "static" / FONT_DIR_NAME
+    except RuntimeError:
+        return Path(__file__).resolve().parent.parent.parent / "static" / FONT_DIR_NAME
 
 
 def font_for(font_id):

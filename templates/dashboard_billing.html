@@ -55,16 +55,25 @@
                 <div class="d-card">
                     <div class="d-table-wrap">
                         <table class="d-table orders">
-                            <thead><tr><th scope="col">Order</th><th scope="col">Item</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col">Date</th><th scope="col">Payment ID</th></tr></thead>
+                            <thead><tr><th scope="col">Order</th><th scope="col">Item</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col">Date</th><th scope="col">Receipt</th></tr></thead>
                             <tbody>
                                 {% for o in orders %}
                                 <tr>
                                     <th scope="row" data-label="Order">#{{ o.id }}</th>
                                     <td data-label="Item">{{ o.plan_name }}</td>
                                     <td data-label="Amount">&#8377;{{ o.amount }}</td>
-                                    <td data-label="Status"><span class="status {{ 'paid' if o.status == 'Success' else 'pending' }}">{{ o.status }}</span></td>
+                                    <td data-label="Status"><span class="status {{ 'paid' if o.status in ('Success', 'paid') else 'pending' }}">{{ o.status }}</span></td>
                                     <td data-label="Date">{{ o.created_at }}</td>
-                                    <td data-label="Payment ID" class="muted small">{{ o.transaction_id }}</td>
+                                    <td class="act" data-label="Receipt">
+                                        {% if o.status in ('Success', 'paid') and o.receipt_no %}
+                                        <span class="rc">
+                                            <a class="btn btn-secondary sm" href="{{ url_for('dashboard_receipt', tx_id=o.id) }}" download>{{ icon("download", 16) }}<span>Receipt</span></a>
+                                            <small class="muted">{{ o.receipt_no }}{% if o.transaction_id %} · {{ o.transaction_id }}{% endif %}</small>
+                                        </span>
+                                        {% else %}
+                                        <span class="muted small">{{ o.transaction_id or 'Pending' }}</span>
+                                        {% endif %}
+                                    </td>
                                 </tr>
                                 {% endfor %}
                             </tbody>

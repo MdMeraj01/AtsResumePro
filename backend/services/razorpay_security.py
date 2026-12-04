@@ -84,6 +84,14 @@ def expected_plan_amount_rupees(plan_name, cycle):
     return PLAN_PRICES.get(plan_key, {}).get(cycle_key)
 
 
+def _send_receipt_safe(cursor, user_id, tx_id, plan_label, amount, payment_id):
+    try:
+        from backend.services.receipt_service import send_receipt_after_fulfill
+        send_receipt_after_fulfill(cursor, user_id, tx_id, plan_label, amount, payment_id, background=True)
+    except Exception as exc:
+        log.warning("Receipt email dispatch warning: %s", exc)
+
+
 def fulfill_subscription_payment(conn, cursor, user_id, plan_name, cycle, expected_amount, payment_id):
     """Atomically activate plan & credits once per transaction_id. Returns True if newly fulfilled."""
     plan_cap = canonical_plan_name(plan_name, cycle)
@@ -109,6 +117,7 @@ def fulfill_subscription_payment(conn, cursor, user_id, plan_name, cycle, expect
         """,
         (user_id, plan_cap, expected_amount, payment_id),
     )
+    tx_id = getattr(cursor, "lastrowid", None) or 0
 
     try:
         cursor.execute("SELECT referred_by FROM users WHERE id = %s", (user_id,))
@@ -142,6 +151,7 @@ def fulfill_subscription_payment(conn, cursor, user_id, plan_name, cycle, expect
         log.warning("Referral bonus skipped: %s", ref_err)
 
     conn.commit()
+    _send_receipt_safe(cursor, user_id, tx_id, plan_cap, expected_amount, payment_id)
     return True
 
 
@@ -168,14 +178,17 @@ def fulfill_template_payment(conn, cursor, user_id, template_name, plan_type, fi
             (user_id, template_name, final_price, plan_type),
         )
 
+    tpl_label = f"Template ({plan_type.title()}): {template_name.title()}"
     cursor.execute(
         """
         INSERT INTO transactions (user_id, plan_name, amount, transaction_id, payment_method, status)
         VALUES (%s, %s, %s, %s, 'Razorpay', 'Success')
         """,
-        (user_id, f"Template ({plan_type.title()}): {template_name.title()}", final_price, payment_id),
+        (user_id, tpl_label, final_price, payment_id),
     )
+    tx_id = getattr(cursor, "lastrowid", None) or 0
     conn.commit()
+    _send_receipt_safe(cursor, user_id, tx_id, tpl_label, final_price, payment_id)
     return True
 
 
@@ -198,14 +211,17 @@ def fulfill_pack_payment(conn, cursor, user_id, pack_id, expected_amount, paymen
         """,
         (int(pack["ai"]), int(pack["downloads"]), user_id),
     )
+    pack_label = f"Top-Up: {pack['title']}"
     cursor.execute(
         """
         INSERT INTO transactions (user_id, plan_name, amount, transaction_id, payment_method, status)
         VALUES (%s, %s, %s, %s, 'Razorpay', 'Success')
         """,
-        (user_id, f"Top-Up: {pack['title']}", expected_amount, payment_id),
+        (user_id, pack_label, expected_amount, payment_id),
     )
+    tx_id = getattr(cursor, "lastrowid", None) or 0
     conn.commit()
+    _send_receipt_safe(cursor, user_id, tx_id, pack_label, expected_amount, payment_id)
     return True
 
 
