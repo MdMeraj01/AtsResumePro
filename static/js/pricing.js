@@ -55,6 +55,19 @@
         .then(function (x) {
           if (x.status === 401) { window.location.href = loginUrl; return null; }
           if (!x.ok || !x.j.success) throw new Error(x.j.message || x.j.error || "Unable to create order.");
+          if (x.j.demo) {
+            return postJSON("/api/verify-pack-payment", {
+              demo: true,
+              pack_id: packId,
+              razorpay_order_id: x.j.order_id,
+              razorpay_payment_id: "demo_pay_" + Date.now()
+            }).then(function (v) {
+              if (!v.ok || !v.j.success) throw new Error(v.j.message || "Demo verification failed.");
+              say(v.j.message || "Demo top-up added!", "success");
+              setTimeout(function () { window.location.reload(); }, 900);
+              return null;
+            });
+          }
           return loadRazorpayScript().then(function () { return x.j; });
         })
         .then(function (order) {
@@ -100,6 +113,21 @@
         .then(function (x) {
           if (x.status === 401) { window.location.href = loginUrl; return null; }
           if (!x.ok || !x.j.success) throw new Error(x.j.message || x.j.error || "Unable to start checkout.");
+          if (x.j.demo) {
+            return postJSON("/api/verify-template-payment", {
+              demo: true,
+              razorpay_order_id: x.j.order_id,
+              razorpay_payment_id: "demo_pay_" + Date.now(),
+              template_name: tid,
+              kind: kind,
+              plan_type: "single"
+            }).then(function (v) {
+              if (!v.ok || !v.j.success) throw new Error(v.j.message || "Demo verification failed.");
+              say(v.j.message || "Demo template unlocked!", "success");
+              setTimeout(function () { window.location.reload(); }, 900);
+              return null;
+            });
+          }
           return loadRazorpayScript().then(function () { return x.j; });
         })
         .then(function (order) {

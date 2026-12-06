@@ -106,14 +106,24 @@
                     </div>
                 </div>
 
+                {% if sandbox %}
+                <div class="mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-sm flex items-start gap-3">
+                    <i class="fas fa-flask text-amber-700 mt-1"></i>
+                    <div>
+                        <p class="font-bold">Demo Payment Mode Active (PAYMENTS_SANDBOX=1)</p>
+                        <p class="text-xs mt-1 text-amber-800">Razorpay gateway is bypassed for testing. Clicking Pay will simulate a demo payment and will <b>NOT</b> save any transaction or plan update to the database.</p>
+                    </div>
+                </div>
+                {% endif %}
+
                 <div class="text-sm text-slate-300 bg-blue-900/10 p-5 rounded-2xl border border-blue-500/20 flex items-start gap-4 leading-relaxed">
                     <i class="fas fa-shield-check text-blue-400 mt-1 text-lg"></i>
-                    <p>You will be securely redirected to Razorpay's encrypted payment gateway to complete your purchase. No payment data is stored on our servers.</p>
+                    <p>{% if sandbox %}Demo checkout mode enabled: click below to test the payment verification flow without charging any money or writing to DB.{% else %}You will be securely redirected to Razorpay's encrypted payment gateway to complete your purchase. No payment data is stored on our servers.{% endif %}</p>
                 </div>
 
                 <button onclick="payNow()" id="payBtn" class="w-full mt-10 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold py-5 rounded-2xl shadow-[0_10px_20px_rgba(79,70,229,0.2)] hover:shadow-[0_15px_30px_rgba(79,70,229,0.3)] transition-all flex items-center justify-center gap-3 text-xl transform active:scale-[0.98]">
-                    <i class="fas fa-lock text-base opacity-80"></i>
-                    <span>Pay ₹{{ amount }} Securely</span>
+                    <i class="fas {{ 'fa-flask' if sandbox else 'fa-lock' }} text-base opacity-80"></i>
+                    <span>{% if sandbox %}Complete Demo Payment (₹{{ amount }}){% else %}Pay ₹{{ amount }} Securely{% endif %}</span>
                     <i class="fas fa-arrow-right opacity-80"></i>
                 </button>
                 
@@ -154,6 +164,32 @@
 
                 if (!orderData.success) {
                     throw new Error(orderData.message || 'Failed to create order');
+                }
+
+                if (orderData.demo) {
+                    btn.innerHTML = '<i class="fas fa-flask fa-spin text-xl"></i> <span>Simulating Demo Payment...</span>';
+                    const demoRes = await fetch('/api/verify-razorpay-payment', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            demo: true,
+                            razorpay_order_id: orderData.order_id,
+                            razorpay_payment_id: 'demo_pay_' + Date.now(),
+                            plan: '{{ plan }}',
+                            cycle: '{{ cycle }}',
+                            amount: orderData.amount
+                        })
+                    });
+                    const demoData = await demoRes.json();
+                    if (!demoRes.ok || !demoData.success) {
+                        throw new Error(demoData.message || 'Demo verification failed');
+                    }
+                    btn.innerHTML = '<i class="fas fa-check-circle text-white text-xl"></i> <span>Demo Plan Activated!</span>';
+                    btn.classList.remove('from-blue-600', 'to-indigo-600');
+                    btn.classList.add('bg-emerald-700');
+                    alert('✅ ' + (demoData.message || 'Demo Payment Successful!'));
+                    window.location.href = demoData.redirect_url || '/dashboard/billing';
+                    return;
                 }
 
                 // 2. Setup Razorpay Options (With Custom QR/UPI Focus)

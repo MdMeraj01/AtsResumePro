@@ -277,6 +277,29 @@ window.initiateTemplateCheckout = async function(planType) {
             return;
         }
 
+        if (orderData.demo) {
+            const verifyRes = await fetch('/api/verify-template-payment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    demo: true,
+                    razorpay_order_id: orderData.order_id,
+                    razorpay_payment_id: 'demo_pay_' + Date.now(),
+                    template_name: selectedTemplateForBuy,
+                    plan_type: planType
+                })
+            });
+            const verifyData = await verifyRes.json();
+            hideLoader();
+            if (verifyRes.ok && verifyData.success) {
+                alert("✅ " + (verifyData.message || "Demo Template Unlocked!"));
+                location.reload();
+            } else {
+                alert("❌ Verification Failed: " + (verifyData.message || 'Demo error'));
+            }
+            return;
+        }
+
         const options = {
             "key": orderData.key_id,
             "amount": orderData.amount,

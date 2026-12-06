@@ -31,6 +31,20 @@ from backend.services.razorpay_security import (
     verify_webhook_signature_strict,
 )
 from backend.pdf.fonts import public_list as font_list
+from backend.services.demo_sandbox import (
+    apply_demo_user_overlay,
+    consume_demo_ai_credit,
+    consume_demo_download,
+    demo_orders_for_user,
+    demo_purchased_template_rows,
+    demo_unlocked_template_names,
+    dispatch_demo_receipt_email,
+    find_demo_order,
+    payments_sandbox_enabled,
+    record_demo_pack,
+    record_demo_subscription,
+    record_demo_template,
+)
 from backend.services.receipt_service import receipt_number, receipt_pdf_for_tx
 from backend.ai import ai_service
 from backend.ai.prompt_templates import TASKS as AI_TASKS
@@ -565,6 +579,9 @@ def _load_enriched_templates(user_id=None):
             cursor.execute("SELECT template_name FROM user_purchases WHERE user_id = %s", (user_id,))
             purchases = cursor.fetchall() or []
             purchased_templates = {p['template_name'] for p in purchases}
+            if payments_sandbox_enabled():
+                user_plan, _, _ = apply_demo_user_overlay(user_id, user_plan)
+                purchased_templates |= demo_unlocked_template_names(user_id)
     finally:
         conn.close()
 
@@ -923,6 +940,11 @@ def check_and_deduct_credits(user_id):
     user = cursor.fetchone()
     
     if user:
+        if payments_sandbox_enabled():
+            handled, demo_ok, demo_left = consume_demo_ai_credit(user_id, user['plan_type'], user['ai_credits'])
+            if handled:
+                conn.close()
+                return demo_ok, demo_left
         # 🟢 THE FIX: Agar plan Lifetime hai, toh credits kabhi kam nahi honge!
         if user['plan_type'] == 'Lifetime':
             conn.close()
@@ -958,7 +980,10 @@ def inject_user():
     # 🟢 Pehle Session me cached user check karo taaki har page par DB connection na kholna pade
     cached_user = session.get('cached_user_info')
     if cached_user and (time.time() - cached_user.get('cached_at', 0) < 600):
-        return dict(current_user=cached_user['data'])
+        u_cached = dict(cached_user['data'])
+        if payments_sandbox_enabled():
+            u_cached['plan_type'], _, _ = apply_demo_user_overlay(session['user_id'], u_cached.get('plan_type'))
+        return dict(current_user=u_cached)
 
     conn = None
     try:
@@ -982,6 +1007,9 @@ def inject_user():
                 'data': dict(user),
                 'cached_at': time.time()
             }
+            if payments_sandbox_enabled():
+                user = dict(user)
+                user['plan_type'], _, _ = apply_demo_user_overlay(session['user_id'], user.get('plan_type'))
         return dict(current_user=user)
     except Exception as e:
         print(f"Context Processor Error: {e}")
@@ -1032,9 +1060,11 @@ def _build_dashboard_context(user_id):
 
         raw_plan = user_data.get('plan_type')
         plan_type = 'Free' if (not raw_plan or str(raw_plan).strip().lower() in ('', 'none')) else str(raw_plan).strip().capitalize()
-        pro = is_pro_plan(plan_type) or is_pro_reward_active(user_data)
         ai_credits = int(user_data.get('ai_credits') or 0)
         resume_limit = int(user_data.get('resume_limit') if user_data.get('resume_limit') is not None else 3)
+        if payments_sandbox_enabled():
+            plan_type, ai_credits, resume_limit = apply_demo_user_overlay(user_id, plan_type, ai_credits, resume_limit)
+        pro = is_pro_plan(plan_type) or is_pro_reward_active(user_data)
         user_data['plan_type'] = plan_type
         user_data['resume_limit'] = resume_limit
         user_data['ai_credits'] = ai_credits
@@ -1142,7 +1172,9 @@ def _build_dashboard_context(user_id):
         purchased_templates, owned_resume, owned_cover = [], [], []
         try:
             cursor.execute("SELECT template_name, COALESCE(access_type, 'single') as access_type, DATE_FORMAT(purchase_date, '%%d %%b %%Y') as purchase_date FROM user_purchases WHERE user_id = %s ORDER BY purchase_date DESC", (user_id,))
-            purchased_templates = cursor.fetchall() or []
+            purchased_templates = list(cursor.fetchall() or [])
+            if payments_sandbox_enabled():
+                purchased_templates = demo_purchased_template_rows(user_id) + purchased_templates
             for p in purchased_templates:
                 tname = str(p.get('template_name') or '').strip().lower()
                 if tname.startswith('cover:'):
@@ -1189,6 +1221,8 @@ def _build_dashboard_context(user_id):
                 orders.append(row)
         except Exception as tx_err:
             print(f"Transactions fetch warning: {tx_err}")
+        if payments_sandbox_enabled():
+            orders = demo_orders_for_user(user_id) + list(orders)
 
         referral_count = 0
         try:
@@ -1295,10 +1329,17 @@ def _user_doc_entitlements(cursor, user_id):
     resume_ids, cover_ids = [], []
     cursor.execute("SELECT plan_type, pro_reward_until FROM users WHERE id = %s", (user_id,))
     u = cursor.fetchone()
+    raw_plan = u.get('plan_type') if u else 'Free'
+    if payments_sandbox_enabled():
+        raw_plan, _, _ = apply_demo_user_overlay(user_id, raw_plan)
     if u:
-        pro = is_pro_plan(u.get('plan_type')) or is_pro_reward_active(u)
+        pro = is_pro_plan(raw_plan) or is_pro_reward_active(u)
     cursor.execute("SELECT LOWER(template_name) as t_name FROM user_purchases WHERE user_id = %s", (user_id,))
-    for p in (cursor.fetchall() or []):
+    rows = list(cursor.fetchall() or [])
+    if payments_sandbox_enabled():
+        for name in demo_unlocked_template_names(user_id):
+            rows.append({'t_name': name})
+    for p in rows:
         name = (p.get('t_name') if isinstance(p, dict) else p[0]) or ''
         if name.startswith('cover:'):
             cover_ids.append(name.split(':', 1)[1])
@@ -1418,17 +1459,19 @@ def dashboard_receipt(tx_id):
     conn = get_db_connection()
     cursor = get_safe_cursor(conn)
     try:
-        cursor.execute(
-            """
-            SELECT id, user_id, plan_name, amount, transaction_id, payment_method, status,
-                   created_at as raw_created_at
-            FROM transactions
-            WHERE id = %s AND user_id = %s
-            LIMIT 1
-            """,
-            (tx_id, uid),
-        )
-        tx = cursor.fetchone()
+        tx = find_demo_order(uid, tx_id) if payments_sandbox_enabled() else None
+        if not tx:
+            cursor.execute(
+                """
+                SELECT id, user_id, plan_name, amount, transaction_id, payment_method, status,
+                       created_at as raw_created_at
+                FROM transactions
+                WHERE id = %s AND user_id = %s
+                LIMIT 1
+                """,
+                (tx_id, uid),
+            )
+            tx = cursor.fetchone()
         if not tx or str(tx.get('status') or '').strip().lower() not in ('success', 'paid'):
             return "Receipt not found", 404
         cursor.execute("SELECT full_name, email FROM users WHERE id = %s", (uid,))
@@ -1661,10 +1704,14 @@ def track_activity():
             cursor.execute("SELECT plan_type FROM users WHERE id = %s", (session['user_id'],))
             u_row = cursor.fetchone()
             u_plan = (u_row.get('plan_type') if isinstance(u_row, dict) else u_row[0]) if u_row else 'Free'
+            if payments_sandbox_enabled():
+                u_plan, _, _ = apply_demo_user_overlay(session['user_id'], u_plan)
             
             cursor.execute("SELECT id FROM user_purchases WHERE user_id = %s AND LOWER(template_name) = %s", 
                            (session['user_id'], template_name))
             purchased = cursor.fetchone()
+            if not purchased and payments_sandbox_enabled():
+                purchased = template_name in demo_unlocked_template_names(session['user_id'])
             
             if not is_pro_plan(u_plan) and not purchased:
                 return jsonify({'success': False, 'message': 'Strictly Restricted: Premium Template!'}), 403
@@ -1731,14 +1778,19 @@ def builder():
         if user_id:
             cursor.execute("SELECT plan_type FROM users WHERE id = %s", (user_id,))
             u = cursor.fetchone()
-            if u:
-                plan = (u['plan_type'] if isinstance(u, dict) else u[0]) or 'Free'
-                if is_pro_plan(plan):
-                    is_pro_user = True
+            plan = ((u['plan_type'] if isinstance(u, dict) else u[0]) or 'Free') if u else 'Free'
+            if payments_sandbox_enabled():
+                plan, _, _ = apply_demo_user_overlay(user_id, plan)
+            if is_pro_plan(plan):
+                is_pro_user = True
 
             cursor.execute("SELECT LOWER(template_name) as t_name FROM user_purchases WHERE user_id = %s", (user_id,))
             p_rows = cursor.fetchall()
             user_unlocked = [p['t_name'] if isinstance(p, dict) else p[0].lower() for p in p_rows]
+            if payments_sandbox_enabled():
+                for dtpl in demo_unlocked_template_names(user_id):
+                    if dtpl not in user_unlocked:
+                        user_unlocked.append(dtpl)
 
     except Exception as e:
         print(f"Builder route warning: {e}")
@@ -1790,6 +1842,8 @@ def _user_has_subscription(user_id):
         if not u:
             return False
         plan = u.get('plan_type') if isinstance(u, dict) else u[0]
+        if payments_sandbox_enabled():
+            plan, _, _ = apply_demo_user_overlay(user_id, plan)
         reward_until = u.get('pro_reward_until') if isinstance(u, dict) else u[1]
         return is_pro_plan(plan) or bool(reward_until and datetime.now() <= reward_until)
     except Exception as exc:
@@ -1869,10 +1923,18 @@ def _pricing_overview():
         if not u:
             return None
         plan_type = str(u.get('plan_type') or 'Free').strip()
+        ai_credits = int(u.get('ai_credits') or 0)
+        downloads = int(u.get('resume_limit') or 0)
+        if payments_sandbox_enabled():
+            plan_type, ai_credits, downloads = apply_demo_user_overlay(uid, plan_type, ai_credits, downloads)
         pro = is_pro_plan(plan_type)
         cursor.execute("SELECT LOWER(template_name) as t_name FROM user_purchases WHERE user_id = %s", (uid,))
         owned_resume, owned_cover = [], []
-        for r in (cursor.fetchall() or []):
+        purchase_rows = list(cursor.fetchall() or [])
+        if payments_sandbox_enabled():
+            for name in demo_unlocked_template_names(uid):
+                purchase_rows.append({'t_name': name})
+        for r in purchase_rows:
             name = (r['t_name'] if isinstance(r, dict) else r[0]) or ''
             if name.startswith('cover:'):
                 owned_cover.append(name.split(':', 1)[1])
@@ -1881,8 +1943,8 @@ def _pricing_overview():
         return {
             'plan_type': plan_type,
             'pro': pro,
-            'ai_credits': int(u.get('ai_credits') or 0),
-            'downloads': int(u.get('resume_limit') or 0),
+            'ai_credits': ai_credits,
+            'downloads': downloads,
             'owned': {'resume': owned_resume, 'cover': owned_cover},
         }
     except Exception as exc:
@@ -3178,10 +3240,13 @@ def export_pdf():
         cursor.execute("SELECT COALESCE(plan_type, 'Free') as plan_type, COALESCE(resume_limit, 3) as resume_limit FROM users WHERE id = %s", (session['user_id'],))
         user = cursor.fetchone()
 
-        current_plan = str(user['plan_type']).strip().capitalize() if user else 'Free'
+        db_plan = str(user['plan_type']).strip().capitalize() if user else 'Free'
         current_limit = int(user['resume_limit']) if user else 3
+        current_plan = db_plan
+        if payments_sandbox_enabled():
+            current_plan, _, current_limit = apply_demo_user_overlay(session['user_id'], db_plan, 0, current_limit)
 
-        if current_plan == 'Free' and current_limit <= 0:
+        if str(current_plan).lower() == 'free' and current_limit <= 0:
             return jsonify({'success': False, 'error': 'LIMIT_REACHED', 'message': 'Free limit over'}), 403
 
         data = request.get_json(silent=True) or {}
@@ -3214,7 +3279,9 @@ def export_pdf():
             return jsonify({'success': False, 'message': 'PDF generation failed on server.'}), 500
 
         # Limit deduction
-        if current_plan == 'Free':
+        if payments_sandbox_enabled() and consume_demo_download(session['user_id'], db_plan):
+            pass
+        elif current_plan == 'Free':
             cursor.execute("UPDATE users SET resume_limit = %s WHERE id = %s", (current_limit - 1, session['user_id']))
 
         # 🟢 SIRF WOHI TEMPLATE INCREMENT HOGA JO CHUNA GAYA HAI
@@ -3278,9 +3345,12 @@ def builder_export(fmt):
 
         cursor.execute("SELECT COALESCE(plan_type, 'Free') as plan_type, COALESCE(resume_limit, 3) as resume_limit FROM users WHERE id = %s", (session['user_id'],))
         user = cursor.fetchone()
-        current_plan = str(user['plan_type']).strip().capitalize() if user else 'Free'
+        db_plan = str(user['plan_type']).strip().capitalize() if user else 'Free'
         current_limit = int(user['resume_limit']) if user else 3
-        if current_plan == 'Free' and current_limit <= 0:
+        current_plan = db_plan
+        if payments_sandbox_enabled():
+            current_plan, _, current_limit = apply_demo_user_overlay(session['user_id'], db_plan, 0, current_limit)
+        if str(current_plan).lower() == 'free' and current_limit <= 0:
             return jsonify({'error': 'limit', 'message': 'You have used all your free downloads. Upgrade to keep downloading.',
                             'url': '/pricing', 'label': 'Get Pro'}), 402
 
@@ -3289,7 +3359,9 @@ def builder_export(fmt):
         if not out_bytes:
             return jsonify({'error': 'failed', 'message': 'Could not generate file.'}), 500
 
-        if current_plan == 'Free':
+        if payments_sandbox_enabled() and consume_demo_download(session['user_id'], db_plan):
+            pass
+        elif current_plan == 'Free':
             cursor.execute("UPDATE users SET resume_limit = %s WHERE id = %s", (current_limit - 1, session['user_id']))
         cursor.execute("UPDATE templates SET downloads = COALESCE(downloads, 0) + 1 WHERE LOWER(name) = %s", (template_name,))
         cursor.execute("INSERT INTO resume_activity (user_id, activity_type, details, created_at) VALUES (%s, %s, %s, NOW())",
@@ -3432,9 +3504,14 @@ def _cover_entitlements():
         cursor.execute("SELECT plan_type FROM users WHERE id = %s", (user_id,))
         u = cursor.fetchone()
         plan = str((u.get('plan_type') if isinstance(u, dict) else u[0]) or 'Free').strip() if u else 'Free'
+        if payments_sandbox_enabled():
+            plan, _, _ = apply_demo_user_overlay(user_id, plan)
         is_pro = is_pro_plan(plan)
         cursor.execute("SELECT LOWER(template_name) as t_name FROM user_purchases WHERE user_id = %s", (user_id,))
-        rows = cursor.fetchall() or []
+        rows = list(cursor.fetchall() or [])
+        if payments_sandbox_enabled():
+            for name in demo_unlocked_template_names(user_id):
+                rows.append({'t_name': name})
         unlocked = []
         for row in rows:
             val = (row['t_name'] if isinstance(row, dict) else row[0]) or ''
@@ -3466,8 +3543,14 @@ def _check_cover_template_access(conn, tid):
         cursor.execute("SELECT plan_type FROM users WHERE id = %s", (user_id,))
         u = cursor.fetchone()
         plan = str((u.get('plan_type') if isinstance(u, dict) else u[0]) or 'Free').strip() if u else 'Free'
+        if payments_sandbox_enabled():
+            plan, _, _ = apply_demo_user_overlay(user_id, plan)
         if is_pro_plan(plan):
             return True, None
+        if payments_sandbox_enabled():
+            unlocked = demo_unlocked_template_names(user_id)
+            if f"cover:{tid}" in unlocked or tid in unlocked:
+                return True, None
         cursor.execute(
             "SELECT id FROM user_purchases WHERE user_id = %s AND LOWER(template_name) IN (%s, %s) LIMIT 1",
             (user_id, f"cover:{tid}", tid),
@@ -3565,9 +3648,12 @@ def cover_letter_export(fmt):
 
         cursor.execute("SELECT COALESCE(plan_type, 'Free') as plan_type, COALESCE(resume_limit, 3) as resume_limit FROM users WHERE id = %s", (session['user_id'],))
         user = cursor.fetchone()
-        current_plan = str(user['plan_type']).strip().capitalize() if user else 'Free'
+        db_plan = str(user['plan_type']).strip().capitalize() if user else 'Free'
         current_limit = int(user['resume_limit']) if user else 3
-        if current_plan == 'Free' and current_limit <= 0:
+        current_plan = db_plan
+        if payments_sandbox_enabled():
+            current_plan, _, current_limit = apply_demo_user_overlay(session['user_id'], db_plan, 0, current_limit)
+        if str(current_plan).lower() == 'free' and current_limit <= 0:
             return jsonify({'error': 'limit', 'message': 'You have used all your free downloads. Upgrade to keep downloading.',
                             'url': '/pricing', 'label': 'Get Pro'}), 402
 
@@ -3576,7 +3662,9 @@ def cover_letter_export(fmt):
         if not out_bytes:
             return jsonify({'error': 'failed', 'message': 'Could not generate file.'}), 500
 
-        if current_plan == 'Free':
+        if payments_sandbox_enabled() and consume_demo_download(session['user_id'], db_plan):
+            pass
+        elif current_plan == 'Free':
             cursor.execute("UPDATE users SET resume_limit = %s WHERE id = %s", (current_limit - 1, session['user_id']))
         cursor.execute("INSERT INTO resume_activity (user_id, activity_type, details, created_at) VALUES (%s, %s, %s, NOW())",
                        (session['user_id'], activity_type, tid))
@@ -4289,7 +4377,7 @@ def get_templates():
 def create_template_order():
     if 'user_id' not in session:
         return jsonify({'error': 'Please login first'}), 401
-    if not razorpay_client:
+    if not payments_sandbox_enabled() and not razorpay_client:
         return jsonify({'success': False, 'message': 'Payment service is not configured.'}), 503
         
     try:
@@ -4313,6 +4401,18 @@ def create_template_order():
             
             final_price = base_price if plan_type == 'single' else (base_price * 3)
             amount_paise = int(round(final_price * 100)) # Razorpay needs paise
+
+            if payments_sandbox_enabled():
+                return jsonify({
+                    'success': True,
+                    'demo': True,
+                    'order_id': f"demo_tpl_{session['user_id']}_{secrets.token_hex(4)}",
+                    'amount': amount_paise,
+                    'currency': 'INR',
+                    'plan_type': plan_type,
+                    'template_name': stored_name,
+                    'kind': kind,
+                })
             
             receipt_id = f"tpl_{session['user_id']}_{secrets.token_hex(4)}"
             
@@ -4359,8 +4459,6 @@ def verify_payment():
 def verify_template_payment():
     if 'user_id' not in session:
         return jsonify({'error': 'Unauthorized'}), 401
-    if not razorpay_client or not RAZORPAY_KEY_SECRET:
-        return jsonify({'success': False, 'message': 'Payment service is not configured.'}), 503
 
     conn = None
     cursor = None
@@ -4368,6 +4466,58 @@ def verify_template_payment():
         data = request.get_json(silent=True) or {}
         order_id = str(data.get('razorpay_order_id') or '').strip()
         payment_id = str(data.get('razorpay_payment_id') or '').strip()
+
+        if payments_sandbox_enabled() and (data.get('demo') or order_id.startswith('demo_tpl_')):
+            plan_type = str(data.get('plan_type') or 'single').strip().lower()
+            if plan_type not in ('single', 'lifetime'):
+                return jsonify({'success': False, 'message': 'Invalid demo template order.'}), 400
+            kind = str(data.get('kind', '') or '').strip().lower()
+            raw_tpl = normalize_template_name(data.get('template_name'), default='')
+            if not raw_tpl:
+                return jsonify({'success': False, 'message': 'Missing demo template name.'}), 400
+            stored_name = f"cover:{raw_tpl}" if (kind == 'cover' and not raw_tpl.startswith('cover:')) else raw_tpl
+            base_price = float(data.get('amount') or 0) / 100.0 if data.get('amount') else 0.0
+            if base_price <= 0:
+                try:
+                    conn = get_db_connection()
+                    cursor = get_safe_cursor(conn)
+                    resolved_name, resolved_price, _ = _resolve_template_pricing(cursor, raw_tpl, kind=kind)
+                    if resolved_name:
+                        stored_name = resolved_name
+                    if resolved_price:
+                        base_price = resolved_price
+                except Exception:
+                    pass
+                finally:
+                    if cursor:
+                        cursor.close()
+                        cursor = None
+                    if conn:
+                        conn.close()
+                        conn = None
+            final_price = base_price if plan_type == 'single' else (base_price * 3)
+            demo_tx = record_demo_template(
+                session['user_id'],
+                stored_name,
+                plan_type,
+                final_price,
+                payment_id or f"demo_pay_{secrets.token_hex(4)}",
+            )
+            dispatch_demo_receipt_email(get_db_connection, get_safe_cursor, session['user_id'], demo_tx)
+            return jsonify({
+                'success': True,
+                'demo': True,
+                'saved_to_db': False,
+                'saved_to_admin': False,
+                'receipt_no': demo_tx['receipt_no'],
+                'receipt_url': url_for('dashboard_receipt', tx_id=demo_tx['id']),
+                'redirect_url': '/dashboard/billing',
+                'message': f'Demo Template Unlocked ({plan_type}) & Receipt Ready! (Not saved to Admin/DB)',
+            })
+
+        if not razorpay_client or not RAZORPAY_KEY_SECRET:
+            return jsonify({'success': False, 'message': 'Payment service is not configured.'}), 503
+
         signature = str(data.get('razorpay_signature') or '').strip()
 
         if not verify_payment_signature_strict(RAZORPAY_KEY_SECRET, order_id, payment_id, signature):
@@ -5425,8 +5575,10 @@ def check_download_limit():
 
         plan = (user.get('plan_type') or 'Free').capitalize() if user else 'Free'
         limits_left = user.get('resume_limit', 3) if user else 3
+        if payments_sandbox_enabled():
+            plan, _, limits_left = apply_demo_user_overlay(user_id, plan, 0, limits_left)
 
-        if plan == 'Free' and limits_left <= 0:
+        if str(plan).lower() == 'free' and limits_left <= 0:
             return jsonify({
                 'success': False, 
                 'error': 'LIMIT_REACHED', 
@@ -5467,6 +5619,7 @@ def checkout():
         plan_title=meta['title'],
         plan_short=meta['short'],
         plan_ai=meta['ai'],
+        sandbox=payments_sandbox_enabled(),
     )
 
 @app.route('/api/process-payment', methods=['POST'])
@@ -5500,8 +5653,6 @@ else:
 def create_razorpay_order():
     if 'user_id' not in session:
         return jsonify({'error': 'Unauthorized'}), 401
-    if not razorpay_client:
-        return jsonify({'success': False, 'message': 'Payment service is not configured.'}), 503
 
     try:
         data = request.get_json(silent=True) or {}
@@ -5510,6 +5661,20 @@ def create_razorpay_order():
         amount = expected_plan_amount_rupees(plan, cycle)
         if amount is None:
             return jsonify({'success': False, 'message': 'Invalid plan or billing cycle.'}), 400
+
+        if payments_sandbox_enabled():
+            return jsonify({
+                'success': True,
+                'demo': True,
+                'order_id': f"demo_order_{session['user_id']}_{secrets.token_hex(4)}",
+                'amount': int(amount * 100),
+                'currency': 'INR',
+                'plan': plan,
+                'cycle': cycle,
+            })
+
+        if not razorpay_client:
+            return jsonify({'success': False, 'message': 'Payment service is not configured.'}), 503
 
         order_data = {
             'amount': int(amount * 100),
@@ -5533,8 +5698,6 @@ def create_razorpay_order():
 def verify_razorpay_payment():
     if 'user_id' not in session:
         return jsonify({'error': 'Unauthorized'}), 401
-    if not razorpay_client or not RAZORPAY_KEY_SECRET:
-        return jsonify({'success': False, 'message': 'Payment service is not configured.'}), 503
 
     conn = None
     cursor = None
@@ -5542,6 +5705,36 @@ def verify_razorpay_payment():
         data = request.get_json(silent=True) or {}
         order_id = str(data.get('razorpay_order_id') or '').strip()
         payment_id = str(data.get('razorpay_payment_id') or '').strip()
+
+        if payments_sandbox_enabled() and (data.get('demo') or order_id.startswith('demo_order_')):
+            plan_name = str(data.get('plan') or 'monthly').strip().lower()
+            cycle = str(data.get('cycle') or ('one_time' if plan_name == 'lifetime' else plan_name)).strip().lower()
+            expected_amount = expected_plan_amount_rupees(plan_name, cycle)
+            if expected_amount is None:
+                return jsonify({'success': False, 'message': 'Invalid demo plan.'}), 400
+            demo_tx = record_demo_subscription(
+                session['user_id'],
+                plan_name,
+                cycle,
+                expected_amount,
+                payment_id or f"demo_pay_{secrets.token_hex(4)}",
+            )
+            dispatch_demo_receipt_email(get_db_connection, get_safe_cursor, session['user_id'], demo_tx)
+            return jsonify({
+                'success': True,
+                'demo': True,
+                'saved_to_db': False,
+                'saved_to_admin': False,
+                'plan_type': demo_tx['plan_name'],
+                'receipt_no': demo_tx['receipt_no'],
+                'receipt_url': url_for('dashboard_receipt', tx_id=demo_tx['id']),
+                'redirect_url': '/dashboard/billing',
+                'message': f"Demo Plan Activated ({demo_tx['plan_name']}) & Receipt Ready! (Not saved to Admin/DB)",
+            })
+
+        if not razorpay_client or not RAZORPAY_KEY_SECRET:
+            return jsonify({'success': False, 'message': 'Payment service is not configured.'}), 503
+
         signature = str(data.get('razorpay_signature') or '').strip()
         if not verify_payment_signature_strict(RAZORPAY_KEY_SECRET, order_id, payment_id, signature):
             return jsonify({'success': False, 'message': 'Payment verification failed!'}), 400
@@ -5687,8 +5880,6 @@ def razorpay_webhook():
 def create_pack_order():
     if 'user_id' not in session:
         return jsonify({'error': 'Please login first'}), 401
-    if not razorpay_client:
-        return jsonify({'success': False, 'message': 'Payment service is not configured.'}), 503
     try:
         data = request.get_json(silent=True) or {}
         pack_id = str(data.get('pack_id') or '').strip().lower()
@@ -5696,6 +5887,18 @@ def create_pack_order():
         if not pack:
             return jsonify({'success': False, 'message': 'Invalid top-up pack.'}), 400
         amount_paise = int(round(pack['price'] * 100))
+        if payments_sandbox_enabled():
+            return jsonify({
+                'success': True,
+                'demo': True,
+                'order_id': f"demo_pack_{session['user_id']}_{secrets.token_hex(4)}",
+                'amount': amount_paise,
+                'currency': 'INR',
+                'pack_id': pack_id,
+                'title': pack['title'],
+            })
+        if not razorpay_client:
+            return jsonify({'success': False, 'message': 'Payment service is not configured.'}), 503
         order = razorpay_client.order.create(data={
             'amount': amount_paise,
             'currency': 'INR',
@@ -5720,8 +5923,6 @@ def create_pack_order():
 def verify_pack_payment():
     if 'user_id' not in session:
         return jsonify({'error': 'Unauthorized'}), 401
-    if not razorpay_client or not RAZORPAY_KEY_SECRET:
-        return jsonify({'success': False, 'message': 'Payment service is not configured.'}), 503
 
     conn = None
     cursor = None
@@ -5729,6 +5930,33 @@ def verify_pack_payment():
         data = request.get_json(silent=True) or {}
         order_id = str(data.get('razorpay_order_id') or '').strip()
         payment_id = str(data.get('razorpay_payment_id') or '').strip()
+
+        if payments_sandbox_enabled() and (data.get('demo') or order_id.startswith('demo_pack_')):
+            pack_id = str(data.get('pack_id') or '').strip().lower()
+            pack = TOPUP_PACKS.get(pack_id)
+            if not pack:
+                return jsonify({'success': False, 'message': 'Invalid demo top-up order.'}), 400
+            demo_tx = record_demo_pack(
+                session['user_id'],
+                pack_id,
+                pack['price'],
+                payment_id or f"demo_pay_{secrets.token_hex(4)}",
+            )
+            dispatch_demo_receipt_email(get_db_connection, get_safe_cursor, session['user_id'], demo_tx)
+            return jsonify({
+                'success': True,
+                'demo': True,
+                'saved_to_db': False,
+                'saved_to_admin': False,
+                'receipt_no': demo_tx['receipt_no'],
+                'receipt_url': url_for('dashboard_receipt', tx_id=demo_tx['id']),
+                'redirect_url': '/dashboard/billing',
+                'message': f"Demo Top-Up Added ({pack['title']}) & Receipt Ready! (Not saved to Admin/DB)",
+            })
+
+        if not razorpay_client or not RAZORPAY_KEY_SECRET:
+            return jsonify({'success': False, 'message': 'Payment service is not configured.'}), 503
+
         signature = str(data.get('razorpay_signature') or '').strip()
         if not verify_payment_signature_strict(RAZORPAY_KEY_SECRET, order_id, payment_id, signature):
             return jsonify({'success': False, 'message': 'Payment verification failed!'}), 400

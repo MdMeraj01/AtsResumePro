@@ -46,6 +46,9 @@ def receipt_number(tx_row):
     """Deterministic human-readable receipt number for a transaction row."""
     tx_id = int(tx_row.get("id") or 0)
     dt = _parse_dt(tx_row.get("raw_created_at") or tx_row.get("created_at")) or datetime.now()
+    if tx_row.get("is_demo") or tx_id >= 900000000:
+        seq = max(1, tx_id - 900000000)
+        return f"DEMO-{dt.year}-{seq:04d}"
     return f"ATS-{dt.year}-{tx_id:06d}"
 
 
@@ -142,7 +145,7 @@ def _dispatch_brevo_email(payload):
     return False
 
 
-def send_receipt_after_fulfill(cursor, user_id, tx_id, plan_name, amount, payment_id, background=True):
+def send_receipt_after_fulfill(cursor, user_id, tx_id, plan_name, amount, payment_id, background=True, payment_method="Razorpay"):
     """Render receipt PDF and send payment confirmation + attached PDF via Brevo."""
     if not os.getenv("BREVO_API_KEY"):
         return False
@@ -158,13 +161,15 @@ def send_receipt_after_fulfill(cursor, user_id, tx_id, plan_name, amount, paymen
         if not buyer["email"]:
             return False
 
+        tx_id_int = int(tx_id or 0)
         tx_row = {
-            "id": int(tx_id or 0),
+            "id": tx_id_int,
             "plan_name": plan_name,
             "amount": amount,
             "transaction_id": payment_id,
-            "payment_method": "Razorpay",
+            "payment_method": payment_method,
             "raw_created_at": datetime.now(),
+            "is_demo": tx_id_int >= 900000000 or str(payment_method).lower().startswith("demo"),
         }
         d = receipt_data_for_tx(tx_row, buyer)
         pdf_bytes = render_receipt(d)

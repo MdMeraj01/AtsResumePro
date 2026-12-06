@@ -102,10 +102,22 @@ def check_user_template_access(conn, template_name):
 
         cursor.execute("SELECT plan_type FROM users WHERE id = %s", (session['user_id'],))
         user = cursor.fetchone()
-        plan = str(user.get('plan_type', 'Free')).strip().lower() if user else 'free'
+        raw_plan = str(user.get('plan_type', 'Free')).strip() if user else 'Free'
 
+        from backend.services.demo_sandbox import (
+            apply_demo_user_overlay,
+            demo_unlocked_template_names,
+            payments_sandbox_enabled,
+        )
+        if payments_sandbox_enabled():
+            raw_plan, _, _ = apply_demo_user_overlay(session['user_id'], raw_plan)
+
+        plan = str(raw_plan or 'Free').strip().lower()
         if plan in ['monthly', 'pro monthly', 'pro_monthly', 'yearly', 'pro yearly', 'pro_yearly', 'pro', 'standard', 'premium', 'lifetime']:
             return True, True, "PLAN_UNLOCKED", display_title
+
+        if payments_sandbox_enabled() and template_name in demo_unlocked_template_names(session['user_id']):
+            return True, True, "PURCHASED", display_title
 
         cursor.execute(
             "SELECT id FROM user_purchases WHERE user_id = %s AND LOWER(template_name) = %s",

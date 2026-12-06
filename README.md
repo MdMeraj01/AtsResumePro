@@ -6,6 +6,10 @@
 [![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)]()
 [![MySQL](https://img.shields.io/badge/MySQL-00000F?style=for-the-badge&logo=mysql&logoColor=white)]()
 
+
+For run program -> $env:PYTHONPATH="c:\Users\meraj\Desktop\RESume00\venv\Lib\site-packages"; & "C:\Program Files\Python314\python.exe" app.py
+
+
 **ATS Resume Builder Pro** is a comprehensive, AI-powered Software-as-a-Service (SaaS) platform designed to help job seekers create 100% Applicant Tracking System (ATS) compliant resumes. Integrated with Google Gemini 2.5 Flash and a secure Razorpay payment gateway, it offers a seamless experience from resume generation to premium template monetization.
 
 ---

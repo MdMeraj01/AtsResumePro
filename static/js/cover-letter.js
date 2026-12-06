@@ -137,8 +137,28 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         if (!x.ok || !x.j.success) throw new Error(x.j.message || x.j.error || "Could not start template checkout.");
+        if (x.j.demo) {
+          return ATS.api.post("/api/verify-template-payment", {
+            demo: true,
+            razorpay_order_id: x.j.order_id,
+            razorpay_payment_id: "demo_pay_" + Date.now(),
+            template_name: tid,
+            kind: "cover",
+            plan_type: "single"
+          }).then(function (r) { return r.json(); }).then(function (v) {
+            busyToast.dismiss();
+            if (!v.success) throw new Error(v.message || "Demo verification failed.");
+            ENT.cover = ENT.cover || [];
+            if (ENT.cover.indexOf(tid) === -1) ENT.cover.push(tid);
+            thumbsBuilt = false; $("#thumbs").textContent = "";
+            renderControls();
+            say(v.message || "Demo payment successful! Cover letter template unlocked.", null, "success");
+            return null;
+          });
+        }
         return loadRazorpayScript().then(function () { return x.j; });
       }).then(function (order) {
+        if (!order) return;
         busyToast.dismiss();
         var rzp = new window.Razorpay({
           key: order.key_id,
