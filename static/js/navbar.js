@@ -85,11 +85,55 @@ function toggleTheme() {}
 function applyTheme() {}
 function updateThemeIcons() {}
 
+function initRoutePrefetch() {
+    if (navigator.connection && navigator.connection.saveData) return;
+    const prefetched = new Set();
+    const skipPrefix = ['/logout', '/login', '/auth/', '/callback/', '/checkout', '/furqan', '/admin', '/dashboard/receipt', '/api/'];
+
+    function prefetchUrl(anchor) {
+        if (!anchor || anchor.hasAttribute('download')) return;
+        const href = anchor.getAttribute('href') || '';
+        if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) return;
+        let url;
+        try {
+            url = new URL(anchor.href, window.location.origin);
+        } catch (e) {
+            return;
+        }
+        if (url.origin !== window.location.origin) return;
+        if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+        if (skipPrefix.some(p => url.pathname.startsWith(p))) return;
+
+        const key = url.pathname + url.search;
+        if (prefetched.has(key) || prefetched.size >= 10) return;
+        prefetched.add(key);
+
+        const link = document.createElement('link');
+        link.rel = 'prefetch';
+        link.as = 'document';
+        link.href = key;
+        document.head.appendChild(link);
+    }
+
+    document.addEventListener('pointerenter', (e) => {
+        if (!e.target || typeof e.target.closest !== 'function') return;
+        const a = e.target.closest('a[href]');
+        if (a) prefetchUrl(a);
+    }, { capture: true, passive: true });
+
+    document.addEventListener('touchstart', (e) => {
+        if (!e.target || typeof e.target.closest !== 'function') return;
+        const a = e.target.closest('a[href]');
+        if (a) prefetchUrl(a);
+    }, { capture: true, passive: true });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     document.documentElement.classList.remove('dark');
     document.body.classList.remove('light-mode');
     setActiveNavLink();
     initSidebarNavigation();
+    initRoutePrefetch();
 });
 
 window.addEventListener('pageshow', setActiveNavLink);

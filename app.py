@@ -149,6 +149,13 @@ blog_cache = perf_utils.TTLCache(ttl=60)    # which blog columns/tables exist, s
 
 # Template list changes only when an admin edits it: cache it for a minute (cleared on admin writes).
 templates_cache = perf_utils.TTLCache(ttl=60)
+_user_ent_cache = perf_utils.TTLCache(ttl=20)
+
+def _invalidate_user_ent_cache(user_id=None):
+    if user_id is None:
+        _user_ent_cache.clear()
+    else:
+        _user_ent_cache.delete(f"u:{user_id}")
 
 _default_template_ensured = False
 _default_template_lock = threading.Lock()
@@ -259,12 +266,12 @@ SITE_CSP = (
 )
 
 _SENSITIVE_HTML_PREFIXES = ('/dashboard', '/checkout', '/login', '/furqan', '/admin', '/interview-prep')
-_maintenance_cache = perf_utils.TTLCache(ttl=3)
+_maintenance_cache = perf_utils.TTLCache(ttl=60)
 _MAINT_ALLOWED_PREFIXES = ('/static/', '/furqan', '/admin', '/api/admin/')
 
 
 def _set_maintenance_cache(enabled: bool):
-    _maintenance_cache.set('enabled', bool(enabled), ttl=3)
+    _maintenance_cache.set('enabled', bool(enabled), ttl=60)
 
 
 def _is_maintenance_mode() -> bool:
@@ -290,7 +297,7 @@ def _is_maintenance_mode() -> bool:
         if conn:
             try: conn.close()
             except Exception: pass
-    _maintenance_cache.set('enabled', enabled, ttl=3)
+    _maintenance_cache.set('enabled', enabled, ttl=60)
     return enabled
 
 
@@ -402,9 +409,10 @@ def add_cache_headers(response):
     # for Google to see this header, so these paths are NOT blocked in robots.txt)
     if path.startswith(NOINDEX_PREFIXES):
         response.headers['X-Robots-Tag'] = 'noindex, nofollow'
-    # any admin write may change templates -> drop the cached template list
+    # any admin write may change templates -> drop the cached template/user lists
     if request.method in ('POST', 'PUT', 'PATCH', 'DELETE') and path.startswith('/api/admin/'):
         templates_cache.clear()
+        _user_ent_cache.clear()
         page_cache.clear()
     # Gzip compressible payloads when client supports it
     if (
@@ -561,37 +569,130 @@ def template_image_src(image_file, thumb=False):
     return url_for('static', filename='images/template-previews/' + raw_name)
 
 
-def _load_enriched_templates(user_id=None):
-    """Return (enriched_templates_list, user_plan) for both /templates SSR and /api/templates."""
-    conn = get_db_connection()
-    cursor = get_safe_cursor(conn)
+def _cached_user_snapshot(user_id, existing_cursor=None):
+    """Return cached raw DB (plan_type, reward_active, purchased_list_lowercase) for user_id."""
+    if not user_id:
+        return 'Free', False, []
+    key = f"u:{user_id}"
+    cached = _user_ent_cache.peek(key)
+    if cached is not None:
+        return cached[0], cached[1], list(cached[2])
+
+    conn = None
+    cur = existing_cursor
+    raw_plan = 'Free'
+    reward_active = False
+    purchased = []
     try:
-        ensure_default_template_row(cursor, conn)
-        templates = _cached_template_rows(cursor)
-        purchased_templates = set()
-        user_plan = 'Free'
-
-        if user_id:
-            cursor.execute("SELECT plan_type FROM users WHERE id = %s", (user_id,))
-            user_row = cursor.fetchone()
-            if user_row:
-                user_plan = user_row['plan_type'] or 'Free'
-            cursor.execute("SELECT template_name FROM user_purchases WHERE user_id = %s", (user_id,))
-            purchases = cursor.fetchall() or []
-            purchased_templates = {p['template_name'] for p in purchases}
-            if payments_sandbox_enabled():
-                user_plan, _, _ = apply_demo_user_overlay(user_id, user_plan)
-                purchased_templates |= demo_unlocked_template_names(user_id)
+        if cur is None:
+            conn = get_db_connection()
+            cur = get_safe_cursor(conn)
+        cur.execute("SELECT plan_type, pro_reward_until FROM users WHERE id = %s", (user_id,))
+        u = cur.fetchone()
+        if u:
+            raw_plan = (u.get('plan_type') if isinstance(u, dict) else u[0]) or 'Free'
+            reward_active = bool(is_pro_reward_active(u))
+        cur.execute(
+            "SELECT LOWER(template_name) as tpl_key FROM user_purchases WHERE user_id = %s ORDER BY purchase_date DESC",
+            (user_id,),
+        )
+        seen = set()
+        for r in (cur.fetchall() or []):
+            k = ((r.get('tpl_key') if isinstance(r, dict) else r[0]) or '').strip().lower()
+            if k and k not in seen:
+                seen.add(k)
+                purchased.append(k)
+        _user_ent_cache.set(key, (raw_plan, reward_active, tuple(purchased)), ttl=20)
     finally:
-        conn.close()
+        if conn is not None:
+            if cur is not None:
+                try: cur.close()
+                except Exception: pass
+            try: conn.close()
+            except Exception: pass
+    return raw_plan, reward_active, purchased
 
-    pro = is_pro_plan(user_plan)
+
+def _effective_user_entitlements(user_id, existing_cursor=None):
+    """Return (effective_plan, is_pro_effective, ordered_purchased_keys) including sandbox demo overlay."""
+    if not user_id:
+        return 'Free', False, []
+    raw_plan, reward_active, db_keys = _cached_user_snapshot(user_id, existing_cursor=existing_cursor)
+    if payments_sandbox_enabled():
+        raw_plan, _, _ = apply_demo_user_overlay(user_id, raw_plan)
+        for dk in sorted(demo_unlocked_template_names(user_id)):
+            if dk and dk not in db_keys:
+                db_keys.append(dk)
+    eff_plan = str(raw_plan or 'Free').strip().capitalize()
+    return eff_plan, bool(is_pro_plan(eff_plan) or reward_active), db_keys
+
+
+def _cached_community_purchases(existing_cursor=None):
+    """Aggregate site-wide premium template purchase counts, cached for 25s."""
+    cached = templates_cache.peek('community_purchases')
+    if cached is not None:
+        return list(cached)
+    conn = None
+    cur = existing_cursor
+    out = []
+    try:
+        if cur is None:
+            conn = get_db_connection()
+            cur = get_safe_cursor(conn)
+        cur.execute("""
+            SELECT LOWER(template_name) as tpl_key, COUNT(*) as sold_count
+            FROM user_purchases
+            GROUP BY LOWER(template_name)
+            ORDER BY sold_count DESC, MAX(purchase_date) DESC
+            LIMIT 24
+        """)
+        for r in (cur.fetchall() or []):
+            tkey = ((r.get('tpl_key') if isinstance(r, dict) else r[0]) or '').strip()
+            cnt = int((r.get('sold_count') if isinstance(r, dict) else r[1]) or 0)
+            if tkey and cnt > 0:
+                out.append((tkey, cnt))
+        templates_cache.set('community_purchases', tuple(out), ttl=25)
+    finally:
+        if conn is not None:
+            if cur is not None:
+                try: cur.close()
+                except Exception: pass
+            try: conn.close()
+            except Exception: pass
+    return out
+
+
+def _load_enriched_templates(user_id=None, existing_cursor=None):
+    """Return (enriched_templates_list, user_plan) using cached metadata + zero duplicate DB hits."""
+    need_tpl_db = (not _default_template_ensured) or (templates_cache.peek('templates_all') is None)
+    need_user_db = bool(user_id) and (_user_ent_cache.peek(f"u:{user_id}") is None)
+
+    conn = None
+    cursor = existing_cursor
+    try:
+        if cursor is None and (need_tpl_db or need_user_db):
+            conn = get_db_connection()
+            cursor = get_safe_cursor(conn)
+        if need_tpl_db and cursor is not None:
+            ensure_default_template_row(cursor, conn)
+        templates = _cached_template_rows(cursor) if (cursor is not None or not need_tpl_db) else []
+        user_plan, pro, purchased_list = _effective_user_entitlements(user_id, existing_cursor=cursor)
+        purchased_templates = set(purchased_list)
+    finally:
+        if conn is not None:
+            if cursor is not None:
+                try: cursor.close()
+                except Exception: pass
+            try: conn.close()
+            except Exception: pass
+
     for t in templates:
         img = t.get('image_file')
         t['image_src'] = template_image_src(img, thumb=False)
         t['thumb_src'] = template_image_src(img, thumb=True)
         t['user_has_access'] = bool(
             not t['is_premium']
+            or str(t['name'] or '').strip().lower() in purchased_templates
             or t['name'] in purchased_templates
             or pro
             or (user_plan == 'Basic' and t.get('plan_level') == 'Basic')
@@ -1764,7 +1865,7 @@ def _format_live_template_entry(raw_key, count=0):
 
 
 def _get_live_template_purchases(user_id=None, existing_cursor=None):
-    """Aggregate real premium template purchases + logged-in viewer's unlocked list."""
+    """Aggregate real premium template purchases + logged-in viewer's unlocked list (cached fast path)."""
     items = []
     total_sold = 0
     viewer = {
@@ -1775,10 +1876,14 @@ def _get_live_template_purchases(user_id=None, existing_cursor=None):
         'unlocked_keys': [],
         'unlocked': [],
     }
+    need_names_db = templates_cache.peek('templates_all') is None
+    need_comm_db = templates_cache.peek('community_purchases') is None
+    need_user_db = bool(user_id) and (_user_ent_cache.peek(f"u:{user_id}") is None)
+
     conn = None
     cur = existing_cursor
     try:
-        if cur is None:
+        if cur is None and (need_names_db or need_comm_db or need_user_db):
             conn = get_db_connection()
             cur = get_safe_cursor(conn)
 
@@ -1791,18 +1896,7 @@ def _get_live_template_purchases(user_id=None, existing_cursor=None):
         except Exception:
             pass
 
-        cur.execute("""
-            SELECT LOWER(template_name) as tpl_key, COUNT(*) as sold_count
-            FROM user_purchases
-            GROUP BY LOWER(template_name)
-            ORDER BY sold_count DESC, MAX(purchase_date) DESC
-            LIMIT 24
-        """)
-        for r in (cur.fetchall() or []):
-            tkey = (r.get('tpl_key') if isinstance(r, dict) else r[0]) or ''
-            cnt = int((r.get('sold_count') if isinstance(r, dict) else r[1]) or 0)
-            if not tkey or cnt <= 0:
-                continue
+        for tkey, cnt in _cached_community_purchases(existing_cursor=cur):
             entry = _format_live_template_entry(tkey, cnt)
             if tkey in db_names:
                 entry['name'] = db_names[tkey]
@@ -1810,51 +1904,25 @@ def _get_live_template_purchases(user_id=None, existing_cursor=None):
             total_sold += cnt
 
         if user_id:
-            cur.execute("SELECT plan_type, pro_reward_until FROM users WHERE id = %s", (user_id,))
-            u = cur.fetchone()
-            raw_plan = (u.get('plan_type') if isinstance(u, dict) else u[0]) if u else 'Free'
-            if payments_sandbox_enabled():
-                raw_plan, _, _ = apply_demo_user_overlay(user_id, raw_plan)
-            viewer['plan_type'] = str(raw_plan or 'Free').strip().capitalize()
-            viewer['pro'] = bool(is_pro_plan(viewer['plan_type']) or (u and is_pro_reward_active(u)))
-
-            cur.execute(
-                "SELECT LOWER(template_name) as tpl_key FROM user_purchases WHERE user_id = %s ORDER BY purchase_date DESC",
-                (user_id,),
-            )
-            seen = set()
-            for r in (cur.fetchall() or []):
-                k = ((r.get('tpl_key') if isinstance(r, dict) else r[0]) or '').strip()
-                if k and k not in seen:
-                    seen.add(k)
-                    e = _format_live_template_entry(k, 1)
-                    if k in db_names:
-                        e['name'] = db_names[k]
-                    viewer['unlocked'].append(e)
-                    viewer['unlocked_keys'].append(k)
-            if payments_sandbox_enabled():
-                for dk in sorted(demo_unlocked_template_names(user_id)):
-                    if dk and dk not in seen:
-                        seen.add(dk)
-                        e = _format_live_template_entry(dk, 1)
-                        if dk in db_names:
-                            e['name'] = db_names[dk]
-                        viewer['unlocked'].append(e)
-                        viewer['unlocked_keys'].append(dk)
+            eff_plan, is_pro, unlocked_keys = _effective_user_entitlements(user_id, existing_cursor=cur)
+            viewer['plan_type'] = eff_plan
+            viewer['pro'] = is_pro
+            for k in unlocked_keys:
+                e = _format_live_template_entry(k, 1)
+                if k in db_names:
+                    e['name'] = db_names[k]
+                viewer['unlocked'].append(e)
+                viewer['unlocked_keys'].append(k)
             viewer['unlocked_count'] = len(viewer['unlocked'])
     except Exception as exc:
         print(f"Live template purchases warning: {exc}")
     finally:
         if conn is not None:
             if cur is not None:
-                try:
-                    cur.close()
-                except Exception:
-                    pass
-            try:
-                conn.close()
-            except Exception:
-                pass
+                try: cur.close()
+                except Exception: pass
+            try: conn.close()
+            except Exception: pass
 
     return {
         'total_sold': total_sold,
@@ -1903,32 +1971,20 @@ def builder():
     rid = request.args.get('id', type=int) or request.args.get('resume_id', type=int)
     tpl = normalize_template_name(request.args.get('template'), default='')
 
+    need_prem_db = templates_cache.peek('premium_names') is None
+    need_comm_db = templates_cache.peek('community_purchases') is None
+    need_user_db = bool(user_id) and (_user_ent_cache.peek(f"u:{user_id}") is None)
+
     conn = None
     cursor = None
     try:
-        conn = get_db_connection()
-        cursor = get_safe_cursor(conn)
+        if need_prem_db or need_comm_db or need_user_db:
+            conn = get_db_connection()
+            cursor = get_safe_cursor(conn)
 
-        # 1. Sirf premium template names nikalo
         premium_templates = _cached_premium_names(cursor)
-
-        # 2. Agar user logged in hai to Single Joined/Combined Query
         if user_id:
-            cursor.execute("SELECT plan_type FROM users WHERE id = %s", (user_id,))
-            u = cursor.fetchone()
-            plan = ((u['plan_type'] if isinstance(u, dict) else u[0]) or 'Free') if u else 'Free'
-            if payments_sandbox_enabled():
-                plan, _, _ = apply_demo_user_overlay(user_id, plan)
-            if is_pro_plan(plan):
-                is_pro_user = True
-
-            cursor.execute("SELECT LOWER(template_name) as t_name FROM user_purchases WHERE user_id = %s", (user_id,))
-            p_rows = cursor.fetchall()
-            user_unlocked = [p['t_name'] if isinstance(p, dict) else p[0].lower() for p in p_rows]
-            if payments_sandbox_enabled():
-                for dtpl in demo_unlocked_template_names(user_id):
-                    if dtpl not in user_unlocked:
-                        user_unlocked.append(dtpl)
+            _plan, is_pro_user, user_unlocked = _effective_user_entitlements(user_id, existing_cursor=cursor)
 
         live_purchases = _get_live_template_purchases(user_id, existing_cursor=cursor)
 
@@ -1959,16 +2015,35 @@ def builder():
 @guest_cached
 def templates_section():
     uid = session.get('user_id')
+    need_tpl_db = (not _default_template_ensured) or (templates_cache.peek('templates_all') is None)
+    need_comm_db = templates_cache.peek('community_purchases') is None
+    need_user_db = bool(uid) and (_user_ent_cache.peek(f"u:{uid}") is None)
+
+    conn = None
+    cursor = None
+    initial_templates, user_plan, live_purchases = [], 'Free', {}
     try:
-        initial_templates, user_plan = _load_enriched_templates(uid)
+        if need_tpl_db or need_comm_db or need_user_db:
+            conn = get_db_connection()
+            cursor = get_safe_cursor(conn)
+        initial_templates, user_plan = _load_enriched_templates(uid, existing_cursor=cursor)
+        live_purchases = _get_live_template_purchases(uid, existing_cursor=cursor)
     except Exception as exc:
         print(f"SSR templates preload skipped: {exc}")
-        initial_templates, user_plan = [], 'Free'
+        live_purchases = _get_live_template_purchases(uid, existing_cursor=cursor)
+    finally:
+        if cursor:
+            try: cursor.close()
+            except Exception: pass
+        if conn:
+            try: conn.close()
+            except Exception: pass
+
     return render_template(
         'templates.html',
         initial_templates=initial_templates,
         initial_user_plan=user_plan,
-        live_purchases=_get_live_template_purchases(uid),
+        live_purchases=live_purchases,
     )
 
 def _user_has_subscription(user_id):
@@ -4695,6 +4770,9 @@ def verify_template_payment():
             return jsonify({'success': False, 'message': err_msg}), 400
 
         newly_done = fulfill_template_payment(conn, cursor, user_id, stored_name, plan_type, final_price, payment_id)
+        if newly_done:
+            _invalidate_user_ent_cache(user_id)
+            templates_cache.clear()
         return jsonify({
             'success': True,
             'message': f'Template Unlocked for {plan_type}!' if newly_done else 'Payment already processed.'
@@ -5902,6 +5980,8 @@ def verify_razorpay_payment():
         conn = get_db_connection()
         cursor = get_safe_cursor(conn)
         newly_done = fulfill_subscription_payment(conn, cursor, user_id, plan_name, cycle, expected_amount, payment_id)
+        if newly_done:
+            _invalidate_user_ent_cache(user_id)
         return jsonify({
             'success': True,
             'message': 'Payment Verified & Plan Activated!' if newly_done else 'Payment already processed.'
@@ -5970,6 +6050,7 @@ def razorpay_webhook():
             conn = get_db_connection()
             cursor = get_safe_cursor(conn)
             fulfill_subscription_payment(conn, cursor, user_id, plan_name, cycle, expected_amount, payment_id)
+            _invalidate_user_ent_cache(user_id)
 
         # Case 2: Single / Lifetime Template purchase (notes.template + notes.access_type + notes.user)
         elif notes.get('template') and notes.get('user'):
@@ -5989,6 +6070,8 @@ def razorpay_webhook():
             if not ok_entity:
                 return '', 200
             fulfill_template_payment(conn, cursor, user_id, stored_name, plan_type, final_price, payment_id)
+            _invalidate_user_ent_cache(user_id)
+            templates_cache.clear()
 
         # Case 3: Top-Up Pack purchase (notes.pack + notes.user_id)
         elif notes.get('pack') and notes.get('user_id'):
@@ -6004,6 +6087,7 @@ def razorpay_webhook():
             conn = get_db_connection()
             cursor = get_safe_cursor(conn)
             fulfill_pack_payment(conn, cursor, user_id, pack_id, pack['price'], payment_id)
+            _invalidate_user_ent_cache(user_id)
     except Exception as e:
         if conn:
             conn.rollback()
@@ -6124,6 +6208,8 @@ def verify_pack_payment():
         conn = get_db_connection()
         cursor = get_safe_cursor(conn)
         newly_done = fulfill_pack_payment(conn, cursor, user_id, pack_id, pack['price'], payment_id)
+        if newly_done:
+            _invalidate_user_ent_cache(user_id)
         return jsonify({
             'success': True,
             'message': f"{pack['title']} added to your account!" if newly_done else 'Payment already processed.',

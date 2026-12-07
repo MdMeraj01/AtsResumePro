@@ -54,7 +54,7 @@ class PooledConnection:
 
 
 class ConnectionPool:
-    def __init__(self, factory, max_idle=6, max_age=1800, ping_after=30):
+    def __init__(self, factory, max_idle=6, max_age=1800, ping_after=120):
         self._factory = factory
         self._max_idle = max_idle
         self._max_age = max_age          # recycle connections older than 30 min
@@ -139,6 +139,10 @@ class TTLCache:
             if len(self._data) >= max_entries:
                 self._data.clear()          # tiny safety valve: never grow without limit
             self._data[key] = (time.time() + (self.ttl if ttl is None else ttl), value)
+
+    def delete(self, key):
+        with self._lock:
+            self._data.pop(key, None)
 
     def clear(self):
         with self._lock:

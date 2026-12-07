@@ -119,7 +119,13 @@
       .catch(function () {});
   }
 
-  refreshAll();
+  // SSR already rendered live data into HTML; defer background sync to idle + 20s poll
+  // so page navigation never fires a duplicate /api request during initial paint.
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(function () { setTimeout(refreshAll, 1500); }, { timeout: 3000 });
+  } else {
+    setTimeout(refreshAll, 2500);
+  }
   setInterval(refreshAll, 20000);
   document.addEventListener("ats:purchases-updated", refreshAll);
   document.addEventListener("visibilitychange", function () {
