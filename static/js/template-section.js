@@ -95,6 +95,9 @@ function renderTemplatesGrid(templates) {
     const cardsHTML = templates.map((t, index) => {
         let buttonHTML = '';
         let badgeHTML = '';
+        const customBadgeHTML = t.badge
+            ? `<div class="badge-solid absolute top-3 left-3 bg-emerald-600 text-white text-[11px] font-bold px-3 py-1 rounded-full shadow-lg z-10">${String(t.badge).replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>`
+            : '';
 
         if (t.is_premium) {
             if (t.user_has_access) {
@@ -131,8 +134,9 @@ function renderTemplatesGrid(templates) {
             : 'loading="lazy"';
 
         return `
-        <div class="template-card relative rounded-2xl overflow-hidden group bg-slate-900/80 border border-slate-800 flex flex-col transition-all duration-300 hover:shadow-2xl hover:border-blue-500/50 w-full" data-category="${t.category}" style="display: flex !important; opacity: 1 !important; visibility: visible !important;">
+        <div class="template-card relative rounded-2xl overflow-hidden group bg-slate-900/80 border border-slate-800 flex flex-col transition-all duration-300 hover:shadow-2xl hover:border-blue-500/50 w-full" data-category="${t.category}" data-badge="${(t.badge || '').replace(/"/g, '&quot;')}" style="display: flex !important; opacity: 1 !important; visibility: visible !important;">
             <div class="relative h-72 overflow-hidden bg-slate-950/60">
+                ${customBadgeHTML}
                 ${badgeHTML}
                 <img src="${imageSrc}" ${imgAttrs} width="340" height="480" decoding="async" 
                      alt="${t.display_name}" 
@@ -171,8 +175,9 @@ function initSearch() {
         cards.forEach(card => {
             const title = card.querySelector('h3')?.textContent.toLowerCase() || '';
             const category = card.getAttribute('data-category')?.toLowerCase() || '';
+            const badgeText = card.getAttribute('data-badge')?.toLowerCase() || '';
 
-            if (title.includes(term) || category.includes(term)) {
+            if (title.includes(term) || category.includes(term) || badgeText.includes(term)) {
                 card.classList.remove('hidden');
                 card.style.display = 'flex';
                 visibleCount++;

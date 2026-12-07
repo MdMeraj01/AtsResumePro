@@ -58,7 +58,10 @@ def _load_all():
         if spec["defaults"].get("font") not in FONT_BY_ID:
             spec["defaults"]["font"] = "arial"
         preview = raw.get("preview") or f"{PREVIEW_DIR}/{tid}.webp"
-        spec["preview"] = preview if (Path(current_app.root_path) / "static" / preview).exists() else None
+        if str(preview).startswith(("http://", "https://")):
+            spec["preview"] = str(preview)
+        else:
+            spec["preview"] = preview if (Path(current_app.root_path) / "static" / preview).exists() else None
         specs[tid] = spec
     return specs
 

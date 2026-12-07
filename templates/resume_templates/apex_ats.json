@@ -1,0 +1,64 @@
+{
+  "id": "apex_ats",
+  "name": "Apex ATS",
+  "description": "Single-column, 100% ATS-parseable executive resume with crisp emerald dividers, clear section hierarchy, and right-aligned dates.",
+  "defaults": {
+    "accent": "#0F766E",
+    "font": "worksans"
+  },
+  "layout": {
+    "type": "single"
+  },
+  "header": {
+    "align": "left",
+    "name_size": 24,
+    "name_case": "upper",
+    "name_weight": "bold",
+    "name_color": "#111827",
+    "title_case": "none",
+    "title_color": "accent",
+    "title_italic": false,
+    "contact": "line",
+    "rule": {
+      "color": "accent",
+      "width": 1.5
+    }
+  },
+  "section": {
+    "case": "upper",
+    "size": 10.5,
+    "color": "accent",
+    "style": "rule",
+    "rule_color": "#CBD5E1",
+    "rule_width": 0.9,
+    "titles": {
+      "summary": "Professional Summary",
+      "experience": "Work Experience",
+      "education": "Education",
+      "skills": "Core Competencies",
+      "projects": "Key Projects",
+      "certs": "Certifications"
+    }
+  },
+  "entry": {
+    "dates": "right",
+    "head_color": "#111827",
+    "sub_color": "#334155",
+    "sub_italic": true
+  },
+  "skills": {
+    "style": "lines",
+    "columns": 2
+  },
+  "body": {
+    "size": 9.8,
+    "ink": "#1E293B",
+    "muted": "#475569"
+  },
+  "gap": 10,
+  "photo": null,
+  "preview": "images/template-previews/professional.webp",
+  "premium": false,
+  "price": 0,
+  "label": "Apex ATS"
+}

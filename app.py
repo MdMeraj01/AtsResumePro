@@ -4799,11 +4799,15 @@ def add_template():
     
     try:
         name = (request.form.get('name') or '').strip().lower()
-        display_name = request.form.get('display_name')
-        category = request.form.get('category')
-        description = request.form.get('description')
-        badge = request.form.get('badge')
-        is_premium = request.form.get('is_premium') == 'true'
+        display_name = (request.form.get('display_name') or '').strip()
+        category = (request.form.get('category') or 'professional').strip().lower()
+        description = (request.form.get('description') or '').strip()
+        badge = (request.form.get('badge') or '').strip()
+        is_premium = str(request.form.get('is_premium') or '').strip().lower() in ('true', '1', 'yes', 'on')
+        try:
+            price_val = max(0, int(float(request.form.get('price') or 0)))
+        except (TypeError, ValueError):
+            price_val = 0
         position = request.form.get('position')
         
         json_spec = (request.form.get('json_spec') or request.form.get('spec_json') or '').strip()
@@ -4815,8 +4819,11 @@ def add_template():
         if json_spec and len(json_spec) > 200_000:
             return jsonify({'success': False, 'message': 'Template file too large.'}), 400
         
-        # Direct URL fetch from Form
-        image_url = request.form.get('image_url') or f"{name}.png"
+        # Keep Cloudinary / external HTTPS URLs untouched; only normalize local 127.0.0.1/localhost dev paths
+        raw_img_url = (request.form.get('image_url') or '').strip()
+        if ('127.0.0.1' in raw_img_url or 'localhost' in raw_img_url) and '/static/images/template-previews/' in raw_img_url:
+            raw_img_url = raw_img_url.split('/static/images/template-previews/', 1)[1].lstrip('/')
+        image_url = raw_img_url or f"{name}.png"
 
         # Save JSON template spec (cloned from default if not supplied)
         json_path = os.path.join(app.root_path, 'templates/resume_templates', f"{name}.json")
@@ -4827,44 +4834,108 @@ def add_template():
                 return jsonify({'success': False, 'message': 'Invalid JSON spec syntax.'}), 400
             if not isinstance(spec_obj, dict):
                 return jsonify({'success': False, 'message': 'JSON spec must be a JSON object.'}), 400
-            spec_obj['id'] = name
-            spec_obj.setdefault('label', display_name or name.title())
-            with open(json_path, "w", encoding="utf-8") as f:
-                json.dump(spec_obj, f, indent=2)
-        elif not os.path.exists(json_path):
-            base_spec = dict(get_spec('default'))
-            base_spec['id'] = name
-            base_spec['label'] = display_name or name.title()
-            with open(json_path, "w", encoding="utf-8") as f:
-                json.dump(base_spec, f, indent=2)
+        elif os.path.exists(json_path):
+            with open(json_path, "r", encoding="utf-8") as f:
+                spec_obj = json.load(f)
+        else:
+            spec_obj = dict(get_spec('default'))
+
+        spec_obj['id'] = name
+        spec_obj['name'] = display_name or spec_obj.get('name') or name.title()
+        spec_obj['label'] = display_name or spec_obj.get('label') or name.title()
+        if description:
+            spec_obj['description'] = description
+        spec_obj['premium'] = bool(is_premium)
+        spec_obj['price'] = int(price_val)
+        if raw_img_url.startswith(('http://', 'https://')):
+            spec_obj['preview'] = raw_img_url
+        elif not spec_obj.get('preview') and raw_img_url:
+            spec_obj['preview'] = f"images/template-previews/{raw_img_url}"
+        with open(json_path, "w", encoding="utf-8") as f:
+            json.dump(spec_obj, f, indent=2)
 
         # Database Insertion
         conn = get_db_connection()
-        cursor = conn.cursor()
-        
-        sort_order = 0
-        if position == 'start':
-            cursor.execute("SELECT MAX(sort_order) as max_val FROM templates")
-            result = cursor.fetchone()
-            max_val = result['max_val'] if result and result['max_val'] else 0
-            sort_order = max_val + 10
+        cursor = get_safe_cursor(conn)
+        try:
+            sort_order = 0
+            if position == 'start':
+                cursor.execute("SELECT MAX(sort_order) as max_val FROM templates")
+                result = cursor.fetchone()
+                max_val = result['max_val'] if result and result['max_val'] else 0
+                sort_order = max_val + 10
 
-        cursor.execute("""
-            INSERT INTO templates 
-            (name, display_name, category, description, image_file, badge, is_premium, sort_order)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-        """, (name, display_name, category, description, image_url, badge, is_premium, sort_order))
+            insert_sql = """
+                INSERT INTO templates
+                (name, display_name, category, description, image_file, badge, is_premium, price, sort_order)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """
+            insert_vals = (name, display_name or name.title(), category, description, image_url, badge, is_premium, price_val, sort_order)
+            try:
+                cursor.execute(insert_sql, insert_vals)
+            except pymysql.err.DataError as data_err:
+                if getattr(data_err, 'args', [None])[0] == 1406:
+                    cursor.execute("ALTER TABLE templates MODIFY COLUMN image_file TEXT NULL")
+                    cursor.execute(insert_sql, insert_vals)
+                else:
+                    raise
+
+            conn.commit()
+            templates_cache.clear()
+            page_cache.clear()
+        finally:
+            cursor.close()
+            conn.close()
         
-        conn.commit()
-        conn.close()
-        
-        return jsonify({'success': True, 'message': 'Template created with Image URL successfully!'})
+        return jsonify({'success': True, 'message': 'Template published with Cloudinary preview & pricing!'})
 
     except Exception as e:
         print(f"Add Template Error: {e}")
         return jsonify({'success': False, 'message': 'Could not create template.'}), 500
-    
-# 3. Toggle Premium / Edit Template
+
+
+@app.route('/api/admin/template/<int:tpl_id>', methods=['GET'])
+@admin_required(super_only=False)
+def get_admin_template_detail(tpl_id):
+    if 'admin_id' not in session:
+        return jsonify({'error': 'Unauthorized'}), 401
+    conn = get_db_connection()
+    cursor = get_safe_cursor(conn)
+    try:
+        cursor.execute("SELECT * FROM templates WHERE id = %s LIMIT 1", (tpl_id,))
+        row = cursor.fetchone()
+        if not row:
+            return jsonify({'success': False, 'message': 'Template not found'}), 404
+        name = str(row.get('name') or '').strip().lower()
+        json_path = os.path.join(app.root_path, 'templates/resume_templates', f"{name}.json")
+        json_spec_str = ''
+        if name and re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,39}", name) and os.path.exists(json_path):
+            try:
+                with open(json_path, 'r', encoding='utf-8') as f:
+                    json_spec_str = f.read()
+            except Exception:
+                json_spec_str = ''
+        return jsonify({
+            'success': True,
+            'template': {
+                'id': row['id'],
+                'name': name,
+                'display_name': row.get('display_name') or '',
+                'category': row.get('category') or 'professional',
+                'description': row.get('description') or '',
+                'image_file': row.get('image_file') or '',
+                'badge': row.get('badge') or '',
+                'is_premium': bool(row.get('is_premium')),
+                'price': int(float(row.get('price') or 0)),
+            },
+            'json_spec': json_spec_str,
+        })
+    finally:
+        cursor.close()
+        conn.close()
+
+
+# 3. Toggle Premium / Full Edit Template (DB + JSON spec + Cloudinary URL + Price)
 @app.route('/api/admin/update-template', methods=['POST'])
 @admin_required(super_only=False)
 def update_template():
@@ -4874,23 +4945,94 @@ def update_template():
     tpl_id = data.get('id')
     if not tpl_id:
         return jsonify({'success': False, 'message': 'Template ID required.'}), 400
-    category = str(data.get('category') or '').strip()
+
+    display_name = str(data.get('display_name') or '').strip()
+    category = str(data.get('category') or '').strip().lower()
     description = str(data.get('description') or '').strip()
-    conn = get_db_connection()
-    cursor = conn.cursor()
+    badge = str(data.get('badge') or '').strip()
+    is_premium = bool(data.get('is_premium'))
     try:
-        cursor.execute("""
-            UPDATE templates 
+        price_val = max(0, int(float(data.get('price') if data.get('price') is not None else 0)))
+    except (TypeError, ValueError):
+        price_val = None
+    raw_img_url = str(data.get('image_url') or '').strip()
+    if ('127.0.0.1' in raw_img_url or 'localhost' in raw_img_url) and '/static/images/template-previews/' in raw_img_url:
+        raw_img_url = raw_img_url.split('/static/images/template-previews/', 1)[1].lstrip('/')
+
+    json_spec = str(data.get('json_spec') or '').strip()
+    spec_obj = None
+    if json_spec:
+        if len(json_spec) > 200_000:
+            return jsonify({'success': False, 'message': 'Template JSON too large.'}), 400
+        try:
+            spec_obj = json.loads(json_spec)
+        except ValueError:
+            return jsonify({'success': False, 'message': 'Invalid JSON spec syntax.'}), 400
+        if not isinstance(spec_obj, dict):
+            return jsonify({'success': False, 'message': 'JSON spec must be a JSON object.'}), 400
+
+    conn = get_db_connection()
+    cursor = get_safe_cursor(conn)
+    try:
+        cursor.execute("SELECT name, display_name, category, description, image_file, price FROM templates WHERE id = %s LIMIT 1", (tpl_id,))
+        existing = cursor.fetchone()
+        if not existing:
+            return jsonify({'success': False, 'message': 'Template not found.'}), 404
+
+        tpl_name = str(existing.get('name') or '').strip().lower()
+        final_display = display_name or existing.get('display_name') or tpl_name.title()
+        final_category = category or existing.get('category') or 'professional'
+        final_desc = description if 'description' in data else (existing.get('description') or '')
+        final_img = raw_img_url if 'image_url' in data and raw_img_url else (existing.get('image_file') or f"{tpl_name}.png")
+        final_price = price_val if price_val is not None else int(float(existing.get('price') or 0))
+
+        update_sql = """
+            UPDATE templates
             SET display_name=%s,
-                category=COALESCE(NULLIF(%s, ''), category),
-                description=COALESCE(NULLIF(%s, ''), description),
+                category=%s,
+                description=%s,
+                image_file=%s,
                 is_premium=%s,
+                price=%s,
                 badge=%s
             WHERE id=%s
-        """, (data.get('display_name'), category, description, bool(data.get('is_premium')), data.get('badge') or '', tpl_id))
+        """
+        update_vals = (final_display, final_category, final_desc, final_img, is_premium, final_price, badge, tpl_id)
+        try:
+            cursor.execute(update_sql, update_vals)
+        except pymysql.err.DataError as data_err:
+            if getattr(data_err, 'args', [None])[0] == 1406:
+                cursor.execute("ALTER TABLE templates MODIFY COLUMN image_file TEXT NULL")
+                cursor.execute(update_sql, update_vals)
+            else:
+                raise
+
+        if tpl_name and re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,39}", tpl_name):
+            json_path = os.path.join(app.root_path, 'templates/resume_templates', f"{tpl_name}.json")
+            if spec_obj is None and os.path.exists(json_path):
+                try:
+                    with open(json_path, 'r', encoding='utf-8') as f:
+                        spec_obj = json.load(f)
+                except Exception:
+                    spec_obj = None
+            if isinstance(spec_obj, dict):
+                spec_obj['id'] = tpl_name
+                spec_obj['name'] = final_display
+                spec_obj['label'] = final_display
+                spec_obj['description'] = final_desc
+                spec_obj['premium'] = bool(is_premium)
+                spec_obj['price'] = int(final_price)
+                if str(final_img).startswith(('http://', 'https://')):
+                    spec_obj['preview'] = final_img
+                with open(json_path, 'w', encoding='utf-8') as f:
+                    json.dump(spec_obj, f, indent=2)
+
         conn.commit()
-        return jsonify({'success': True})
+        templates_cache.clear()
+        page_cache.clear()
+        return jsonify({'success': True, 'message': 'Template updated completely!'})
     finally:
+        cursor.close()
         conn.close()
 
 # 4. Delete Template

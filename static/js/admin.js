@@ -755,6 +755,8 @@ async function handleAddTemplate(e) {
         formData.append('position', document.getElementById('newTempPosition').value);
         formData.append('badge', document.getElementById('newTempBadge').value);
         formData.append('is_premium', document.getElementById('newTempPremium').checked);
+        const newPriceEl = document.getElementById('newTempPrice');
+        formData.append('price', newPriceEl ? (newPriceEl.value || '0') : '0');
         const jsonSpecEl = document.getElementById('newTempJsonSpec');
         const jsonSpecVal = jsonSpecEl ? jsonSpecEl.value.trim() : '';
         if (jsonSpecVal) {
@@ -793,36 +795,86 @@ async function handleAddTemplate(e) {
     }
 }
 
-function openEditTemplateModal(id, name, cat, isPremium, badge) {
+async function openEditTemplateModal(id) {
     document.getElementById('editTempDbId').value = id;
-    document.getElementById('editTempName').value = name;
-    window._editTempCat = (cat && cat !== 'None') ? cat : '';
-    document.getElementById('editTempBadge').value = badge === 'None' ? '' : badge;
-    document.getElementById('editTempPremium').checked = (isPremium === 'True' || isPremium === true || isPremium === '1');
+    document.getElementById('editTempSystemId').textContent = 'Loading...';
+    document.getElementById('editTempJsonSpec').value = '';
     document.getElementById('editTemplateModal').classList.remove('hidden');
+
+    try {
+        const res = await fetch(`/api/admin/template/${id}`);
+        const data = await res.json();
+        if (!data.success || !data.template) {
+            alert("Failed to load template details");
+            return;
+        }
+        const t = data.template;
+        document.getElementById('editTempSystemId').textContent = t.name || '-';
+        document.getElementById('editTempName').value = t.display_name || '';
+        document.getElementById('editTempCat').value = (t.category || 'professional').toLowerCase();
+        document.getElementById('editTempImageUrl').value = t.image_file || '';
+        document.getElementById('editTempPrice').value = Number(t.price || 0);
+        document.getElementById('editTempDesc').value = t.description || '';
+        document.getElementById('editTempPremium').checked = Boolean(t.is_premium);
+        const badgeVal = t.badge || '';
+        document.getElementById('editTempBadge').value = badgeVal;
+        const badgeSel = document.getElementById('editTempBadgeSelect');
+        if (badgeSel) {
+            const known = ['', 'ATS Friendly', 'New', 'Popular', 'Premium'];
+            badgeSel.value = known.includes(badgeVal) ? badgeVal : '__custom__';
+        }
+        document.getElementById('editTempJsonSpec').value = data.json_spec || '';
+    } catch (err) {
+        console.error('Load template error:', err);
+        alert('Error loading template details');
+    }
 }
 
 async function handleEditTemplate(e) {
     e.preventDefault();
-    const data = {
-        id: document.getElementById('editTempDbId').value,
-        display_name: document.getElementById('editTempName').value,
-        category: window._editTempCat || '',
-        is_premium: document.getElementById('editTempPremium').checked,
-        badge: document.getElementById('editTempBadge').value
-    };
+    const jsonSpecVal = (document.getElementById('editTempJsonSpec').value || '').trim();
+    if (jsonSpecVal) {
+        try { JSON.parse(jsonSpecVal); } catch (_) {
+            alert("Invalid JSON Spec syntax. Please fix JSON formatting before saving.");
+            return;
+        }
+    }
 
-    const res = await fetch('/api/admin/update-template', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-    });
+    const btn = document.getElementById('editTempSubmitBtn');
+    const oldText = btn ? btn.innerText : 'Update';
+    if (btn) { btn.disabled = true; btn.innerText = 'Saving...'; }
 
-    const result = await res.json();
-    if (result.success) {
-        location.reload();
-    } else {
+    try {
+        const data = {
+            id: document.getElementById('editTempDbId').value,
+            display_name: document.getElementById('editTempName').value.trim(),
+            category: document.getElementById('editTempCat').value,
+            image_url: document.getElementById('editTempImageUrl').value.trim(),
+            price: Number(document.getElementById('editTempPrice').value || 0),
+            description: document.getElementById('editTempDesc').value.trim(),
+            is_premium: document.getElementById('editTempPremium').checked,
+            badge: document.getElementById('editTempBadge').value.trim(),
+            json_spec: jsonSpecVal
+        };
+
+        const res = await fetch('/api/admin/update-template', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+
+        const result = await res.json();
+        if (result.success) {
+            alert("✅ Template updated successfully!");
+            location.reload();
+        } else {
+            alert("Update Failed: " + (result.message || 'Unknown error'));
+        }
+    } catch (err) {
+        console.error('Update template error:', err);
         alert("Update Failed");
+    } finally {
+        if (btn) { btn.disabled = false; btn.innerText = oldText; }
     }
 }
 

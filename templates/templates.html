@@ -171,8 +171,11 @@
             </button>
         </div>
         {% for t in initial_templates or [] %}
-        <div class="template-card relative rounded-2xl overflow-hidden group bg-slate-900/80 border border-slate-800 flex flex-col transition-all duration-300 hover:shadow-2xl hover:border-blue-500/50 w-full" data-category="{{ t.category }}" style="display: flex !important; opacity: 1 !important; visibility: visible !important;">
+        <div class="template-card relative rounded-2xl overflow-hidden group bg-slate-900/80 border border-slate-800 flex flex-col transition-all duration-300 hover:shadow-2xl hover:border-blue-500/50 w-full" data-category="{{ t.category }}" data-badge="{{ t.badge or '' }}" style="display: flex !important; opacity: 1 !important; visibility: visible !important;">
             <div class="relative h-72 overflow-hidden bg-slate-950/60">
+                {% if t.badge %}
+                <div class="badge-solid absolute top-3 left-3 bg-emerald-600 text-white text-[11px] font-bold px-3 py-1 rounded-full shadow-lg z-10">{{ t.badge }}</div>
+                {% endif %}
                 {% if t.is_premium %}
                     {% if t.user_has_access %}
                     <div class="absolute top-3 right-3 bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-bold px-3 py-1 rounded-full shadow-lg z-10"><i class="fas fa-check" aria-hidden="true"></i> Owned</div>

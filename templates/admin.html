@@ -814,10 +814,16 @@
                     <div
                         class="bg-white dark:bg-dark-card rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 overflow-hidden group relative">
 
+                        {% if t.badge %}
+                        <div
+                            class="absolute top-0 left-0 bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-br-xl z-10 shadow-md">
+                            {{ t.badge }}
+                        </div>
+                        {% endif %}
                         {% if t.is_premium %}
                         <div
                             class="absolute top-0 right-0 bg-yellow-500 text-white text-xs font-bold px-3 py-1 rounded-bl-xl z-10 shadow-md">
-                            PREMIUM
+                            PREMIUM &middot; ₹{{ t.price | default(0) }}
                         </div>
                         {% endif %}
 
@@ -848,7 +854,7 @@
 
                             <div class="flex gap-2">
                                 <button
-                                    onclick="openEditTemplateModal('{{ t.id }}', '{{ t.display_name }}', '{{ t.category }}', '{{ t.is_premium }}', '{{ t.badge }}')"
+                                    onclick="openEditTemplateModal('{{ t.id }}')"
                                     class="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg text-sm font-medium transition-colors">
                                     Edit
                                 </button>
@@ -1045,9 +1051,9 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-sm font-medium text-gray-400 mb-1">Template Preview Image
-                                    URL</label>
-                                <input type="url" id="newTempImageUrl" name="image_url"
-                                    placeholder="https://res.cloudinary.com/... or https://..." required
+                                    URL or Filename</label>
+                                <input type="text" id="newTempImageUrl" name="image_url"
+                                    placeholder="https://res.cloudinary.com/... or professional.webp"
                                     class="w-full bg-gray-700 text-white rounded-lg p-3 border border-gray-600 text-sm font-mono focus:border-blue-500 outline-none">
                             </div>
 
@@ -1088,12 +1094,17 @@
                                 placeholder='{"layout": {"type": "single"}, ...} — leave empty to auto-clone default.json'></textarea>
                         </div>
 
-                        <div class="flex items-center gap-4">
+                        <div class="flex flex-wrap items-center gap-6">
                             <label class="flex items-center space-x-2 cursor-pointer">
                                 <input type="checkbox" id="newTempPremium" name="is_premium"
                                     class="w-5 h-5 rounded bg-gray-700 border-gray-600 text-blue-600">
                                 <span class="text-white">Is Premium Template?</span>
                             </label>
+                            <div class="flex items-center gap-2">
+                                <label for="newTempPrice" class="text-sm font-medium text-gray-300">Price (₹):</label>
+                                <input type="number" id="newTempPrice" name="price" min="0" step="1" value="0" placeholder="0"
+                                    class="w-28 bg-gray-700 text-white rounded-lg p-2.5 border border-gray-600 font-bold text-sm">
+                            </div>
                         </div>
 
                         <div class="flex justify-end gap-3 pt-4 border-t border-gray-700">
@@ -1109,41 +1120,97 @@
                 </div>
             </div>
 
-            <!-- Edit Template Modal -->
+            <!-- Edit Template Modal (Full Template + JSON + Price + Cloudinary URL Editor) -->
             <div id="editTemplateModal"
-                class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[70] hidden flex items-center justify-center">
+                class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[70] hidden flex items-center justify-center overflow-y-auto p-4">
                 <div
-                    class="bg-white dark:bg-gray-800 rounded-2xl p-8 w-full max-w-lg shadow-2xl border border-gray-700">
-                    <h3 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">Edit Template</h3>
+                    class="bg-white dark:bg-gray-800 rounded-2xl p-6 md:p-8 w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl border border-gray-700 my-6">
+                    <div class="flex justify-between items-center mb-5">
+                        <div>
+                            <h3 class="text-2xl font-bold text-gray-900 dark:text-white">Edit Template</h3>
+                            <p class="text-xs text-gray-400 font-mono mt-0.5">System ID: <span id="editTempSystemId">-</span></p>
+                        </div>
+                        <button type="button" onclick="document.getElementById('editTemplateModal').classList.add('hidden')"
+                            class="text-gray-400 hover:text-white">
+                            <i class="fas fa-times text-xl"></i>
+                        </button>
+                    </div>
                     <form onsubmit="handleEditTemplate(event)" class="space-y-4">
                         <input type="hidden" id="editTempDbId">
 
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-400 mb-1">Display Name</label>
+                                <input type="text" id="editTempName" required
+                                    class="w-full bg-gray-700 text-white rounded-lg p-3 border border-gray-600">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-400 mb-1">Category</label>
+                                <select id="editTempCat"
+                                    class="w-full bg-gray-700 text-white rounded-lg p-3 border border-gray-600">
+                                    <option value="modern">Modern</option>
+                                    <option value="professional">Professional</option>
+                                    <option value="creative">Creative</option>
+                                    <option value="minimal">Minimal</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-medium text-gray-400 mb-1">Preview Image URL (Cloudinary / HTTPS)</label>
+                                <input type="text" id="editTempImageUrl" placeholder="https://res.cloudinary.com/..."
+                                    class="w-full bg-gray-700 text-white rounded-lg p-3 border border-gray-600 text-sm font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-400 mb-1">Price (₹)</label>
+                                <input type="number" id="editTempPrice" min="0" step="1" value="0"
+                                    class="w-full bg-gray-700 text-white rounded-lg p-3 border border-gray-600 font-bold">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-400 mb-1">Badge Text</label>
+                                <select id="editTempBadgeSelect" onchange="if(this.value!=='__custom__'){document.getElementById('editTempBadge').value=this.value;}"
+                                    class="w-full bg-gray-700 text-white rounded-lg p-2.5 border border-gray-600 mb-2 text-sm">
+                                    <option value="">None</option>
+                                    <option value="ATS Friendly">ATS Friendly</option>
+                                    <option value="New">New</option>
+                                    <option value="Popular">Popular</option>
+                                    <option value="Premium">Premium</option>
+                                    <option value="__custom__">Custom Badge...</option>
+                                </select>
+                                <input type="text" id="editTempBadge" placeholder="e.g. ATS Friendly"
+                                    class="w-full bg-gray-700 text-white rounded-lg p-2.5 border border-gray-600 text-sm">
+                            </div>
+                            <div class="flex items-center pt-5">
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" id="editTempPremium"
+                                        class="w-5 h-5 rounded bg-gray-700 border-gray-600 text-blue-600">
+                                    <span class="text-white font-medium">Mark as Premium Template?</span>
+                                </label>
+                            </div>
+                        </div>
+
                         <div>
-                            <label class="block text-sm font-medium text-gray-400 mb-1">Display Name</label>
-                            <input type="text" id="editTempName" required
+                            <label class="block text-sm font-medium text-gray-400 mb-1">Description</label>
+                            <input type="text" id="editTempDesc" placeholder="Short description for the card..."
                                 class="w-full bg-gray-700 text-white rounded-lg p-3 border border-gray-600">
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-gray-400 mb-1">Badge Text (Optional)</label>
-                            <input type="text" id="editTempBadge" placeholder="e.g. Popular"
-                                class="w-full bg-gray-700 text-white rounded-lg p-3 border border-gray-600">
+                            <label class="block text-sm font-medium text-emerald-400 mb-1">Template JSON Spec <span class="text-xs text-gray-400 font-normal">(Edit layout/colors/fonts directly)</span></label>
+                            <textarea id="editTempJsonSpec" rows="8"
+                                class="w-full bg-gray-900 text-emerald-300 font-mono text-xs rounded-lg p-4 border border-gray-600 focus:border-emerald-500 outline-none"></textarea>
                         </div>
 
-                        <div class="flex items-center gap-4 mt-2">
-                            <label class="flex items-center space-x-2 cursor-pointer">
-                                <input type="checkbox" id="editTempPremium"
-                                    class="w-5 h-5 rounded bg-gray-700 border-gray-600 text-blue-600">
-                                <span class="text-white">Mark as Premium?</span>
-                            </label>
-                        </div>
-
-                        <div class="flex justify-end gap-3 mt-6">
+                        <div class="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-700">
                             <button type="button"
                                 onclick="document.getElementById('editTemplateModal').classList.add('hidden')"
                                 class="px-4 py-2 text-gray-400 hover:text-white">Cancel</button>
-                            <button type="submit"
-                                class="px-6 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold">Update</button>
+                            <button type="submit" id="editTempSubmitBtn"
+                                class="px-6 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold">Save All Changes</button>
                         </div>
                     </form>
                 </div>
