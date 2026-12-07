@@ -152,6 +152,7 @@
             if (ENT.cover.indexOf(tid) === -1) ENT.cover.push(tid);
             thumbsBuilt = false; $("#thumbs").textContent = "";
             renderControls();
+            document.dispatchEvent(new CustomEvent("ats:purchases-updated"));
             say(v.message || "Demo payment successful! Cover letter template unlocked.", null, "success");
             return null;
           });
@@ -181,6 +182,7 @@
               if (ENT.cover.indexOf(tid) === -1) ENT.cover.push(tid);
               thumbsBuilt = false; $("#thumbs").textContent = "";
               renderControls();
+              document.dispatchEvent(new CustomEvent("ats:purchases-updated"));
               say("Payment successful! Cover letter template unlocked.", null, "success");
             }).catch(function (err) { say(err.message, null, "error"); });
           }

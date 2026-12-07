@@ -1739,14 +1739,151 @@ def track_activity():
         cursor.close()
         conn.close()
         
+def _format_live_template_entry(raw_key, count=0):
+    key = str(raw_key or '').strip().lower()
+    is_cover = key.startswith('cover:')
+    slug = key.split(':', 1)[1] if is_cover else key
+    if is_cover:
+        spec = cover_all_specs().get(slug) or {}
+        disp = spec.get('name') or slug.replace('_', ' ').replace('-', ' ').title()
+        url = f"/cover-letter?template={slug}"
+        kind = 'cover'
+    else:
+        spec = all_specs().get(slug) or {}
+        disp = spec.get('name') or slug.replace('_', ' ').replace('-', ' ').title()
+        url = f"/builder?template={slug}"
+        kind = 'resume'
+    return {
+        'key': key,
+        'id': slug,
+        'name': disp,
+        'kind': kind,
+        'count': int(count or 0),
+        'url': url,
+    }
+
+
+def _get_live_template_purchases(user_id=None, existing_cursor=None):
+    """Aggregate real premium template purchases + logged-in viewer's unlocked list."""
+    items = []
+    total_sold = 0
+    viewer = {
+        'logged_in': bool(user_id),
+        'pro': False,
+        'plan_type': 'Free',
+        'unlocked_count': 0,
+        'unlocked_keys': [],
+        'unlocked': [],
+    }
+    conn = None
+    cur = existing_cursor
+    try:
+        if cur is None:
+            conn = get_db_connection()
+            cur = get_safe_cursor(conn)
+
+        db_names = {}
+        try:
+            for row in _cached_template_rows(cur):
+                k = str(row.get('name') or '').strip().lower()
+                if k and row.get('display_name'):
+                    db_names[k] = row['display_name']
+        except Exception:
+            pass
+
+        cur.execute("""
+            SELECT LOWER(template_name) as tpl_key, COUNT(*) as sold_count
+            FROM user_purchases
+            GROUP BY LOWER(template_name)
+            ORDER BY sold_count DESC, MAX(purchase_date) DESC
+            LIMIT 24
+        """)
+        for r in (cur.fetchall() or []):
+            tkey = (r.get('tpl_key') if isinstance(r, dict) else r[0]) or ''
+            cnt = int((r.get('sold_count') if isinstance(r, dict) else r[1]) or 0)
+            if not tkey or cnt <= 0:
+                continue
+            entry = _format_live_template_entry(tkey, cnt)
+            if tkey in db_names:
+                entry['name'] = db_names[tkey]
+            items.append(entry)
+            total_sold += cnt
+
+        if user_id:
+            cur.execute("SELECT plan_type, pro_reward_until FROM users WHERE id = %s", (user_id,))
+            u = cur.fetchone()
+            raw_plan = (u.get('plan_type') if isinstance(u, dict) else u[0]) if u else 'Free'
+            if payments_sandbox_enabled():
+                raw_plan, _, _ = apply_demo_user_overlay(user_id, raw_plan)
+            viewer['plan_type'] = str(raw_plan or 'Free').strip().capitalize()
+            viewer['pro'] = bool(is_pro_plan(viewer['plan_type']) or (u and is_pro_reward_active(u)))
+
+            cur.execute(
+                "SELECT LOWER(template_name) as tpl_key FROM user_purchases WHERE user_id = %s ORDER BY purchase_date DESC",
+                (user_id,),
+            )
+            seen = set()
+            for r in (cur.fetchall() or []):
+                k = ((r.get('tpl_key') if isinstance(r, dict) else r[0]) or '').strip()
+                if k and k not in seen:
+                    seen.add(k)
+                    e = _format_live_template_entry(k, 1)
+                    if k in db_names:
+                        e['name'] = db_names[k]
+                    viewer['unlocked'].append(e)
+                    viewer['unlocked_keys'].append(k)
+            if payments_sandbox_enabled():
+                for dk in sorted(demo_unlocked_template_names(user_id)):
+                    if dk and dk not in seen:
+                        seen.add(dk)
+                        e = _format_live_template_entry(dk, 1)
+                        if dk in db_names:
+                            e['name'] = db_names[dk]
+                        viewer['unlocked'].append(e)
+                        viewer['unlocked_keys'].append(dk)
+            viewer['unlocked_count'] = len(viewer['unlocked'])
+    except Exception as exc:
+        print(f"Live template purchases warning: {exc}")
+    finally:
+        if conn is not None:
+            if cur is not None:
+                try:
+                    cur.close()
+                except Exception:
+                    pass
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+    return {
+        'total_sold': total_sold,
+        'unique_count': len(items),
+        'items': items,
+        'viewer': viewer,
+    }
+
+
+@app.route('/api/live-template-purchases')
+def api_live_template_purchases():
+    data = _get_live_template_purchases(session.get('user_id'))
+    resp = jsonify({'success': True, **data})
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
 # ========== MAIN ROUTES ==========
 @app.route('/')
 def index():
     # Logged-in visitors get a personal page; everyone else (and Google) gets the same HTML,
     # so it is rendered once per 5 minutes instead of on every request (lower server response time).
-    if session.get('user_id') or session.get('admin_id'):
-        return render_template('home.html')
-    html = page_cache.get(f"home:{request.host}", lambda: render_template('home.html'))
+    uid = session.get('user_id')
+    if uid or session.get('admin_id'):
+        return render_template('home.html', live_purchases=_get_live_template_purchases(uid))
+    html = page_cache.get(
+        f"home:{request.host}",
+        lambda: render_template('home.html', live_purchases=_get_live_template_purchases(None)),
+    )
     resp = make_response(html)
     resp.headers['X-Page-Cache'] = 'guest'
     return resp
@@ -1762,6 +1899,7 @@ def builder():
     user_unlocked = []
     is_pro_user = False
     premium_templates = []
+    live_purchases = {}
     rid = request.args.get('id', type=int) or request.args.get('resume_id', type=int)
     tpl = normalize_template_name(request.args.get('template'), default='')
 
@@ -1792,6 +1930,8 @@ def builder():
                     if dtpl not in user_unlocked:
                         user_unlocked.append(dtpl)
 
+        live_purchases = _get_live_template_purchases(user_id, existing_cursor=cursor)
+
     except Exception as e:
         print(f"Builder route warning: {e}")
     finally:
@@ -1811,14 +1951,16 @@ def builder():
         user_unlocked_templates=user_unlocked,
         is_pro_user=is_pro_user,
         template_specs=browser_specs(),
-        resume_fonts=font_list()
+        resume_fonts=font_list(),
+        live_purchases=live_purchases,
     )
 
 @app.route('/templates')
 @guest_cached
 def templates_section():
+    uid = session.get('user_id')
     try:
-        initial_templates, user_plan = _load_enriched_templates(session.get('user_id'))
+        initial_templates, user_plan = _load_enriched_templates(uid)
     except Exception as exc:
         print(f"SSR templates preload skipped: {exc}")
         initial_templates, user_plan = [], 'Free'
@@ -1826,6 +1968,7 @@ def templates_section():
         'templates.html',
         initial_templates=initial_templates,
         initial_user_plan=user_plan,
+        live_purchases=_get_live_template_purchases(uid),
     )
 
 def _user_has_subscription(user_id):

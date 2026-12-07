@@ -49,10 +49,11 @@
             data-fonts='{{ resume_fonts | default([]) | tojson | safe }}'>
 
             <header class="b-head">
-                <div>
+                <div class="b-title">
                     <h1>Resume Builder</h1>
                     <p class="muted">Create a professional, ATS-friendly resume in minutes</p>
                 </div>
+                {% with lpc_variant='builder' %}{% include 'partials/live_purchases_card.html' %}{% endwith %}
                 <div class="b-actions">
                     <button type="button" class="btn btn-secondary" id="open-preview">{{ icon("eye", 18) }}<span>Preview</span></button>
                     <button type="button" class="btn btn-secondary" id="save-btn">{{ icon("save", 18) }}<span>Save</span></button>

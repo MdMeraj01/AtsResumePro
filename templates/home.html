@@ -326,7 +326,7 @@ body.light-mode .text-purple-400 {
                     </a>
                 </div>
                 
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5">
                     <div class="glass-panel p-4 rounded-xl text-center hover:scale-105 transition-transform">
                         <div class="text-2xl font-bold text-blue-400">ATS</div>
                         <div class="text-sm text-gray-400">Friendly</div>
@@ -344,7 +344,9 @@ body.light-mode .text-purple-400 {
                         <div class="text-sm text-gray-400">To Start</div>
                     </div>
                 </div>
-                
+
+                {% with lpc_variant='home' %}{% include 'partials/live_purchases_card.html' %}{% endwith %}
+
                 <div class="border-t border-gray-800 pt-8 mt-4 w-full max-w-[100vw] overflow-hidden">
                     <p class="text-sm text-gray-500 mb-6 uppercase tracking-wider font-semibold text-center">Trusted by candidates at top companies</p>
                     

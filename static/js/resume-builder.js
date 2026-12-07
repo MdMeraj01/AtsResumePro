@@ -294,6 +294,7 @@
             if (ENT.resume.indexOf(tid) === -1) ENT.resume.push(tid);
             thumbsBuilt = false; $("#thumbs").textContent = "";
             renderControls();
+            document.dispatchEvent(new CustomEvent("ats:purchases-updated"));
             say(v.message || "Demo payment successful! Template unlocked.", null, "success");
             return null;
           });
@@ -321,6 +322,7 @@
               if (ENT.resume.indexOf(tid) === -1) ENT.resume.push(tid);
               thumbsBuilt = false; $("#thumbs").textContent = "";
               renderControls();
+              document.dispatchEvent(new CustomEvent("ats:purchases-updated"));
               say("Payment successful! Template unlocked.", null, "success");
             }).catch(function (err) { say(err.message, null, "error"); });
           }

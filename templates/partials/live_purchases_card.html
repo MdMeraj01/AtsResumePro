@@ -1,0 +1,74 @@
+{% set _lp = live_purchases | default({}) %}
+{% set _lp_items = _lp.get('items', []) %}
+{% set _lp_viewer = _lp.get('viewer', {}) %}
+{% set _lp_owned_keys = _lp_viewer.get('unlocked_keys', []) %}
+{% set _lpc_cls = 'is-' ~ (lpc_variant | default('home')) %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/live-purchases-card.css') }}">
+<section class="lpc-wrap {{ _lpc_cls }}" data-live-purchases-card aria-label="Live premium template purchases">
+    <div class="lpc-cap">
+        <span class="lpc-live-pill">
+            <span class="lpc-live-dot" aria-hidden="true"></span>
+            <span>Live Premium Template Purchases</span>
+        </span>
+        <span class="lpc-cap-meta">
+            <span><strong data-lpc-total>{{ _lp.get('total_sold', 0) }}</strong> Bought</span>
+            <span aria-hidden="true">&middot;</span>
+            <span><strong data-lpc-unique>{{ _lp.get('unique_count', 0) }}</strong> Designs</span>
+            <span class="lpc-user-pill" data-lpc-user-stat {% if not _lp_viewer.get('logged_in') %}hidden{% endif %}>
+                {% if _lp_viewer.get('pro') %}
+                    {{ _lp_viewer.get('plan_type', 'Pro') }} Plan Active
+                {% else %}
+                    You Bought: {{ _lp_viewer.get('unlocked_count', 0) }}
+                {% endif %}
+            </span>
+        </span>
+    </div>
+
+    <div class="lpc-grid" data-lpc-grid>
+        <a class="lpc-tile is-summary" href="{{ url_for('templates_section') }}">
+            <span class="lpc-tile-val" data-lpc-tile-total>{{ _lp.get('total_sold', 0) }}</span>
+            <span class="lpc-tile-name">Total Purchased</span>
+            <span class="lpc-tile-sub">By users so far</span>
+        </a>
+        <a class="lpc-tile is-summary" href="{{ url_for('templates_section') }}">
+            <span class="lpc-tile-val" data-lpc-tile-unique>{{ _lp.get('unique_count', 0) }}</span>
+            <span class="lpc-tile-name">Premium Designs</span>
+            <span class="lpc-tile-sub">Unique templates</span>
+        </a>
+        {% if _lp_items %}
+            {% for it in _lp_items[:6] %}
+                {% set _owned = _lp_viewer.get('pro') or (it.key in _lp_owned_keys) %}
+                <a class="lpc-tile{% if _owned %} is-owned{% else %} is-amber{% endif %}" href="{{ it.url }}" title="{{ it.name }} — {{ it.count }} purchased">
+                    {% if _owned %}<span class="lpc-tile-badge">&#10003; Unlocked</span>{% endif %}
+                    <span class="lpc-tile-val">&times;{{ it.count }}</span>
+                    <span class="lpc-tile-name">{{ 'Cover · ' if it.kind == 'cover' else '' }}{{ it.name }}</span>
+                    <span class="lpc-tile-sub">Bought by users</span>
+                </a>
+            {% endfor %}
+        {% else %}
+            <a class="lpc-tile is-amber" href="{{ url_for('templates_section') }}">
+                <span class="lpc-tile-val">Pro</span>
+                <span class="lpc-tile-name">Premium Designs</span>
+                <span class="lpc-tile-sub">Unlock to appear live</span>
+            </a>
+            <a class="lpc-tile" href="{{ url_for('pricing') }}">
+                <span class="lpc-tile-val">&rarr;</span>
+                <span class="lpc-tile-name">Explore Plans</span>
+                <span class="lpc-tile-sub">Resume &amp; Cover</span>
+            </a>
+        {% endif %}
+    </div>
+
+    <div class="lpc-viewer-row" data-lpc-viewer-bar {% if not (_lp_viewer.get('logged_in') and (_lp_viewer.get('pro') or _lp_viewer.get('unlocked'))) %}hidden{% endif %}>
+        {% if _lp_viewer.get('logged_in') and (_lp_viewer.get('pro') or _lp_viewer.get('unlocked')) %}
+            <span class="lpc-viewer-label">Your Unlocked:</span>
+            {% if _lp_viewer.get('pro') %}
+                <a class="lpc-viewer-chip" href="{{ url_for('templates_section') }}">{{ _lp_viewer.get('plan_type', 'Pro') }} Plan &mdash; All Unlocked</a>
+            {% endif %}
+            {% for u in _lp_viewer.get('unlocked', []) %}
+                <a class="lpc-viewer-chip" href="{{ u.url }}">&#10003; {{ u.name }}</a>
+            {% endfor %}
+        {% endif %}
+    </div>
+</section>
+<script defer src="{{ url_for('static', filename='js/live-purchases-card.js') }}"></script>

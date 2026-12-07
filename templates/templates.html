@@ -66,7 +66,7 @@
 
     <!-- ========== MAIN CONTENT ========== -->
     <div class="pt-24 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         <!-- Hero Header -->
         <div class="text-center mb-16 fade-in-up">
             <div class="inline-flex items-center px-4 py-2 rounded-full glass-panel mb-6">
@@ -81,7 +81,7 @@
             </p>
             
             <!-- Stats -->
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-3xl mx-auto mb-12">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-3xl mx-auto mb-6">
                 <div class="stats-card p-5 rounded-xl text-center">
                     <div class="text-3xl font-bold text-blue-400 mb-2">ATS</div>
                     <div class="text-sm text-gray-400">Friendly Layouts</div>
@@ -99,6 +99,9 @@
                     <div class="text-sm text-gray-400">Instant Download</div>
                 </div>
             </div>
+
+            {% with lpc_variant='templates' %}{% include 'partials/live_purchases_card.html' %}{% endwith %}
+
             <div class="relative max-w-2xl mx-auto mb-12 fade-in-up" style="animation-delay: 50ms">
     <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
         <i class="fas fa-search text-gray-400 text-lg"></i>
