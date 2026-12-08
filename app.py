@@ -4030,47 +4030,127 @@ def admin_login_page():
 # 🖼️ GALLERY / STORAGE MANAGEMENT APIs
 # ==========================================
 
+def _scan_referenced_html_image_stems():
+    """Collect image filenames/stems statically referenced in Jinja templates (e.g. home.html, logos)."""
+    refs = {'favicon', 'logo', 'default'}
+    tpl_dir = os.path.join(app.root_path, 'templates')
+    img_re = re.compile(r'images/(?:template-previews/|cover-previews/|blog/)?([A-Za-z0-9._-]+?\.(?:png|jpe?g|webp|svg|gif))', re.I)
+    for root, _dirs, files in os.walk(tpl_dir):
+        for fname in files:
+            if not fname.endswith('.html'):
+                continue
+            try:
+                with open(os.path.join(root, fname), 'r', encoding='utf-8', errors='ignore') as f:
+                    txt = f.read()
+                for m in img_re.findall(txt):
+                    low = m.lower()
+                    refs.add(low)
+                    refs.add(low.rsplit('.', 1)[0])
+            except Exception:
+                continue
+    return refs
+
+
 @app.route('/api/admin/gallery-scan')
 @admin_required(super_only=False)
 def scan_gallery():
     if 'admin_id' not in session: 
         return jsonify({'error': 'Unauthorized'}), 401
     
-    # 1. Folder Path define karo (Jahan images save hoti hain)
     blog_folder = os.path.join(app.root_path, 'static/images/blog')
-    
-    # Agar folder nahi hai to bana do (Safety ke liye)
-    if not os.path.exists(blog_folder):
-        os.makedirs(blog_folder)
+    tpl_folder = os.path.join(app.root_path, 'static/images/template-previews')
+    root_img_folder = os.path.join(app.root_path, 'static/images')
+    os.makedirs(blog_folder, exist_ok=True)
+    os.makedirs(tpl_folder, exist_ok=True)
 
-    # 2. Disk par jitni files hain sab list karo
-    files_on_disk = os.listdir(blog_folder)
-    
-    # 3. Database mein jitni files used hain wo fetch karo
+    # 1. Fetch active DB image references from BOTH blog_posts and templates tables
     conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT image_file FROM blog_posts")
-    # Set bana rahe hain taaki fast search ho sake
-    used_files = {row['image_file'] for row in cursor.fetchall()} 
-    conn.close()
-    
-    # 4. Compare karo (Used vs Garbage)
+    cursor = get_safe_cursor(conn)
+    used_blog = set()
+    used_tpl = set()
+    try:
+        try:
+            cursor.execute("SELECT image_file, content FROM blog_posts")
+            for row in (cursor.fetchall() or []):
+                img = str((row.get('image_file') if isinstance(row, dict) else row[0]) or '').strip()
+                if img and not img.startswith(('http://', 'https://')):
+                    low = os.path.basename(img).lower()
+                    used_blog.add(low)
+                    used_blog.add(low.rsplit('.', 1)[0])
+                body = str((row.get('content') if isinstance(row, dict) else row[1]) or '')
+                for m in re.findall(r'/static/images/blog/([A-Za-z0-9._-]+)', body, re.I):
+                    low = m.lower()
+                    used_blog.add(low)
+                    used_blog.add(low.rsplit('.', 1)[0])
+        except Exception as blog_err:
+            print(f"Gallery scan blog warning: {blog_err}")
+
+        try:
+            cursor.execute("SELECT image_file FROM templates")
+            for row in (cursor.fetchall() or []):
+                img = str((row.get('image_file') if isinstance(row, dict) else row[0]) or '').strip()
+                if not img or img.startswith(('http://', 'https://')):
+                    continue
+                low = os.path.basename(img).lower()
+                used_tpl.add(low)
+                used_tpl.add(low.rsplit('.', 1)[0])
+        except Exception as tpl_err:
+            print(f"Gallery scan templates warning: {tpl_err}")
+    finally:
+        cursor.close()
+        conn.close()
+
+    html_refs = _scan_referenced_html_image_stems()
     gallery_data = []
-    
-    for filename in files_on_disk:
-        # System files (like .DS_Store) ko ignore karo
-        if filename.startswith('.'): 
-            continue
-            
-        is_used = filename in used_files
-        
+    img_exts = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg')
+
+    def _add_entry(folder_key, full_path, rel_static, is_used, extra_size_bytes=0):
+        fname = os.path.basename(full_path)
+        size_kb = round((os.path.getsize(full_path) + extra_size_bytes) / 1024, 2)
         gallery_data.append({
-            'name': filename,
-            'url': url_for('static', filename=f'images/blog/{filename}'),
+            'name': fname,
+            'folder': folder_key,
+            'url': url_for('static', filename=rel_static),
             'status': 'used' if is_used else 'garbage',
-            'size': round(os.path.getsize(os.path.join(blog_folder, filename)) / 1024, 2) # Size in KB
+            'size': size_kb,
         })
-        
+
+    # 2. Scan static/images/blog
+    for fname in sorted(os.listdir(blog_folder)):
+        fpath = os.path.join(blog_folder, fname)
+        if fname.startswith('.') or not os.path.isfile(fpath):
+            continue
+        low = fname.lower()
+        stem = low.rsplit('.', 1)[0]
+        _add_entry('blog', fpath, f'images/blog/{fname}', (low in used_blog or stem in used_blog))
+
+    # 3. Scan static/images/template-previews (DB-backed template previews replaced by Cloudinary show as garbage!)
+    thumb_dir = os.path.join(tpl_folder, 'thumb')
+    for fname in sorted(os.listdir(tpl_folder)):
+        fpath = os.path.join(tpl_folder, fname)
+        if fname.startswith('.') or not os.path.isfile(fpath) or not fname.lower().endswith(img_exts):
+            continue
+        low = fname.lower()
+        stem = low.rsplit('.', 1)[0]
+        is_used = (low in used_tpl or stem in used_tpl)
+        thumb_bytes = 0
+        thumb_path = os.path.join(thumb_dir, f"{stem}.webp")
+        if os.path.isfile(thumb_path):
+            thumb_bytes = os.path.getsize(thumb_path)
+        _add_entry('template-previews', fpath, f'images/template-previews/{fname}', is_used, extra_size_bytes=thumb_bytes)
+
+    # 4. Scan top-level static/images files (excluding core logo/favicon unless unused)
+    for fname in sorted(os.listdir(root_img_folder)):
+        fpath = os.path.join(root_img_folder, fname)
+        if fname.startswith('.') or not os.path.isfile(fpath) or not fname.lower().endswith(img_exts):
+            continue
+        low = fname.lower()
+        stem = low.rsplit('.', 1)[0]
+        is_used = (low in html_refs or stem in html_refs)
+        _add_entry('images', fpath, f'images/{fname}', is_used)
+
+    # Garbage (unused) first so admin spots them immediately
+    gallery_data.sort(key=lambda item: (0 if item['status'] == 'garbage' else 1, item['folder'], item['name'].lower()))
     return jsonify(gallery_data)
 
 @app.route('/api/admin/delete-image', methods=['POST'])
@@ -4079,19 +4159,34 @@ def delete_image():
     if 'admin_id' not in session: 
         return jsonify({'error': 'Unauthorized'}), 401
     
-    data = request.json
+    data = request.get_json(silent=True) or {}
     filename = data.get('filename')
-    
+    folder_key = str(data.get('folder') or 'blog').strip().lower()
+    folder_map = {
+        'blog': os.path.join(app.root_path, 'static/images/blog'),
+        'template-previews': os.path.join(app.root_path, 'static/images/template-previews'),
+        'images': os.path.join(app.root_path, 'static/images'),
+    }
+    target_dir = folder_map.get(folder_key)
+    if not target_dir:
+        return jsonify({'error': 'Invalid folder'}), 400
     if not filename: 
         return jsonify({'error': 'Filename missing'}), 400
     
-    # Secure filename taaki koi ../.. karke system hack na kare
     filename = secure_filename(filename)
-    file_path = os.path.join(app.root_path, 'static/images/blog', filename)
+    if folder_key == 'images' and filename.lower() in ('favicon.png', 'logo.svg'):
+        return jsonify({'error': 'Core brand assets cannot be deleted.'}), 400
+
+    file_path = os.path.join(target_dir, filename)
     
     try:
-        if os.path.exists(file_path):
-            os.remove(file_path) # 🗑️ DELETE FILE
+        if os.path.isfile(file_path):
+            os.remove(file_path)
+            if folder_key == 'template-previews':
+                stem = filename.rsplit('.', 1)[0]
+                thumb_path = os.path.join(target_dir, 'thumb', f"{stem}.webp")
+                if os.path.isfile(thumb_path):
+                    os.remove(thumb_path)
             return jsonify({'success': True, 'message': 'Image deleted permanently'})
         else:
             return jsonify({'error': 'File not found'}), 404

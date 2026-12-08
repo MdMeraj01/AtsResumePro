@@ -1553,24 +1553,27 @@
                 <div class="flex justify-between items-center mb-6">
                     <div>
                         <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Gallery Manager</h2>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">Identify and clean unused blog images to
-                            save space.</p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Identify and clean unused blog, template preview, and static images to save space.</p>
                     </div>
-                    <button onclick="loadGalleryImages()"
-                        class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-lg flex items-center transition-all shadow-lg text-sm">
-                        <i class="fas fa-sync-alt mr-2"></i> Refresh Scan
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <button id="deleteAllGarbageBtn" onclick="deleteAllGarbageImages()"
+                            class="hidden bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg flex items-center transition-all shadow text-sm font-bold">
+                            <i class="fas fa-trash-alt mr-2"></i> Delete All Garbage
+                        </button>
+                        <button onclick="loadGalleryImages()"
+                            class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-lg flex items-center transition-all shadow-lg text-sm">
+                            <i class="fas fa-sync-alt mr-2"></i> Refresh Scan
+                        </button>
+                    </div>
                 </div>
 
-                <div class="flex space-x-2 mb-4">
+                <div class="flex flex-wrap items-center gap-2 mb-4">
                     <button onclick="filterGallery('all')"
-                        class="px-4 py-1.5 rounded-full text-xs font-bold bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-blue-500 hover:text-white transition-colors">All</button>
+                        class="px-4 py-1.5 rounded-full text-xs font-bold bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-blue-500 hover:text-white transition-colors">All (<span id="galCountAll">0</span>)</button>
                     <button onclick="filterGallery('garbage')"
-                        class="px-4 py-1.5 rounded-full text-xs font-bold bg-red-100 text-red-600 hover:bg-red-500 hover:text-white transition-colors">Garbage
-                        (Unused)</button>
+                        class="px-4 py-1.5 rounded-full text-xs font-bold bg-red-100 text-red-600 hover:bg-red-500 hover:text-white transition-colors">Garbage (Unused: <span id="galCountGarbage">0</span>)</button>
                     <button onclick="filterGallery('used')"
-                        class="px-4 py-1.5 rounded-full text-xs font-bold bg-green-100 text-green-600 hover:bg-green-500 hover:text-white transition-colors">Active
-                        (In Use)</button>
+                        class="px-4 py-1.5 rounded-full text-xs font-bold bg-green-100 text-green-600 hover:bg-green-500 hover:text-white transition-colors">Active (In Use: <span id="galCountUsed">0</span>)</button>
                 </div>
 
                 <div id="galleryGrid" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">

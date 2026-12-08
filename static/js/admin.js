@@ -1020,6 +1020,20 @@ async function deleteBlog(id) {
 // ==========================================
 // 🖼️ GALLERY MANAGER
 // ==========================================
+function updateGalleryCounts() {
+    const all = allGalleryImages.length;
+    const garbage = allGalleryImages.filter(img => img.status === 'garbage').length;
+    const used = all - garbage;
+    const elAll = document.getElementById('galCountAll');
+    const elGarb = document.getElementById('galCountGarbage');
+    const elUsed = document.getElementById('galCountUsed');
+    const delAllBtn = document.getElementById('deleteAllGarbageBtn');
+    if (elAll) elAll.textContent = all;
+    if (elGarb) elGarb.textContent = garbage;
+    if (elUsed) elUsed.textContent = used;
+    if (delAllBtn) delAllBtn.classList.toggle('hidden', garbage === 0);
+}
+
 async function loadGalleryImages() {
     const grid = document.getElementById('galleryGrid');
     grid.innerHTML = '<div class="col-span-full text-center py-10"><i class="fas fa-spinner fa-spin text-3xl text-blue-500"></i><p class="mt-2 text-gray-500">Scanning storage...</p></div>';
@@ -1027,6 +1041,7 @@ async function loadGalleryImages() {
     try {
         const response = await fetch('/api/admin/gallery-scan');
         allGalleryImages = await response.json();
+        updateGalleryCounts();
         renderGallery(allGalleryImages);
     } catch (error) {
         console.error("Gallery Error:", error);
@@ -1038,21 +1053,28 @@ function renderGallery(images) {
     const grid = document.getElementById('galleryGrid');
     grid.innerHTML = '';
 
-    if (images.length === 0) {
-        grid.innerHTML = '<div class="col-span-full text-center py-10 text-gray-500">Folder is empty!</div>';
+    if (!Array.isArray(images) || images.length === 0) {
+        grid.innerHTML = '<div class="col-span-full text-center py-10 text-gray-500">No images found!</div>';
         return;
     }
+
+    const folderLabels = { 'blog': 'Blog', 'template-previews': 'Template', 'images': 'Site Asset' };
 
     images.forEach(img => {
         const isUsed = img.status === 'used';
         const statusColor = isUsed ? 'bg-green-500' : 'bg-red-500';
         const statusText = isUsed ? 'In Use' : 'Garbage';
         const borderClass = isUsed ? 'border-green-200 dark:border-green-900' : 'border-red-200 dark:border-red-900 ring-2 ring-red-500/20';
+        const folder = img.folder || 'blog';
+        const folderTag = folderLabels[folder] || folder;
 
         grid.innerHTML += `
             <div class="relative group bg-white dark:bg-gray-800 rounded-xl border ${borderClass} overflow-hidden shadow-sm transition-all hover:shadow-md">
                 <div class="absolute top-2 left-2 px-2 py-1 text-[10px] font-bold text-white rounded-md ${statusColor} shadow-sm z-10">
                     ${statusText}
+                </div>
+                <div class="absolute top-2 right-2 px-2 py-0.5 text-[10px] font-semibold bg-slate-900/75 text-white rounded-md z-10">
+                    ${adminEscape(folderTag)}
                 </div>
                 <div class="h-32 bg-gray-100 dark:bg-gray-700 overflow-hidden relative">
                     <img src="${img.url}" class="w-full h-full object-cover transition-transform group-hover:scale-110" loading="lazy">
@@ -1061,7 +1083,7 @@ function renderGallery(images) {
                     <p class="text-xs text-gray-500 dark:text-gray-400 truncate font-mono" title="${adminEscape(img.name)}">${adminEscape(img.name)}</p>
                     <p class="text-[10px] text-gray-400 mt-1">${img.size} KB</p>
                     ${!isUsed ? `
-                        <button onclick="deleteImage('${adminEscape(img.name)}')" class="mt-2 w-full py-1 bg-red-50 text-red-600 hover:bg-red-500 hover:text-white text-xs font-bold rounded border border-red-100 transition-colors">
+                        <button onclick="deleteImage('${adminEscape(img.name)}', '${adminEscape(folder)}')" class="mt-2 w-full py-1 bg-red-50 text-red-600 hover:bg-red-500 hover:text-white text-xs font-bold rounded border border-red-100 transition-colors">
                             <i class="fas fa-trash mr-1"></i> Delete
                         </button>
                     ` : `
@@ -1084,20 +1106,21 @@ function filterGallery(type) {
     }
 }
 
-async function deleteImage(filename) {
+async function deleteImage(filename, folder) {
     if(!confirm("⚠️ Delete this unused image permanently? This cannot be undone.")) return;
 
     try {
         const res = await fetch('/api/admin/delete-image', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ filename: filename })
+            body: JSON.stringify({ filename: filename, folder: folder || 'blog' })
         });
         
         const data = await res.json();
         
         if (data.success) {
-            allGalleryImages = allGalleryImages.filter(img => img.name !== filename);
+            allGalleryImages = allGalleryImages.filter(img => !(img.name === filename && (img.folder || 'blog') === (folder || 'blog')));
+            updateGalleryCounts();
             renderGallery(allGalleryImages);
         } else {
             alert("Error: " + data.error);
@@ -1106,6 +1129,25 @@ async function deleteImage(filename) {
         console.error(e);
         alert("Failed to delete image.");
     }
+}
+
+async function deleteAllGarbageImages() {
+    const garbageList = allGalleryImages.filter(img => img.status === 'garbage');
+    if (garbageList.length === 0) return;
+    if (!confirm(`⚠️ Delete ALL ${garbageList.length} unused (Garbage) images permanently? This cannot be undone.`)) return;
+
+    for (const img of garbageList) {
+        try {
+            await fetch('/api/admin/delete-image', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ filename: img.name, folder: img.folder || 'blog' })
+            });
+        } catch (e) {
+            console.error('Bulk delete failed for', img.name, e);
+        }
+    }
+    await loadGalleryImages();
 }
 
 // ==========================================
