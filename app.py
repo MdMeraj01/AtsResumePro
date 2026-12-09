@@ -451,13 +451,18 @@ _original_static_view = app.view_functions['static']
 
 def _static_with_webp(filename):
     lower = filename.lower()
-    if lower.endswith(('.png', '.jpg', '.jpeg')) and 'image/webp' in request.headers.get('Accept', ''):
-        webp_name = filename.rsplit('.', 1)[0] + '.webp'
-        full = safe_join(app.static_folder, webp_name)
-        if full and os.path.isfile(full):
-            resp = _original_static_view(filename=webp_name)
-            resp.headers['Vary'] = 'Accept'
-            return resp
+    if lower.endswith(('.png', '.jpg', '.jpeg')):
+        orig_full = safe_join(app.static_folder, filename)
+        wants_webp = 'image/webp' in request.headers.get('Accept', '')
+        missing_orig = not (orig_full and os.path.isfile(orig_full))
+        if wants_webp or missing_orig:
+            webp_name = filename.rsplit('.', 1)[0] + '.webp'
+            full = safe_join(app.static_folder, webp_name)
+            if full and os.path.isfile(full):
+                resp = _original_static_view(filename=webp_name)
+                if wants_webp and not missing_orig:
+                    resp.headers['Vary'] = 'Accept'
+                return resp
     if lower.endswith('.css') and not lower.endswith('.min.css'):
         full = safe_join(app.static_folder, filename)
         if full and os.path.isfile(full):
@@ -526,9 +531,10 @@ def cld_optimize(url, width=800):
 
 def blog_img(image_file, width=800):
     """Blog cover: Cloudinary URL (resized) or a file in static/images/blog."""
-    if image_file and str(image_file).startswith('http'):
-        return cld_optimize(image_file, width)
-    return url_for('static', filename='images/blog/' + (image_file or 'default.jpg'))
+    clean_img = str(image_file or '').strip()
+    if clean_img.startswith(('http://', 'https://')):
+        return cld_optimize(clean_img, width)
+    return url_for('static', filename='images/blog/' + (clean_img or 'default.jpg'))
 
 
 _IMG_TAG = re.compile(r'<img\b[^>]*>', re.I)
@@ -558,9 +564,10 @@ app.jinja_env.filters['wordcount'] = lambda v: len(_plain_text(v).split())
 
 def template_image_src(image_file, thumb=False):
     """Final URL for a template preview: resized Cloudinary copy, or a versioned local file/thumb."""
-    if image_file and str(image_file).startswith('http'):
-        return cld_optimize(image_file, 340 if thumb else 480)
-    raw_name = image_file or 'default.png'
+    clean_img = str(image_file or '').strip()
+    if clean_img.startswith(('http://', 'https://')):
+        return cld_optimize(clean_img, 340 if thumb else 480)
+    raw_name = clean_img or 'default.png'
     if thumb:
         stem = raw_name.rsplit('.', 1)[0]
         thumb_rel = f"images/template-previews/thumb/{stem}.webp"
@@ -1172,18 +1179,27 @@ def _build_dashboard_context(user_id):
 
         # Resumes (saved_resumes)
         r_specs = all_specs()
+        db_tpl_thumbs = {}
+        try:
+            for tr in _cached_template_rows(cursor):
+                tkey = normalize_template_name(tr.get('name'), default='')
+                if tkey and tr.get('image_file'):
+                    db_tpl_thumbs[tkey] = template_image_src(tr.get('image_file'), thumb=True)
+        except Exception:
+            pass
         cursor.execute("SELECT id, title, template_name, updated_at FROM saved_resumes WHERE user_id = %s ORDER BY updated_at DESC", (user_id,))
         resumes_out = []
         for r in (cursor.fetchall() or []):
             tpl = normalize_template_name(r.get('template_name'), default='default')
             spec = r_specs.get(tpl) or {}
             prev_slug = 'classic' if tpl == 'default' else tpl
+            prev_url = db_tpl_thumbs.get(tpl) or db_tpl_thumbs.get(prev_slug) or url_for('static', filename=f"images/template-previews/{prev_slug}.webp")
             resumes_out.append({
                 'id': r['id'],
                 'title': r.get('title') or 'Untitled Resume',
                 'template': tpl,
                 'template_display': spec.get('name') or tpl.title(),
-                'preview_url': url_for('static', filename=f"images/template-previews/{prev_slug}.webp"),
+                'preview_url': prev_url,
                 'updated_label': _fmt_dt_label(r.get('updated_at')),
             })
 
@@ -2838,10 +2854,10 @@ def terms_of_service():
     # File location: templates/support/terms_of_service.html
     return render_template('support/terms_of_service.html')
 
-# Terms alias (agar footer me kahin short link ho)
+# Terms alias (permanent 301 redirect to canonical /terms-of-service)
 @app.route('/terms')
 def terms():
-    return render_template('support/terms_of_service.html')
+    return redirect(url_for('terms_of_service'), code=301)
 
 
 @app.route('/resume_templates/<path:filename>')
@@ -6469,23 +6485,170 @@ def verify_pack_payment():
 
 @app.route('/robots.txt')
 def robots_txt():
-    content = f"User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: {SITE_URL}/sitemap.xml\n"
-    return Response(content, mimetype="text/plain")
+    lines = [
+        "User-agent: GPTBot",
+        "Allow: /",
+        "",
+        "User-agent: OAI-SearchBot",
+        "Allow: /",
+        "",
+        "User-agent: ChatGPT-User",
+        "Allow: /",
+        "",
+        "User-agent: ClaudeBot",
+        "Allow: /",
+        "",
+        "User-agent: PerplexityBot",
+        "Allow: /",
+        "",
+        "User-agent: CCBot",
+        "Disallow: /",
+        "",
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /api/",
+        "Disallow: /checkout",
+        "",
+        f"Sitemap: {SITE_URL}/sitemap.xml",
+    ]
+    return Response("\n".join(lines) + "\n", mimetype="text/plain")
+
+
+@app.route('/templates/<role_slug>')
+@guest_cached
+def role_template_page(role_slug):
+    from backend.services.seo_pages import ROLE_PAGES, get_role_page
+    page = get_role_page(role_slug)
+    if not page:
+        abort(404)
+    canonical_url = f"{SITE_URL}/templates/{page['slug']}"
+    jsonld_collection = {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "name": page["h1"],
+        "description": page["meta_description"],
+        "url": canonical_url,
+        "publisher": {"@type": "Organization", "name": "ATS Resume Pro", "url": SITE_URL},
+    }
+    jsonld_breadcrumb = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Home", "item": SITE_URL},
+            {"@type": "ListItem", "position": 2, "name": "Resume Templates", "item": f"{SITE_URL}/templates"},
+            {"@type": "ListItem", "position": 3, "name": page["role_name"], "item": canonical_url},
+        ],
+    }
+    return render_template(
+        'role_template.html',
+        page=page,
+        all_roles=ROLE_PAGES,
+        canonical_url=canonical_url,
+        jsonld_collection=jsonld_collection,
+        jsonld_breadcrumb=jsonld_breadcrumb,
+    )
+
+
+@app.route('/compare/<cmp_slug>')
+@guest_cached
+def compare_page(cmp_slug):
+    from backend.services.seo_pages import COMPARE_PAGES, get_compare_page
+    page = get_compare_page(cmp_slug)
+    if not page:
+        abort(404)
+    canonical_url = f"{SITE_URL}/compare/{page['slug']}"
+    jsonld_app = {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "ATS Resume Pro",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "url": canonical_url,
+        "description": page["meta_description"],
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "INR",
+            "availability": "https://schema.org/InStock",
+            "url": f"{SITE_URL}/pricing",
+        },
+    }
+    jsonld_breadcrumb = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Home", "item": SITE_URL},
+            {"@type": "ListItem", "position": 2, "name": "Pricing & Comparisons", "item": f"{SITE_URL}/pricing"},
+            {"@type": "ListItem", "position": 3, "name": page["h1"], "item": canonical_url},
+        ],
+    }
+    return render_template(
+        'compare_page.html',
+        page=page,
+        all_compares=COMPARE_PAGES,
+        canonical_url=canonical_url,
+        jsonld_app=jsonld_app,
+        jsonld_breadcrumb=jsonld_breadcrumb,
+    )
+
+
+@app.route('/llms.txt')
+def llms_txt():
+    content = f"""# ATS Resume Pro
+> Free AI-powered ATS resume builder, cover letter generator, and interview prep platform.
+
+## Core Tools
+- [AI Resume Builder]({SITE_URL}/builder): Build and export ATS-friendly resumes in PDF, Word, and plain text.
+- [ATS Resume Templates]({SITE_URL}/templates): Browse 15+ recruiter-approved, ATS-parseable resume designs.
+- [AI Cover Letter Builder]({SITE_URL}/cover-letter): Generate tailored cover letters matching your resume template.
+- [AI Interview Prep]({SITE_URL}/interview-prep): Practice STAR behavioral & technical interview questions with AI feedback.
+- [Pricing]({SITE_URL}/pricing): Free tier plus Monthly (₹149), Yearly (₹799), and Lifetime (₹1,999) plans.
+
+## Role-Specific Resume Guides
+- [Fresher IT Resume Templates]({SITE_URL}/templates/fresher-it-resume): 1-page ATS resume layouts, capstone bullet formulas, and fresher IT skill checklists.
+- [Software Engineer Resume Templates]({SITE_URL}/templates/software-engineer-resume): Clean backend, frontend, and full-stack ATS templates & engineering bullets.
+- [Data Analyst Resume Templates]({SITE_URL}/templates/data-analyst-resume): SQL, Python, Power BI, and Tableau analyst keyword guides and ATS designs.
+- [Product Manager Resume Templates]({SITE_URL}/templates/product-manager-resume): PRD, experimentation, and roadmap-focused PM/APM ATS resume templates.
+
+## Builder Comparisons (Verified as of December 2026)
+- [ATS Resume Pro vs Zety]({SITE_URL}/compare/ats-resume-pro-vs-zety): Feature and pricing comparison including free PDF/DOCX export vs subscriptions.
+- [ATS Resume Pro vs Canva]({SITE_URL}/compare/ats-resume-pro-vs-canva): ATS text reading order and DOCX portability compared against graphic layouts.
+- [Top Novoresume Alternatives]({SITE_URL}/compare/novoresume-alternatives): Comparison of page limits, DOCX export, and transparent lifetime/monthly options.
+
+## Guides & Documentation
+- [Career Blog]({SITE_URL}/blog): ATS optimization guides, keyword tips, and resume strategy.
+- [Customer Reviews]({SITE_URL}/reviews): Verified feedback from job seekers using ATS Resume Pro.
+- [Help Center]({SITE_URL}/help-center): Platform documentation and FAQs.
+- [About ATS Resume Pro]({SITE_URL}/about): Company mission and product overview.
+"""
+    return Response(content, mimetype="text/plain; charset=utf-8")
 
 
 # Only real, public, indexable pages. (/login, /careers, /press are excluded: login is private,
 # careers/press are placeholder pages.)
-SITEMAP_PAGES = ['/', '/builder', '/templates', '/pricing', '/cover-letter', '/cover-letter/templates', '/interview-prep', '/blog',
-                 '/about', '/contact-us', '/help-center', '/privacy-policy', '/terms-of-service', '/refund-policy']
+SITEMAP_PAGES = [
+    '/', '/builder', '/templates',
+    '/templates/fresher-it-resume',
+    '/templates/software-engineer-resume',
+    '/templates/data-analyst-resume',
+    '/templates/product-manager-resume',
+    '/pricing',
+    '/compare/ats-resume-pro-vs-zety',
+    '/compare/ats-resume-pro-vs-canva',
+    '/compare/novoresume-alternatives',
+    '/cover-letter', '/cover-letter/templates', '/interview-prep', '/blog',
+    '/reviews', '/about', '/contact-us', '/help-center', '/privacy-policy', '/terms-of-service', '/refund-policy'
+]
 
 
 @app.route('/sitemap.xml')
 def sitemap_xml():
     def build():
+        static_lastmod = datetime.fromtimestamp(_BOOT_VERSION).strftime('%Y-%m-%d')
         xml = ['<?xml version="1.0" encoding="UTF-8"?>',
                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
         for page in SITEMAP_PAGES:
-            xml.append(f'<url><loc>{SITE_URL}{page}</loc></url>')
+            xml.append(f'<url><loc>{SITE_URL}{page}</loc><lastmod>{static_lastmod}</lastmod></url>')
         try:
             ensure_blog_slugs()
             ready = blog_seo_ready()
@@ -6907,31 +7070,25 @@ def get_recent_reviews():
         if cursor: cursor.close()
         if conn: conn.close()
 
-# 🟢 2. All Reviews Page Route with Google Profile Pictures
-@app.route('/api/reviews/all', methods=['GET'])
-def get_all_reviews():
+def _fetch_approved_reviews(limit=None):
+    """Load approved reviews from DB for both SSR (/reviews) and JSON API (/api/reviews/all)."""
     conn = None
     cursor = None
+    reviews = []
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
-
-        query = """
-            SELECT 
-                r.user_name, 
-                r.rating, 
-                r.comment, 
-                r.created_at, 
-                u.profile_pic
+        sql = """
+            SELECT r.user_name, r.rating, r.comment, r.created_at, u.profile_pic
             FROM reviews r
             LEFT JOIN users u ON r.user_id = u.id
             WHERE r.is_approved = 1 OR r.is_approved IS TRUE
             ORDER BY r.id DESC
         """
-        cursor.execute(query)
-        rows = cursor.fetchall()
-
-        reviews = []
+        if limit:
+            sql += f" LIMIT {int(limit)}"
+        cursor.execute(sql)
+        rows = cursor.fetchall() or []
         for row in rows:
             if isinstance(row, dict):
                 u_name = row.get('user_name') or 'Verified User'
@@ -6948,39 +7105,83 @@ def get_all_reviews():
 
             if hasattr(created_val, 'strftime'):
                 formatted_date = created_val.strftime('%d %b %Y')
+                iso_date = created_val.strftime('%Y-%m-%d')
             elif created_val:
                 formatted_date = str(created_val)[:10]
+                iso_date = str(created_val)[:10]
             else:
                 formatted_date = 'Recent'
+                iso_date = ''
 
-            if pic_val and str(pic_val).startswith('http'):
-                final_pic = pic_val
+            if pic_val and str(pic_val).strip().startswith('http'):
+                final_pic = str(pic_val).strip()
             else:
-                final_pic = f"https://ui-avatars.com/api/?name={str(u_name).replace(' ', '+')}&background=4f46e5&color=fff&bold=true"
+                final_pic = f"https://ui-avatars.com/api/?name={str(u_name).replace(' ', '+')}&background=0f766e&color=fff&bold=true"
 
             reviews.append({
                 'user_name': u_name,
                 'rating': u_rating,
                 'comment': u_comment,
                 'date': formatted_date,
-                'user_photo': final_pic
+                'iso_date': iso_date,
+                'user_photo': final_pic,
             })
-
-        return jsonify({'success': True, 'reviews': reviews})
-
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return jsonify({'success': False, 'reviews': [], 'error': str(e)}), 500
+    except Exception as exc:
+        print(f"Reviews fetch warning: {exc}")
     finally:
         if cursor: cursor.close()
         if conn: conn.close()
-                        
-# 🟢 3. View All Reviews Page Route
+    return reviews
+
+
+# 🟢 2. All Reviews Page Route with Google Profile Pictures
+@app.route('/api/reviews/all', methods=['GET'])
+def get_all_reviews():
+    reviews = _fetch_approved_reviews()
+    return jsonify({'success': True, 'reviews': reviews})
+
+
+# 🟢 3. View All Reviews Page Route (Server-Rendered for Search & Speed)
 @app.route('/reviews')
 @guest_cached
 def all_reviews_page():
-    return render_template('reviews.html')
+    ssr_reviews = _fetch_approved_reviews(limit=20)
+    review_count = len(ssr_reviews)
+    avg_rating = round(sum(r['rating'] for r in ssr_reviews) / review_count, 1) if review_count else 0
+    reviews_jsonld = None
+    if review_count > 0:
+        reviews_jsonld = {
+            "@context": "https://schema.org",
+            "@type": "SoftwareApplication",
+            "name": "ATS Resume Pro",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web Browser",
+            "url": f"{SITE_URL}/reviews",
+            "aggregateRating": {
+                "@type": "AggregateRating",
+                "ratingValue": str(avg_rating),
+                "reviewCount": str(review_count),
+                "bestRating": "5",
+                "worstRating": "1",
+            },
+            "review": [
+                {
+                    "@type": "Review",
+                    "author": {"@type": "Person", "name": r['user_name']},
+                    "reviewRating": {"@type": "Rating", "ratingValue": str(r['rating']), "bestRating": "5", "worstRating": "1"},
+                    "reviewBody": r['comment'],
+                    **({"datePublished": r['iso_date']} if r.get('iso_date') else {}),
+                }
+                for r in ssr_reviews[:10]
+            ],
+        }
+    return render_template(
+        'reviews.html',
+        ssr_reviews=ssr_reviews,
+        review_count=review_count,
+        avg_rating=avg_rating,
+        reviews_jsonld=reviews_jsonld,
+    )
 
         
 # 🟢 5. Admin Approve/Hide Toggle Route (/furqan panel ke liye)

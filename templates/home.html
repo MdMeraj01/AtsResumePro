@@ -33,7 +33,9 @@
 <meta property="og:url" content="{{ canonical_url }}">
 <meta property="og:title" content="{% block og_title %}Free ATS Resume Builder Online | AI Resume Creator{% endblock %}">
 <meta property="og:description" content="{% block og_desc %}Build a professional ATS-friendly resume using AI. Free templates, instant PDF download, and job-ready CV in minutes.{% endblock %}">
-<meta property="og:image" content="{{ site_url }}/static/images/seo-preview.jpg">
+<meta property="og:image" content="{{ site_url }}/static/images/template3-preview.webp">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:site_name" content="ATS Resume Pro">
 
 <!-- Twitter Card -->
@@ -41,7 +43,7 @@
 <meta name="twitter:url" content="{{ canonical_url }}">
 <meta name="twitter:title" content="{% block twitter_title %}AI Resume Builder Free | ATS Resume Maker{% endblock %}">
 <meta name="twitter:description" content="{% block twitter_desc %}Create ATS-friendly resumes online for free with AI. Choose templates and download instantly.{% endblock %}">
-<meta name="twitter:image" content="{{ site_url }}/static/images/seo-preview.jpg">
+<meta name="twitter:image" content="{{ site_url }}/static/images/template3-preview.webp">
 
 <!-- Software Application Schema -->
 <script type="application/ld+json">
@@ -64,11 +66,11 @@
     "Professional Templates",
     "Cover Letter Generator"
   ],
-  "screenshot": "{{ site_url }}/static/images/template-previews/modern.png",
+  "screenshot": "{{ site_url }}/static/images/template-previews/modern.webp",
   "author": {
     "@type": "Person",
     "name": "Mohammad Meraj",
-    "url": "https://meraj.dev"
+    "url": "https://meraj8329.pythonanywhere.com/"
   }
 }
 </script>
@@ -80,7 +82,11 @@
   "@type": "Organization",
   "name": "ATS Resume Pro",
   "url": "{{ site_url }}",
-  "logo": "{{ site_url }}/static/images/favicon.png",
+  "logo": "https://res.cloudinary.com/lvdqyicr/image/upload/w_170,f_auto,q_auto/v1789323861/logo.png",
+  "sameAs": [
+    "https://www.instagram.com/atsresumepro0",
+    "https://meraj8329.pythonanywhere.com/"
+  ],
   "founder": {
     "@type": "Person",
     "name": "Mohammad Meraj"
@@ -88,37 +94,18 @@
 }
 </script>
 
-<!-- FAQ Schema (Boost Ranking + Rich Results) -->
+<!-- WebSite Schema (GEO / AEO Site Search) -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "What is an ATS resume?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "An ATS resume is optimized to pass Applicant Tracking Systems used by companies to filter job applications."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Is ATS Resume Pro free?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes, ATS Resume Pro allows you to create and download resumes for free."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Can I download resume in PDF?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes, you can instantly download your resume in PDF format after creating it."
-      }
-    }
-  ]
+  "@type": "WebSite",
+  "name": "ATS Resume Pro",
+  "url": "{{ site_url }}",
+  "potentialAction": {
+    "@type": "SearchAction",
+    "target": "{{ site_url }}/templates?q={search_term_string}",
+    "query-input": "required name=search_term_string"
+  }
 }
 </script>
     {% if tw_built('media') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.media.min.css') }}">{% else %}<script defer src="https://cdn.tailwindcss.com"></script>{% endif %}
@@ -294,7 +281,7 @@ body.light-mode .text-purple-400 {
                 
                 <h1 class="text-5xl lg:text-7xl font-bold mb-6 leading-tight text-white">
                     <span class="typewriter">Beat the</span>
-                    <br>
+                    <span> </span><br>
                     <span class="gradient-text text-6xl lg:text-8xl font-black mt-2">ATS Algorithms</span>
                 </h1>
                 
@@ -370,7 +357,7 @@ body.light-mode .text-purple-400 {
                     <div class="absolute -top-4 -right-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white px-4 py-2 rounded-full text-sm font-bold animate-pulse">
                         🔥 MOST POPULAR
                     </div>
-                    <img width="1000" height="1414" loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template3-preview.png') }}" alt="Dashboard" class="rounded-2xl shadow-2xl w-full border border-gray-700/50 hover:scale-[1.02] transition-transform duration-500">
+                    <img width="1000" height="1414" fetchpriority="high" loading="eager" decoding="async" src="{{ url_for('static', filename='images/template3-preview.webp') }}" alt="ATS Resume Pro Dashboard Preview" class="rounded-2xl shadow-2xl w-full border border-gray-700/50 hover:scale-[1.02] transition-transform duration-500">
                     
                     <div class="absolute -left-6 top-1/3 glass-panel p-4 rounded-xl flex items-center gap-3 shadow-2xl bg-gradient-to-r from-gray-900 to-gray-800 border border-gray-700 hover:-translate-x-2 transition-transform duration-300">
                         <div class="w-12 h-12 rounded-full bg-gradient-to-r from-green-500 to-emerald-600 flex items-center justify-center text-white shadow-lg">
@@ -464,14 +451,14 @@ body.light-mode .text-purple-400 {
         <div class="relative w-full h-[600px] rounded-3xl overflow-hidden shadow-2xl border border-gray-700 group select-none" id="comparisonSlider">
             
             <div class="absolute inset-0 w-full h-full bg-slate-800">
-                <img width="1000" height="1590" loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template2-preview.png') }}" class="w-full h-full object-cover object-top" alt="ATS Optimized Resume">
+                <img width="1000" height="1590" loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template2-preview.webp') }}" class="w-full h-full object-cover object-top" alt="ATS Optimized Resume">
                 <div class="absolute top-4 right-4 bg-green-500/90 text-white px-4 py-1 rounded-full text-sm font-bold backdrop-blur-md">
                     AFTER (ATS Score: 98)
                 </div>
             </div>
 
             <div class="absolute inset-0 w-full h-full bg-slate-200 overflow-hidden" id="beforeImage">
-                <img width="927" height="1200" loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template4-preview.jpg') }}" class="w-full h-full object-cover object-top" style="max-width: none; width: 896px;" alt="Old Resume"> 
+                <img width="927" height="1200" loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template4-preview.webp') }}" class="w-full h-full object-cover object-top" style="max-width: none; width: 896px;" alt="Old Resume Before Optimization"> 
                 <div class="absolute top-4 left-4 bg-red-500/90 text-white px-4 py-1 rounded-full text-sm font-bold backdrop-blur-md">
                     BEFORE (ATS Score: 45)
                 </div>
@@ -582,10 +569,10 @@ body.light-mode .text-purple-400 {
             <div class="flex flex-wrap justify-center gap-8 mb-12">
                 <div class="group relative w-80 h-[450px] rounded-2xl overflow-hidden glass-panel cursor-pointer fade-in-up hover:scale-105 transition-all duration-500">
                     <div class="absolute inset-0 bg-gradient-to-br from-blue-500/10 to-cyan-500/10 z-10"></div>
-                    <img width="1000" height="1414" alt="Professional ATS-friendly resume template preview"  loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template3-preview.png') }}" class="w-full h-full object-cover transition duration-500 group-hover:scale-110 opacity-90 group-hover:opacity-100">
+                    <img width="1000" height="1414" alt="Modern Pro ATS resume template preview" loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template3-preview.webp') }}" class="w-full h-full object-cover transition duration-500 group-hover:scale-110 opacity-90 group-hover:opacity-100">
                     <div class="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black to-transparent translate-y-full group-hover:translate-y-0 transition-all duration-500">
                         <div class="flex justify-between items-center mb-2">
-                            <h4 class="text-xl font-bold text-white" aria-level="3">Modern Pro</h4>
+                            <h3 class="text-xl font-bold text-white">Modern Pro</h3>
                             <span class="px-3 py-1 bg-blue-500/20 text-blue-400 text-xs rounded-full">Popular</span>
                         </div>
                         <p class="text-gray-400 text-sm mb-4">Perfect for tech and startup roles</p>
@@ -597,10 +584,10 @@ body.light-mode .text-purple-400 {
 
                  <div class="group relative w-80 h-[450px] rounded-2xl overflow-hidden glass-panel cursor-pointer fade-in-up hover:scale-105 transition-all duration-500" style="animation-delay: 100ms;">
                     <div class="absolute inset-0 bg-gradient-to-br from-purple-500/10 to-pink-500/10 z-10"></div>
-                    <img width="1000" height="1590" alt="Professional ATS-friendly resume template preview"  loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template2-preview.png') }}" class="w-full h-full object-cover transition duration-500 group-hover:scale-110 opacity-90 group-hover:opacity-100">
+                    <img width="1000" height="1590" alt="Classic Executive ATS resume template preview" loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template2-preview.webp') }}" class="w-full h-full object-cover transition duration-500 group-hover:scale-110 opacity-90 group-hover:opacity-100">
                     <div class="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black to-transparent translate-y-full group-hover:translate-y-0 transition-all duration-500">
                         <div class="flex justify-between items-center mb-2">
-                            <h4 class="text-xl font-bold text-white">Classic Executive</h4>
+                            <h3 class="text-xl font-bold text-white">Classic Executive</h3>
                             <span class="px-3 py-1 bg-purple-500/20 text-purple-400 text-xs rounded-full">Corporate</span>
                         </div>
                         <p class="text-gray-400 text-sm mb-4">Ideal for finance and management</p>
@@ -612,10 +599,10 @@ body.light-mode .text-purple-400 {
 
                  <div class="group relative w-80 h-[450px] rounded-2xl overflow-hidden glass-panel cursor-pointer fade-in-up hover:scale-105 transition-all duration-500" style="animation-delay: 200ms;">
                     <div class="absolute inset-0 bg-gradient-to-br from-green-500/10 to-emerald-500/10 z-10"></div>
-                    <img width="1000" height="1414" alt="Professional ATS-friendly resume template preview"  loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template3-preview.png') }}" class="w-full h-full object-cover transition duration-500 group-hover:scale-110 opacity-90 group-hover:opacity-100">
+                    <img width="1000" height="1414" alt="Creative Portfolio ATS resume template preview" loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template3-preview.webp') }}" class="w-full h-full object-cover transition duration-500 group-hover:scale-110 opacity-90 group-hover:opacity-100">
                     <div class="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black to-transparent translate-y-full group-hover:translate-y-0 transition-all duration-500">
                         <div class="flex justify-between items-center mb-2">
-                            <h4 class="text-xl font-bold text-white">Creative Portfolio</h4>
+                            <h3 class="text-xl font-bold text-white">Creative Portfolio</h3>
                             <span class="px-3 py-1 bg-green-500/20 text-green-400 text-xs rounded-full">Design</span>
                         </div>
                         <p class="text-gray-400 text-sm mb-4">Best for designers and creatives</p>
@@ -722,19 +709,19 @@ body.light-mode .text-purple-400 {
                     <p class="mb-4">Absolutely! ATS Pro works for all career stages:</p>
                     <div class="grid grid-cols-2 gap-4 mt-4">
                         <div class="p-4 bg-blue-500/10 rounded-lg">
-                            <h6 class="font-bold text-blue-400 mb-2" aria-level="3">Entry Level</h6>
+                            <p class="font-bold text-blue-400 mb-2">Entry Level</p>
                             <p class="text-sm">Emphasize education and projects</p>
                         </div>
                         <div class="p-4 bg-purple-500/10 rounded-lg">
-                            <h6 class="font-bold text-purple-400 mb-2" aria-level="4">Mid Career</h6>
+                            <p class="font-bold text-purple-400 mb-2">Mid Career</p>
                             <p class="text-sm">Focus on achievements and leadership</p>
                         </div>
                         <div class="p-4 bg-green-500/10 rounded-lg">
-                            <h6 class="font-bold text-green-400 mb-2" aria-level="5">Executives</h6>
+                            <p class="font-bold text-green-400 mb-2">Executives</p>
                             <p class="text-sm">Highlight strategic impact</p>
                         </div>
                         <div class="p-4 bg-pink-500/10 rounded-lg">
-                            <h6 class="font-bold text-pink-400 mb-2">Career Changers</h6>
+                            <p class="font-bold text-pink-400 mb-2">Career Changers</p>
                             <p class="text-sm">Transferable skills emphasis</p>
                         </div>
                     </div>

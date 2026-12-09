@@ -11,7 +11,20 @@
     <meta property="og:title" content="Blog & Insights | ATS Resume Builder Pro">
     <meta property="og:description" content="Resume writing tips, ATS guides, interview advice and career insights.">
     <meta property="og:url" content="{{ canonical_url }}">
-    <meta name="twitter:card" content="summary">
+    <meta property="og:image" content="{{ site_url }}/static/images/template-previews/modern.webp">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Blog &amp; Insights | ATS Resume Builder Pro">
+    <meta name="twitter:description" content="Resume writing tips, ATS guides, interview advice and career insights.">
+    <meta name="twitter:image" content="{{ site_url }}/static/images/template-previews/modern.webp">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Blog",
+      "name": "ATS Resume Builder Pro Career Blog",
+      "url": "{{ canonical_url }}",
+      "publisher": {"@type": "Organization", "name": "ATS Resume Pro", "url": "{{ site_url }}"}
+    }
+    </script>
     <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
     {% if posts and posts[0].image_file %}
     <link rel="preload" as="image" href="{{ posts[0].image_file|blog_img(480) }}" fetchpriority="high">

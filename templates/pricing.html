@@ -5,11 +5,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ATS Resume &amp; Cover Letter Pricing | Free, Monthly, Yearly &amp; Lifetime Plans</title>
+    <title>Resume Builder Pricing: Free, Pro &amp; Lifetime Plans</title>
     <meta name="description"
-        content="Start free with AI credits and downloads. Upgrade to Monthly (₹149), Yearly (₹799), Lifetime Pro (₹1,999), AI/Download top-ups, or single resume &amp; cover letter templates.">
+        content="Start free with AI credits and PDF downloads. Upgrade to Monthly (₹149), Yearly (₹799), Lifetime Pro (₹1,999), or unlock single ATS resume templates.">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="{{ site_url }}/pricing">
+    <meta property="og:title" content="ATS Resume &amp; Cover Letter Pricing | ATS Resume Pro">
+    <meta property="og:description" content="Start free or unlock Pro plans: Monthly (₹149), Yearly (₹799), Lifetime (₹1,999), plus AI top-up packs.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ site_url }}/pricing">
+    <meta property="og:image" content="{{ site_url }}/static/images/template-previews/modern.webp">
+    <meta property="og:site_name" content="ATS Resume Pro">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ATS Resume &amp; Cover Letter Pricing | ATS Resume Pro">
+    <meta name="twitter:description" content="Free tier plus Monthly (₹149), Yearly (₹799), and Lifetime Pro (₹1,999) plans.">
+    <meta name="twitter:image" content="{{ site_url }}/static/images/template-previews/modern.webp">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "ATS Resume Pro",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web Browser",
+      "url": "{{ site_url }}/pricing",
+      "offers": [
+        {"@type": "Offer", "name": "Free Plan", "price": "0", "priceCurrency": "INR"},
+        {"@type": "Offer", "name": "Monthly Pro", "price": "149", "priceCurrency": "INR"},
+        {"@type": "Offer", "name": "Yearly Pro", "price": "799", "priceCurrency": "INR"},
+        {"@type": "Offer", "name": "Lifetime Pro", "price": "1999", "priceCurrency": "INR"}
+      ]
+    }
+    </script>
     <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
 
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
@@ -48,7 +74,7 @@
             </div>
             <div class="g-fan" aria-hidden="true">
                 {% for img in fan_previews[:3] %}
-                <img class="f{{ loop.index }}" src="{{ img }}" alt="" width="480" height="679">
+                <img class="f{{ loop.index }}" src="{{ img }}" alt="ATS resume template preview {{ loop.index }}" width="480" height="679">
                 {% endfor %}
             </div>
         </section>

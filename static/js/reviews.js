@@ -9,7 +9,7 @@ function escapeReviewHtml(v) {
 document.addEventListener('DOMContentLoaded', async () => {
     // 🟢 Sahi element ID dhoondo jo reviews.html me hai
     const grid = document.getElementById('allReviewsGrid');
-    if (!grid) return;
+    if (!grid || grid.querySelector('.review-card-ssr')) return;
 
     try {
         // 🟢 All reviews API endpoint

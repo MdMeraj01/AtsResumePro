@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page.title }}</title>
+    <meta name="description" content="{{ page.meta_description }}">
+    <link rel="canonical" href="{{ canonical_url }}">
+
+    <meta property="og:title" content="{{ page.title }}">
+    <meta property="og:description" content="{{ page.meta_description }}">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ canonical_url }}">
+    <meta property="og:image" content="https://res.cloudinary.com/lvdqyicr/image/upload/v1789323861/logo.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ page.title }}">
+    <meta name="twitter:description" content="{{ page.meta_description }}">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/seo-landing.css') }}">
+
+    <script type="application/ld+json">{{ jsonld_collection | tojson }}</script>
+    <script type="application/ld+json">{{ jsonld_breadcrumb | tojson }}</script>
+</head>
+<body class="bg-stone-50 text-slate-900">
+    {% include 'partials/navbar.html' %}
+
+    <main id="main-content" class="seo-page">
+        <div class="seo-wrap">
+            <nav class="seo-crumb" aria-label="Breadcrumb">
+                <a href="{{ url_for('index') }}">Home</a>
+                <span aria-hidden="true">/</span>
+                <a href="{{ url_for('templates_section') }}">Resume Templates</a>
+                <span aria-hidden="true">/</span>
+                <span>{{ page.role_name }}</span>
+            </nav>
+
+            <section class="seo-hero">
+                <span class="seo-eyebrow">{{ page.eyebrow }}</span>
+                <h1>{{ page.h1 }}</h1>
+                <p class="seo-lead">{{ page.intro }}</p>
+                <p class="seo-lead">{{ page.secondary_intro }}</p>
+                <div class="seo-actions">
+                    <a href="{{ url_for('builder', template=page.recommended_templates[0].id) }}" class="seo-btn-primary">
+                        <i class="fas fa-magic" aria-hidden="true"></i> Start With Recommended Template
+                    </a>
+                    <a href="{{ url_for('templates_section') }}" class="seo-btn-secondary">
+                        <i class="fas fa-th-large" aria-hidden="true"></i> Browse All 15+ Templates
+                    </a>
+                    <a href="{{ url_for('cover_letter_builder') }}" class="seo-btn-secondary">
+                        <i class="fas fa-envelope-open-text" aria-hidden="true"></i> AI Cover Letter Builder
+                    </a>
+                </div>
+            </section>
+
+            <section class="seo-section" aria-labelledby="rec-templates-heading">
+                <h2 id="rec-templates-heading">Best ATS-Safe Templates for {{ page.role_name }}</h2>
+                <p class="seo-sub">
+                    Choose any single-flow template below to launch directly into the builder. Every template exports clean selectable Vector PDF, editable Word DOCX, and plain text.
+                </p>
+                <div class="seo-grid-3">
+                    {% for tpl in page.recommended_templates %}
+                    <article class="seo-card">
+                        <div>
+                            <span class="seo-tag">{{ tpl.tag }}</span>
+                            <h3 style="margin-top:0.75rem;">{{ tpl.name }}</h3>
+                            <p style="margin-top:0.5rem;">{{ tpl.reason }}</p>
+                        </div>
+                        <a href="{{ url_for('builder', template=tpl.id) }}" class="seo-card-cta">
+                            Use {{ tpl.name }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    </article>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="seo-section" aria-labelledby="section-order-heading">
+                <h2 id="section-order-heading">Recommended Section Order for {{ page.role_name }}</h2>
+                <p class="seo-sub">
+                    Follow this proven top-to-bottom section sequence so both ATS field parsers and fast-scanning recruiters locate your strongest credentials in under six seconds.
+                </p>
+                <ol class="seo-order-list">
+                    {% for sec_title, sec_desc in page.section_order %}
+                    <li class="seo-order-item">
+                        <span class="seo-order-num">{{ loop.index }}</span>
+                        <div>
+                            <strong>{{ sec_title }}</strong>
+                            <span>{{ sec_desc }}</span>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ol>
+            </section>
+
+            <section class="seo-section" aria-labelledby="keywords-heading">
+                <h2 id="keywords-heading">High-Signal ATS Keywords Checklist</h2>
+                <p class="seo-sub">
+                    Include only technologies and workflows you can confidently explain during technical or hiring-manager interviews. Group skills cleanly and reinforce key terms inside real work or project bullets.
+                </p>
+                <div class="seo-grid-3">
+                    {% for group_name, skills in page.keyword_groups %}
+                    <div class="seo-card">
+                        <div>
+                            <h3>{{ group_name }}</h3>
+                            <div class="seo-chips" style="margin-top:0.9rem;">
+                                {% for skill in skills %}
+                                <span class="seo-chip">{{ skill }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="seo-section" aria-labelledby="bullets-heading">
+                <h2 id="bullets-heading">Before &amp; After Bullet Point Upgrades</h2>
+                <p class="seo-sub">
+                    Replace generic responsibility phrases with specific context, stack names, and practical deliverables. Notice how clean technical framing builds immediate trust without exaggerated numbers.
+                </p>
+                {% for ex in page.bullet_rewrites %}
+                <div class="seo-bullet-box">
+                    <h3>{{ ex.label }}</h3>
+                    <div class="seo-compare-pair">
+                        <div class="seo-weak">
+                            <span class="seo-label">Avoid Generic Phrasing</span>
+                            {{ ex.weak }}
+                        </div>
+                        <div class="seo-strong">
+                            <span class="seo-label">ATS &amp; Recruiter-Ready Bullet</span>
+                            {{ ex.strong }}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </section>
+
+            <section class="seo-section" aria-labelledby="faq-heading">
+                <h2 id="faq-heading">Frequently Asked Questions</h2>
+                {% for item in page.faqs %}
+                <div class="seo-faq-item">
+                    <h3>{{ item.q }}</h3>
+                    <p>{{ item.a }}</p>
+                </div>
+                {% endfor %}
+            </section>
+
+            <section class="seo-section" aria-labelledby="more-guides-heading">
+                <h2 id="more-guides-heading">Explore Related Guides &amp; Other Roles</h2>
+                <div class="seo-hub-pills">
+                    {% for rel in page.related_links %}
+                    <a href="{{ rel.href }}" class="seo-hub-pill">{{ rel.label }}</a>
+                    {% endfor %}
+                    {% for slug_key, rp in all_roles.items() if slug_key != page.slug %}
+                    <a href="{{ url_for('role_template_page', role_slug=rp.slug) }}" class="seo-hub-pill">{{ rp.role_name }} Templates</a>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+    </main>
+
+    {% include 'partials/footer.html' %}
+</body>
+</html>

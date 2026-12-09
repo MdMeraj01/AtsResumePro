@@ -5,27 +5,36 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <!-- Primary SEO Indexing Engine Headers -->
-    <title>Free ATS Resume Templates (20+ Designs) | Download Professional CV Formats</title>
+    <title>ATS Resume Templates (20+ Designs) | ATS Resume Pro</title>
     
-    <meta name="description" content="Download free ATS-friendly resume templates in Word & PDF format. Choose from 20+ professional, modern, minimal, and creative recruiter-approved CV designs built to bypass automatic applicant screening systems seamlessly.">
-    <meta name="keywords" content="free ATS resume templates, resume templates download, CV templates Word PDF, professional resume formats, resume templates for freshers, modern resume design, job resume templates free, ATS friendly CV templates, minimal clean resume, unlock premium layout, recruiter approved cv blueprint">
+    <meta name="description" content="Download ATS-friendly resume templates in PDF and Word formats. Choose from 20+ modern, professional, minimal, and creative recruiter-approved CV layouts.">
+    <meta name="keywords" content="free ATS resume templates, resume templates download, CV templates Word PDF, professional resume formats, resume templates for freshers, modern resume design">
     <meta name="robots" content="index, follow">
-    <meta name="author" content="Meraj.Dev">
+    <meta name="author" content="Mohammad Meraj">
     <link rel="canonical" href="{{ site_url }}/templates">
     
     <!-- Open Graph Framework / Facebook & LinkedIn Organic Reach Boosters -->
-    <meta property="og:title" content="Free ATS Resume Templates | Professional CV Designs Download">
-    <meta property="og:description" content="Choose from 20+ fully responsive, high-scoring ATS resume templates. Boost your response rate and extract clean text lines natively across any corporate screening system.">
+    <meta property="og:title" content="ATS Resume Templates | Professional CV Designs">
+    <meta property="og:description" content="Browse 20+ responsive, high-scoring ATS resume templates built to pass applicant screening systems cleanly.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ site_url }}/templates">
-    <meta property="og:image" content="{{ site_url }}/static/images/template-previews/modern.png">
+    <meta property="og:image" content="{{ site_url }}/static/images/template-previews/modern.webp">
     <meta property="og:site_name" content="ATS Resume Builder Pro">
     
     <!-- Twitter Engine Conversion Optimization -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Free Resume Templates (ATS-Friendly) | Download and Edit Now">
-    <meta name="twitter:description" content="Browse modern, professional, and data-dense resume architectures designed for freshers & seasoned developers. Pass screening bots smoothly and unlock premium vectors.">
-    <meta name="twitter:image" content="{{ site_url }}/static/images/template-previews/modern.png">
+    <meta name="twitter:title" content="ATS Resume Templates | Download and Edit Now">
+    <meta name="twitter:description" content="Browse modern, professional, and ATS-friendly resume templates for freshers and experienced developers.">
+    <meta name="twitter:image" content="{{ site_url }}/static/images/template-previews/modern.webp">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      "name": "ATS Resume Templates",
+      "url": "{{ site_url }}/templates",
+      "description": "Collection of ATS-friendly resume templates in Word and PDF formats."
+    }
+    </script>
 
     <!-- CDN & Script Asset Vectors -->
     <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
@@ -255,6 +264,44 @@
                         Looks perfect on all devices - desktop, tablet, and mobile. Your resume will always display correctly, no matter how it's viewed.
                     </p>
                 </div>
+            </div>
+        </section>
+
+        <!-- Role-Based Template Guides Hub -->
+        <section class="py-12 fade-in-up" aria-labelledby="role-guides-heading">
+            <div class="text-center mb-8">
+                <h2 id="role-guides-heading" class="text-2xl md:text-3xl font-bold text-gray-900 mb-3">
+                    Browse Resume Templates by <span class="text-teal-700">Career Role</span>
+                </h2>
+                <p class="text-gray-600 text-sm md:text-base max-w-2xl mx-auto">
+                    Explore tailored section orders, ATS keyword checklists, and real before-and-after bullet examples built for specific hiring tracks.
+                </p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <a href="{{ url_for('role_template_page', role_slug='fresher-it-resume') }}" class="glass-panel p-5 rounded-2xl border border-gray-200 hover:border-teal-600 transition-all block">
+                    <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Entry-Level</span>
+                    <h3 class="text-lg font-bold text-gray-900 mt-1 mb-2">Fresher IT Resume</h3>
+                    <p class="text-xs text-gray-600 leading-relaxed mb-3">1-page B.Tech &amp; BCA templates highlighting capstone projects and internships.</p>
+                    <span class="text-xs font-bold text-teal-700">View Role Guide →</span>
+                </a>
+                <a href="{{ url_for('role_template_page', role_slug='software-engineer-resume') }}" class="glass-panel p-5 rounded-2xl border border-gray-200 hover:border-teal-600 transition-all block">
+                    <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Engineering</span>
+                    <h3 class="text-lg font-bold text-gray-900 mt-1 mb-2">Software Engineer</h3>
+                    <p class="text-xs text-gray-600 leading-relaxed mb-3">Single-column backend &amp; full-stack designs with architecture bullet guides.</p>
+                    <span class="text-xs font-bold text-teal-700">View Role Guide →</span>
+                </a>
+                <a href="{{ url_for('role_template_page', role_slug='data-analyst-resume') }}" class="glass-panel p-5 rounded-2xl border border-gray-200 hover:border-teal-600 transition-all block">
+                    <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Analytics &amp; BI</span>
+                    <h3 class="text-lg font-bold text-gray-900 mt-1 mb-2">Data Analyst Resume</h3>
+                    <p class="text-xs text-gray-600 leading-relaxed mb-3">SQL, Python, Power BI, and Tableau keyword checklists with clean grids.</p>
+                    <span class="text-xs font-bold text-teal-700">View Role Guide →</span>
+                </a>
+                <a href="{{ url_for('role_template_page', role_slug='product-manager-resume') }}" class="glass-panel p-5 rounded-2xl border border-gray-200 hover:border-teal-600 transition-all block">
+                    <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Product</span>
+                    <h3 class="text-lg font-bold text-gray-900 mt-1 mb-2">Product Manager</h3>
+                    <p class="text-xs text-gray-600 leading-relaxed mb-3">PRD, experimentation &amp; cross-functional strategy formats for APMs &amp; PMs.</p>
+                    <span class="text-xs font-bold text-teal-700">View Role Guide →</span>
+                </a>
             </div>
         </section>
 

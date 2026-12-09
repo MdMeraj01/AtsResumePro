@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page.title }}</title>
+    <meta name="description" content="{{ page.meta_description }}">
+    <link rel="canonical" href="{{ canonical_url }}">
+
+    <meta property="og:title" content="{{ page.title }}">
+    <meta property="og:description" content="{{ page.meta_description }}">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ canonical_url }}">
+    <meta property="og:image" content="https://res.cloudinary.com/lvdqyicr/image/upload/v1789323861/logo.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ page.title }}">
+    <meta name="twitter:description" content="{{ page.meta_description }}">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/seo-landing.css') }}">
+
+    <script type="application/ld+json">{{ jsonld_app | tojson }}</script>
+    <script type="application/ld+json">{{ jsonld_breadcrumb | tojson }}</script>
+</head>
+<body class="bg-stone-50 text-slate-900">
+    {% include 'partials/navbar.html' %}
+
+    <main id="main-content" class="seo-page">
+        <div class="seo-wrap">
+            <nav class="seo-crumb" aria-label="Breadcrumb">
+                <a href="{{ url_for('index') }}">Home</a>
+                <span aria-hidden="true">/</span>
+                <a href="{{ url_for('pricing') }}">Compare &amp; Pricing</a>
+                <span aria-hidden="true">/</span>
+                <span>{{ page.competitor }}</span>
+            </nav>
+
+            <section class="seo-hero">
+                <span class="seo-eyebrow">{{ page.eyebrow }}</span>
+                <h1>{{ page.h1 }}</h1>
+                <p class="seo-lead">{{ page.intro }}</p>
+                <div class="seo-actions">
+                    <a href="{{ url_for('builder') }}" class="seo-btn-primary">
+                        <i class="fas fa-bolt" aria-hidden="true"></i> Try ATS Resume Pro Free
+                    </a>
+                    <a href="{{ url_for('templates_section') }}" class="seo-btn-secondary">
+                        <i class="fas fa-layer-group" aria-hidden="true"></i> Inspect 15+ ATS Templates
+                    </a>
+                    <a href="{{ url_for('pricing') }}" class="seo-btn-secondary">
+                        <i class="fas fa-tag" aria-hidden="true"></i> View Transparent Plans
+                    </a>
+                </div>
+            </section>
+
+            <section class="seo-section" aria-labelledby="verdict-heading">
+                <div class="seo-card seo-card-highlight">
+                    <div>
+                        <span class="seo-tag">Honest Verdict</span>
+                        <h2 id="verdict-heading" style="margin-top:0.65rem;">{{ page.verdict_title }}</h2>
+                        <p style="margin-top:0.65rem; color:#1e293b; font-size:0.98rem;">{{ page.verdict_body }}</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="seo-section" aria-labelledby="feature-table-heading">
+                <h2 id="feature-table-heading">Feature-by-Feature Comparison (As of December 2026)</h2>
+                <p class="seo-sub">
+                    Side-by-side comparison across export formats, pricing transparency, ATS text safety, and AI career tools.
+                </p>
+                <div class="seo-table-wrap">
+                    <table class="seo-table">
+                        <thead>
+                            <tr>
+                                <th>Comparison Criterion</th>
+                                <th>ATS Resume Pro</th>
+                                <th>{{ page.competitor }}</th>
+                                <th>Best Fit</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for feat, ours, theirs, winner in page.table_rows %}
+                            <tr>
+                                <td><strong>{{ feat }}</strong></td>
+                                <td>{{ ours }}</td>
+                                <td>{{ theirs }}</td>
+                                <td><span class="seo-tag">{{ winner }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="seo-note" role="note">
+                    <i class="fas fa-info-circle" aria-hidden="true"></i> {{ page.verification_note }}
+                </div>
+            </section>
+
+            <section class="seo-section" aria-labelledby="pros-cons-heading">
+                <h2 id="pros-cons-heading">Key Strengths Side by Side</h2>
+                <div class="seo-grid-2">
+                    <div class="seo-card">
+                        <div>
+                            <span class="seo-tag">ATS Resume Pro</span>
+                            <h3 style="margin-top:0.75rem; margin-bottom:0.75rem;">Where ATS Resume Pro Excels</h3>
+                            <ul class="seo-list">
+                                {% for item in page.pros_ats %}
+                                <li>{{ item }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <a href="{{ url_for('builder') }}" class="seo-card-cta">
+                            Build Your Resume Free <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                    <div class="seo-card">
+                        <div>
+                            <span class="seo-tag" style="background:#f1f5f9; color:#334155; border-color:#cbd5e1;">{{ page.competitor }}</span>
+                            <h3 style="margin-top:0.75rem; margin-bottom:0.75rem;">Where {{ page.competitor }} Excels</h3>
+                            <ul class="seo-list">
+                                {% for item in page.pros_competitor %}
+                                <li>{{ item }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <a href="{{ url_for('pricing') }}" class="seo-card-cta">
+                            Compare Plan Options <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <section class="seo-section" aria-labelledby="cmp-faq-heading">
+                <h2 id="cmp-faq-heading">Frequently Asked Questions</h2>
+                {% for item in page.faqs %}
+                <div class="seo-faq-item">
+                    <h3>{{ item.q }}</h3>
+                    <p>{{ item.a }}</p>
+                </div>
+                {% endfor %}
+            </section>
+
+            <section class="seo-section" aria-labelledby="other-cmp-heading">
+                <h2 id="other-cmp-heading">More Comparisons &amp; Role Guides</h2>
+                <div class="seo-hub-pills">
+                    {% for slug_key, cp in all_compares.items() if slug_key != page.slug %}
+                    <a href="{{ url_for('compare_page', cmp_slug=cp.slug) }}" class="seo-hub-pill">{{ cp.title }}</a>
+                    {% endfor %}
+                    <a href="{{ url_for('role_template_page', role_slug='fresher-it-resume') }}" class="seo-hub-pill">Fresher IT Templates</a>
+                    <a href="{{ url_for('role_template_page', role_slug='software-engineer-resume') }}" class="seo-hub-pill">Software Engineer Templates</a>
+                    <a href="{{ url_for('blog') }}" class="seo-hub-pill">ATS Career Blog</a>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    {% include 'partials/footer.html' %}
+</body>
+</html>

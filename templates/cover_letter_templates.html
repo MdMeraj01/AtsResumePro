@@ -10,6 +10,24 @@
         content="Pick a clean, recruiter-friendly cover letter design that matches your resume. Preview every layout and write your letter with AI help.">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="{{ site_url }}/cover-letter/templates">
+    <meta property="og:title" content="Cover Letter Templates | ATS Resume Pro">
+    <meta property="og:description" content="Preview clean, recruiter-approved cover letter designs matching your resume template.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ site_url }}/cover-letter/templates">
+    <meta property="og:image" content="{{ site_url }}/static/images/cover-previews/modern.webp">
+    <meta property="og:site_name" content="ATS Resume Pro">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Cover Letter Templates | ATS Resume Pro">
+    <meta name="twitter:description" content="Pick a cover letter design matching your resume and customize with AI.">
+    <meta name="twitter:image" content="{{ site_url }}/static/images/cover-previews/modern.webp">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      "name": "Cover Letter Templates",
+      "url": "{{ site_url }}/cover-letter/templates"
+    }
+    </script>
     <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
 
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
@@ -40,7 +58,7 @@
             <div class="g-fan" aria-hidden="true">
                 {% for t in templates[:3] %}
                 {% if t.preview %}
-                <img class="f{{ loop.index }}" src="{{ url_for('static', filename=t.preview) }}" alt="" width="480" height="679">
+                <img class="f{{ loop.index }}" src="{{ url_for('static', filename=t.preview) }}" alt="{{ t.name }} cover letter template preview" width="480" height="679">
                 {% endif %}
                 {% endfor %}
             </div>
@@ -115,7 +133,7 @@
                     <h2 id="pv-title"></h2>
                     <button type="button" class="icon-btn" data-close aria-label="Close preview">{{ icon("x") }}</button>
                 </header>
-                <div class="pv-body"><img id="pv-img" alt=""></div>
+                <div class="pv-body"><img id="pv-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Selected cover letter template preview"></div>
                 <footer class="pv-foot">
                     <button type="button" class="btn btn-secondary" id="pv-prev" aria-label="Previous template">{{ icon("arrow-left", 18) }}<span>Previous</span></button>
                     <a class="btn btn-primary" id="pv-use" href="#">Use Template</a>

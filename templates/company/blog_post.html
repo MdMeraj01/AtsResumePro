@@ -32,7 +32,7 @@
     {% endfor %}
 
     <!-- CDN & Fonts -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    {% if tw_built('class') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.class.min.css') }}">{% else %}<script src="https://cdn.tailwindcss.com"></script>{% endif %}
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet';document.documentElement.classList.add('fa-ready')">
@@ -44,7 +44,7 @@
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
     <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
     
-    <script>
+    {% if not tw_built('class') %}<script>
         tailwind.config = {
             darkMode: 'class',
             theme: {
@@ -55,7 +55,7 @@
                 }
             }
         }
-    </script>
+    </script>{% endif %}
     <style>
         body, nav, div, section, p, h1, h2, h3, a, button { transition: all 0.3s ease; }
         
@@ -95,10 +95,46 @@
         }
         .blog-content h2 { 
             font-size: 1.5rem; 
-            color: #2563eb; 
+            color: #0f766e; 
+            line-height: 1.35;
         }
         .dark .blog-content h2 { 
-            color: #60a5fa; 
+            color: #5eead4; 
+        }
+        .blog-content a {
+            color: #0f766e;
+            font-weight: 600;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+        .blog-content a:hover {
+            color: #115e59;
+        }
+        .blog-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.75rem 0;
+            font-size: 0.95rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            overflow: hidden;
+            display: block;
+            overflow-x: auto;
+        }
+        .blog-content th, .blog-content td {
+            padding: 0.85rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: top;
+        }
+        .blog-content thead th {
+            background: #f0fdfa;
+            color: #0f172a;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .blog-content tbody tr:nth-child(even) {
+            background: #faf9f6;
         }
         
         .blog-content p { 
@@ -165,7 +201,8 @@
                     {% endif %}
                 </span>
                 <span>•</span>
-                <span class="text-blue-600 dark:text-blue-400 font-semibold">{{ post.author or 'ATS Pro Editorial' }}</span>
+                {% set display_author = 'Mohammad Meraj' if (not post.author or post.author == 'Meraj Admin') else post.author %}
+                <a href="{{ url_for('about') }}" class="text-teal-700 hover:underline font-semibold">{{ display_author }}</a>
                 <span>•</span>
                 <span class="inline-flex items-center gap-1"><i class="far fa-clock"></i> {{ reading_minutes }} min read</span>
                 {% if post.updated_at and post.updated_at.strftime and post.created_at and post.created_at.strftime and post.updated_at.strftime('%Y-%m-%d') != post.created_at.strftime('%Y-%m-%d') %}
@@ -193,11 +230,34 @@
             </div>
 
             <!-- Blog HTML Content -->
-            <div class="glass-panel p-6 sm:p-10 md:p-12 rounded-3xl mb-12 shadow-xl">
+            <div class="glass-panel p-6 sm:p-10 md:p-12 rounded-3xl mb-8 shadow-xl">
                 <div class="blog-content">
                     {{ post.content | optimize_html | safe }}
                 </div>
             </div>
+
+            <!-- Author Bio Card -->
+            <section class="glass-panel p-6 sm:p-8 rounded-3xl mb-12 shadow-md border border-teal-100" aria-label="About the Author">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                    <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-white font-extrabold text-xl shrink-0" style="background: linear-gradient(135deg, #0f766e, #0d9488);">
+                        MM
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="text-xs font-bold uppercase tracking-wider text-teal-700 mb-1">Written by</div>
+                        <h3 class="text-lg font-extrabold text-gray-900 mb-1">
+                            <a href="{{ url_for('about') }}" class="hover:text-teal-700 transition-colors">{{ display_author }}</a>
+                        </h3>
+                        <p class="text-sm text-gray-600 leading-relaxed mb-2">
+                            Founder &amp; Full Stack Developer at ATS Resume Pro. Builds ATS-parseable resume templates, structured PDF/DOCX export tools, and practical job-search guides tailored for engineers, analysts, and recent graduates.
+                        </p>
+                        <div class="flex flex-wrap gap-3 text-xs font-semibold">
+                            <a href="{{ url_for('about') }}" class="text-teal-700 hover:underline">Read founder story →</a>
+                            <a href="{{ url_for('builder') }}" class="text-teal-700 hover:underline">Open Free Resume Builder →</a>
+                            <a href="{{ url_for('templates_section') }}" class="text-teal-700 hover:underline">Browse ATS Templates →</a>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
             <!-- Pre-filled Article Sharing Hub -->
             <div class="glass-panel p-6 sm:p-8 rounded-3xl mb-12 shadow-xl border border-gray-200 dark:border-slate-800">
@@ -249,7 +309,7 @@
                 <div class="grid gap-4 sm:grid-cols-3">
                     {% for r in related %}
                     <a href="{{ blog_url(r) }}" class="glass-panel block p-4 rounded-2xl hover:-translate-y-0.5 transition-transform">
-                        <img src="{{ r.image_file|blog_img(400) }}" alt="" width="400" height="200" loading="lazy" decoding="async" class="w-full h-28 object-cover rounded-xl mb-3">
+                        <img src="{{ r.image_file|blog_img(400) }}" alt="{{ r.title }}" width="400" height="200" loading="lazy" decoding="async" class="w-full h-28 object-cover rounded-xl mb-3">
                         <p class="font-bold text-sm text-gray-900 dark:text-white leading-snug">{{ r.title }}</p>
                         {% if r.summary %}<p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ r.summary[:90] }}{% if r.summary|length > 90 %}&hellip;{% endif %}</p>{% endif %}
                     </a>

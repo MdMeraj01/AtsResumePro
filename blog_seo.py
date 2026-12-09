@@ -73,11 +73,16 @@ def reading_time(html_text, wpm=200):
     return max(1, round(words / wpm))
 
 
+def _looks_like_slug(val):
+    s = str(val or '').strip()
+    return bool(s) and (' ' not in s) and s.count('-') >= 2
+
+
 def seo_description(post):
-    """meta_description if the editor wrote one, else the summary, else the first words of the article."""
+    """meta_description if the editor wrote a real sentence, else the summary, else the first words of the article."""
     for key in ('meta_description', 'summary'):
         val = str(post.get(key) or '').strip()
-        if val:
+        if val and not _looks_like_slug(val):
             return truncate(val, 160)
     return truncate(plain_text(post.get('content')), 155)
 
@@ -225,11 +230,13 @@ def iso(dt):
 
 def build_jsonld(post, page_url, site_url, image_url, description, site_name='ATS Resume Builder Pro', logo_url=None):
     published, modified = iso(post.get('created_at')), iso(post.get('updated_at')) or iso(post.get('created_at'))
+    raw_author = str(post.get('author') or '').strip()
+    author_name = 'Mohammad Meraj' if (not raw_author or raw_author.lower() in ('meraj admin', 'admin', 'ats pro editorial')) else raw_author
     article = {
         '@context': 'https://schema.org', '@type': 'BlogPosting',
         'mainEntityOfPage': {'@type': 'WebPage', '@id': page_url},
         'headline': str(post.get('title') or '')[:110], 'description': description, 'image': [image_url],
-        'author': {'@type': 'Person', 'name': post.get('author') or 'ATS Pro Editorial'},
+        'author': {'@type': 'Person', 'name': author_name, 'url': f'{site_url}/about'},
         'publisher': {'@type': 'Organization', 'name': site_name,
                       'logo': {'@type': 'ImageObject', 'url': logo_url or f'{site_url}/static/images/favicon.png'}},
     }

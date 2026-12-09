@@ -6,11 +6,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Free AI Cover Letter Builder | Create Job-Winning Letters Instantly</title>
+    <title>Free AI Cover Letter Builder | ATS Resume Pro</title>
     <meta name="description"
         content="Fill in a few details, let AI write the first draft, then pick a design that matches your resume. Download your cover letter as PDF, Word or plain text.">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="{{ site_url }}/cover-letter">
+    <meta property="og:title" content="Free AI Cover Letter Builder | ATS Resume Pro">
+    <meta property="og:description" content="Generate job-winning cover letters with AI and export in PDF, Word, or plain text matching your resume layout.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ site_url }}/cover-letter">
+    <meta property="og:image" content="{{ site_url }}/static/images/cover-previews/modern.webp">
+    <meta property="og:site_name" content="ATS Resume Pro">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Free AI Cover Letter Builder | ATS Resume Pro">
+    <meta name="twitter:description" content="Write tailored cover letters with AI matching your resume design.">
+    <meta name="twitter:image" content="{{ site_url }}/static/images/cover-previews/modern.webp">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "ATS Resume Pro — AI Cover Letter Builder",
+      "url": "{{ site_url }}/cover-letter",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web Browser",
+      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}
+    }
+    </script>
     <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
 
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
@@ -60,7 +81,7 @@
                 <div class="g-fan" aria-hidden="true">
                     {% for t in templates[:3] %}
                     {% if t.preview %}
-                    <img class="f{{ loop.index }}" src="{{ url_for('static', filename=t.preview) }}" alt="" width="480" height="679">
+                    <img class="f{{ loop.index }}" src="{{ url_for('static', filename=t.preview) }}" alt="{{ t.name }} cover letter template preview" width="480" height="679">
                     {% endif %}
                     {% endfor %}
                 </div>
@@ -201,6 +222,60 @@
             </div>
             <div class="toasts" id="toasts" role="region" aria-label="Notifications"></div>
         </div>
+
+        <section class="seo-guide-wrap" aria-labelledby="cl-guide-heading" style="max-width:1180px;margin:28px auto 48px;padding:0 20px;">
+            <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:18px;padding:32px;box-shadow:0 6px 24px rgba(15,23,42,0.04);color:#334155;">
+                <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:#ECFDF5;color:#0F766E;font-size:12px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;">ATS Cover Letter Guide</span>
+                <h2 id="cl-guide-heading" style="margin:12px 0 10px;font-size:26px;font-weight:800;color:#111827;line-height:1.25;">How to Write an ATS-Friendly Cover Letter That Wins Interviews</h2>
+                <p style="font-size:15.5px;line-height:1.7;color:#475569;margin-bottom:22px;">
+                    A tailored cover letter bridges the gap between your <a href="{{ url_for('builder') }}" style="color:#0F766E;font-weight:600;text-decoration:underline;">ATS resume</a> and the hiring manager's exact priorities. While a resume lists your credentials chronologically, a strong cover letter explains <strong>why your achievements solve the employer's current problems</strong> and matches keywords scanned by modern Applicant Tracking Systems.
+                </p>
+
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-bottom:26px;">
+                    <article style="background:#FAF9F6;border:1px solid #E2E8F0;border-radius:12px;padding:18px;">
+                        <h3 style="margin:0 0 8px;font-size:16px;font-weight:700;color:#111827;">1. Direct Opening Hook</h3>
+                        <p style="margin:0;font-size:14px;line-height:1.65;color:#475569;">Skip generic lines like &ldquo;I am writing to apply for this position.&rdquo; Name the exact job title, mention a verified product milestone or company initiative, and summarize your core strength in two crisp sentences.</p>
+                    </article>
+                    <article style="background:#FAF9F6;border:1px solid #E2E8F0;border-radius:12px;padding:18px;">
+                        <h3 style="margin:0 0 8px;font-size:16px;font-weight:700;color:#111827;">2. Evidence &amp; Impact</h3>
+                        <p style="margin:0;font-size:14px;line-height:1.65;color:#475569;">Pick two measurable accomplishments from your experience—such as reducing API response latency, growing qualified pipeline, or shipping a user-facing release ahead of schedule—and mirror key skills from the job posting.</p>
+                    </article>
+                    <article style="background:#FAF9F6;border:1px solid #E2E8F0;border-radius:12px;padding:18px;">
+                        <h3 style="margin:0 0 8px;font-size:16px;font-weight:700;color:#111827;">3. Clean Visual Match</h3>
+                        <p style="margin:0;font-size:14px;line-height:1.65;color:#475569;">Use matching fonts, margins, and accent colors across both your resume and cover letter. Selecting a coordinated design from our <a href="{{ url_for('cover_letter_templates') }}" style="color:#0F766E;font-weight:600;">cover letter templates</a> creates a cohesive application package.</p>
+                    </article>
+                </div>
+
+                <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:22px;margin-bottom:26px;">
+                    <h3 style="margin:0 0 10px;font-size:18px;font-weight:700;color:#111827;">Sample High-Converting Cover Letter Structure</h3>
+                    <p style="margin:0 0 10px;font-size:14.5px;line-height:1.65;color:#334155;"><strong>Paragraph 1 (Why this role):</strong> State the target role and connect your relevant specialization immediately. Example: &ldquo;As a Full Stack Developer with 3+ years building Python and React SaaS products, I am excited to apply for the Software Engineer role at your engineering team.&rdquo;</p>
+                    <p style="margin:0 0 10px;font-size:14.5px;line-height:1.65;color:#334155;"><strong>Paragraph 2 (Proof of results):</strong> Highlight concrete outcomes using numbers rather than vague adjectives. Explain how you improved performance, reliability, test coverage, or customer conversion in your previous projects or internships.</p>
+                    <p style="margin:0;font-size:14.5px;line-height:1.65;color:#334155;"><strong>Paragraph 3 (Company fit &amp; close):</strong> Reference why the team's roadmap or technology stack excites you, and close politely with availability for an interview. Export your finished draft in vector PDF, editable Word (.docx), or ATS-ready plain text (.txt).</p>
+                </div>
+
+                <div>
+                    <h3 style="margin:0 0 14px;font-size:20px;font-weight:800;color:#111827;">Frequently Asked Cover Letter Questions</h3>
+                    <div style="display:grid;gap:12px;">
+                        <div style="border-bottom:1px solid #E2E8F0;padding-bottom:12px;">
+                            <h4 style="margin:0 0 4px;font-size:15px;font-weight:700;color:#111827;">How long should an ATS-friendly cover letter be?</h4>
+                            <p style="margin:0;font-size:14px;line-height:1.65;color:#475569;">Keep your cover letter between 220 and 350 words on a single page. Three to four short paragraphs ensure recruiters can scan your strongest qualifications in under 30 seconds on desktop or mobile.</p>
+                        </div>
+                        <div style="border-bottom:1px solid #E2E8F0;padding-bottom:12px;">
+                            <h4 style="margin:0 0 4px;font-size:15px;font-weight:700;color:#111827;">Do Applicant Tracking Systems scan cover letters?</h4>
+                            <p style="margin:0;font-size:14px;line-height:1.65;color:#475569;">Yes. Many modern ATS platforms index attached cover letter PDFs and DOCX files for role keywords, certifications, and tool names. Exporting text-based PDFs—not flattened images—ensures bots read every line cleanly.</p>
+                        </div>
+                        <div style="border-bottom:1px solid #E2E8F0;padding-bottom:12px;">
+                            <h4 style="margin:0 0 4px;font-size:15px;font-weight:700;color:#111827;">What should freshers or students include without prior work experience?</h4>
+                            <p style="margin:0;font-size:14px;line-height:1.65;color:#475569;">Focus on capstone projects, internships, open-source pull requests, hackathons, and relevant technical coursework. Pair your letter with one of our <a href="{{ url_for('templates_section') }}" style="color:#0F766E;font-weight:600;">fresher resume templates</a> and prepare follow-up talking points in <a href="{{ url_for('interview_prep') }}" style="color:#0F766E;font-weight:600;">AI Interview Prep</a>.</p>
+                        </div>
+                        <div>
+                            <h4 style="margin:0 0 4px;font-size:15px;font-weight:700;color:#111827;">What greeting should I use if the hiring manager's name is unavailable?</h4>
+                            <p style="margin:0;font-size:14px;line-height:1.65;color:#475569;">Use &ldquo;Dear Hiring Manager,&rdquo; or target the department directly such as &ldquo;Dear Engineering Hiring Team,&rdquo;. Avoid outdated salutations like &ldquo;To Whom It May Concern.&rdquo;</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
     </main>
 
     {% include 'partials/footer.html' %}

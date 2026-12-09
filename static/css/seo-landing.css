@@ -1,0 +1,445 @@
+/* Shared Emerald Minimal layout styles for Role Template & Comparison landing pages */
+.seo-page {
+    background: #faf9f6;
+    color: #0f172a;
+    padding-top: 6.25rem;
+    padding-bottom: 4.5rem;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.seo-wrap {
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 0 1.25rem;
+}
+
+.seo-crumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.85rem;
+    color: #475569;
+    margin-bottom: 1.5rem;
+}
+
+.seo-crumb a {
+    color: #0f766e;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.seo-crumb a:hover {
+    text-decoration: underline;
+}
+
+.seo-hero {
+    background: #ffffff;
+    border: 1px solid #d1fae5;
+    border-radius: 1.5rem;
+    padding: 2.25rem;
+    box-shadow: 0 12px 32px -18px rgba(15, 118, 110, 0.2);
+    margin-bottom: 2.5rem;
+}
+
+.seo-eyebrow {
+    display: inline-block;
+    background: #ecfdf5;
+    color: #0f766e;
+    border: 1px solid #a7f3d0;
+    border-radius: 999px;
+    padding: 0.3rem 0.9rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 1rem;
+}
+
+.seo-hero h1 {
+    font-size: clamp(1.75rem, 3.2vw, 2.75rem);
+    font-weight: 800;
+    line-height: 1.18;
+    color: #0f172a;
+    margin: 0 0 1rem;
+}
+
+.seo-lead {
+    font-size: 1.05rem;
+    line-height: 1.72;
+    color: #334155;
+    margin: 0 0 1rem;
+    max-width: 60rem;
+}
+
+.seo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    margin-top: 1.5rem;
+}
+
+.seo-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: #0f766e;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.95rem;
+    padding: 0.85rem 1.45rem;
+    border-radius: 0.85rem;
+    text-decoration: none;
+    transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.seo-btn-primary:hover {
+    background: #115e59;
+    transform: translateY(-1px);
+}
+
+.seo-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: #ffffff;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+    font-weight: 600;
+    font-size: 0.95rem;
+    padding: 0.85rem 1.35rem;
+    border-radius: 0.85rem;
+    text-decoration: none;
+    transition: border-color 0.18s ease, color 0.18s ease;
+}
+
+.seo-btn-secondary:hover {
+    border-color: #0f766e;
+    color: #0f766e;
+}
+
+.seo-section {
+    margin-bottom: 2.75rem;
+}
+
+.seo-section h2 {
+    font-size: clamp(1.3rem, 2.2vw, 1.7rem);
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0 0 0.75rem;
+}
+
+.seo-sub {
+    color: #475569;
+    font-size: 0.98rem;
+    line-height: 1.65;
+    margin: 0 0 1.4rem;
+}
+
+.seo-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+}
+
+.seo-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+}
+
+@media (max-width: 900px) {
+    .seo-grid-3 {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 720px) {
+    .seo-grid-2 {
+        grid-template-columns: 1fr;
+    }
+    .seo-hero {
+        padding: 1.5rem;
+    }
+}
+
+.seo-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 1.2rem;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.85rem;
+}
+
+.seo-card-highlight {
+    background: linear-gradient(135deg, #ecfdf5 0%, #f0fdfa 100%);
+    border-color: #99f6e4;
+}
+
+.seo-tag {
+    display: inline-block;
+    width: fit-content;
+    background: #f0fdfa;
+    color: #0f766e;
+    border: 1px solid #ccfbf1;
+    border-radius: 999px;
+    padding: 0.22rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.seo-card h3 {
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+}
+
+.seo-card p {
+    color: #475569;
+    font-size: 0.93rem;
+    line-height: 1.62;
+    margin: 0;
+}
+
+.seo-card-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: #0f766e;
+    font-weight: 700;
+    font-size: 0.92rem;
+    text-decoration: none;
+    margin-top: auto;
+    padding-top: 0.35rem;
+}
+
+.seo-card-cta:hover {
+    text-decoration: underline;
+}
+
+.seo-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.seo-chip {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    color: #1e293b;
+    padding: 0.32rem 0.72rem;
+    border-radius: 0.6rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+
+.seo-order-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+}
+
+@media (max-width: 720px) {
+    .seo-order-list {
+        grid-template-columns: 1fr;
+    }
+}
+
+.seo-order-item {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    padding: 1rem 1.2rem;
+    display: flex;
+    gap: 0.85rem;
+    align-items: flex-start;
+}
+
+.seo-order-num {
+    width: 1.85rem;
+    height: 1.85rem;
+    border-radius: 999px;
+    background: #0f766e;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 0.84rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.seo-order-item strong {
+    display: block;
+    color: #0f172a;
+    margin-bottom: 0.25rem;
+    font-size: 0.96rem;
+}
+
+.seo-order-item span {
+    color: #475569;
+    font-size: 0.88rem;
+    line-height: 1.55;
+}
+
+.seo-bullet-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 1.2rem;
+    padding: 1.4rem;
+    margin-bottom: 1rem;
+}
+
+.seo-bullet-box h3 {
+    margin: 0 0 0.85rem;
+    font-size: 1.04rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.seo-compare-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+@media (max-width: 720px) {
+    .seo-compare-pair {
+        grid-template-columns: 1fr;
+    }
+}
+
+.seo-weak {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 0.85rem;
+    padding: 1rem;
+    font-size: 0.9rem;
+    color: #7f1d1d;
+    line-height: 1.58;
+}
+
+.seo-strong {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-radius: 0.85rem;
+    padding: 1rem;
+    font-size: 0.9rem;
+    color: #064e3b;
+    line-height: 1.58;
+}
+
+.seo-label {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.35rem;
+}
+
+.seo-table-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 1.2rem;
+}
+
+.seo-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 640px;
+    font-size: 0.92rem;
+}
+
+.seo-table th, .seo-table td {
+    padding: 0.95rem 1.1rem;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: top;
+}
+
+.seo-table thead th {
+    background: #f0fdfa;
+    color: #0f172a;
+    font-weight: 800;
+}
+
+.seo-table tbody tr:nth-child(even) {
+    background: #faf9f6;
+}
+
+.seo-note {
+    margin-top: 0.9rem;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #78350f;
+    border-radius: 0.9rem;
+    padding: 0.9rem 1.1rem;
+    font-size: 0.88rem;
+    line-height: 1.55;
+}
+
+.seo-list {
+    margin: 0;
+    padding-left: 1.2rem;
+    color: #334155;
+    font-size: 0.93rem;
+    line-height: 1.65;
+}
+
+.seo-list li {
+    margin-bottom: 0.45rem;
+}
+
+.seo-faq-item {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    padding: 1.25rem 1.4rem;
+    margin-bottom: 0.85rem;
+}
+
+.seo-faq-item h3 {
+    margin: 0 0 0.45rem;
+    font-size: 1.03rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.seo-faq-item p {
+    margin: 0;
+    color: #475569;
+    font-size: 0.93rem;
+    line-height: 1.64;
+}
+
+.seo-hub-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+}
+
+.seo-hub-pill {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    padding: 0.6rem 1.05rem;
+    border-radius: 0.8rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-decoration: none;
+    transition: border-color 0.18s ease, color 0.18s ease;
+}
+
+.seo-hub-pill:hover {
+    border-color: #0f766e;
+    color: #0f766e;
+}

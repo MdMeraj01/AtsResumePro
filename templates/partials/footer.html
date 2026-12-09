@@ -83,6 +83,18 @@
             </nav>
         </div>
 
+        <nav class="ft-seo-links" aria-label="Role Guides and Builder Comparisons" style="border-top:1px solid var(--ft-border); padding:1.25rem 0; display:flex; flex-wrap:wrap; gap:0.5rem 1.25rem; font-size:0.84rem;">
+            <strong style="color:var(--ft-strong);">Role Guides:</strong>
+            <a href="{{ url_for('role_template_page', role_slug='fresher-it-resume') }}">Fresher IT Resume</a>
+            <a href="{{ url_for('role_template_page', role_slug='software-engineer-resume') }}">Software Engineer Resume</a>
+            <a href="{{ url_for('role_template_page', role_slug='data-analyst-resume') }}">Data Analyst Resume</a>
+            <a href="{{ url_for('role_template_page', role_slug='product-manager-resume') }}">Product Manager Resume</a>
+            <strong style="color:var(--ft-strong); margin-left:0.5rem;">Compare:</strong>
+            <a href="{{ url_for('compare_page', cmp_slug='ats-resume-pro-vs-zety') }}">ATS Resume Pro vs Zety</a>
+            <a href="{{ url_for('compare_page', cmp_slug='ats-resume-pro-vs-canva') }}">ATS Resume Pro vs Canva</a>
+            <a href="{{ url_for('compare_page', cmp_slug='novoresume-alternatives') }}">Novoresume Alternatives</a>
+        </nav>
+
         <div class="ft-bottom">
             <p>&copy; {{ current_year }} ATS Resume Builder Pro. All rights reserved.</p>
             <p class="ft-made">
