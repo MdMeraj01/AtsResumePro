@@ -5359,79 +5359,83 @@ def add_new_admin():
 
 
 # ==========================================
-# 📧 HELPER: Build Rich HTML Newsletter Template
+# 📧 HELPER: Build Clean Inbox-First Newsletter HTML + Plain Text
 # ==========================================
+def build_newsletter_text(user_name, subject, intro_text, action_btn_text, action_btn_url, footer_note):
+    display_name = user_name if user_name else "there"
+    parts = [f"Hi {display_name},", "", (intro_text or "").strip()]
+    if action_btn_url and str(action_btn_url).strip():
+        label = str(action_btn_text).strip() if action_btn_text and str(action_btn_text).strip() else "Read more"
+        parts.extend(["", f"{label}: {str(action_btn_url).strip()}"])
+    note = (footer_note or "").strip() or "Need help with your resume? Just hit reply — I read every message."
+    parts.extend(["", note, "", "— Mohammad Meraj", "ATS Resume Pro"])
+    return "\n".join(parts)
+
+
 def build_newsletter_html(user_name, subject, intro_text, banner_image_url, action_btn_text, action_btn_url, footer_note):
-    display_name = user_name if user_name else "Valued Member"
-    
-    # Optional Banner Image
+    display_name = html_escape(user_name) if user_name else "there"
+
+    # Optional banner only when explicitly provided (omitting it helps Gmail Primary Inbox placement)
     banner_html = ""
     if banner_image_url and str(banner_image_url).strip():
-        banner_html = f"""
-        <div style="margin: 0 0 24px 0; text-align: center;">
-            <img src="{str(banner_image_url).strip()}" alt="Announcement" style="width: 100%; max-height: 280px; object-fit: cover; border-radius: 10px; display: block;" onerror="this.style.display='none';">
-        </div>
-        """
+        clean_banner = html_escape(str(banner_image_url).strip(), quote=True)
+        banner_html = (
+            f'<div style="margin:0 0 20px 0;">'
+            f'<img src="{clean_banner}" alt="ATS Resume Pro" '
+            f'style="width:100%;max-width:580px;height:auto;border-radius:10px;display:block;border:1px solid #e2e8f0;">'
+            f'</div>'
+        )
 
-    # Optional Action Button
-    button_html = ""
+    # Clean paragraph formatting like a real personal email (no heavy marketing card or dark banners)
+    raw_intro = (intro_text or "").strip()
+    paragraphs = [p.strip() for p in re.split(r'\r?\n\s*\r?\n', raw_intro) if p.strip()]
+    if paragraphs:
+        body_html = "".join(
+            f'<p style="margin:0 0 15px 0;color:#1e293b;font-size:15px;line-height:1.68;">'
+            f'{html_escape(p).replace(chr(13) + chr(10), "<br>").replace(chr(10), "<br>")}'
+            f'</p>'
+            for p in paragraphs
+        )
+    else:
+        body_html = ""
+
+    # Understated Emerald link + clean button (avoid flashy gradient promo-style boxes)
+    action_html = ""
     if action_btn_url and str(action_btn_url).strip():
-        btn_label = str(action_btn_text).strip() if action_btn_text and str(action_btn_text).strip() else "Explore Now →"
-        button_html = f"""
-        <div style="text-align: center; margin: 30px 0;">
-            <a href="{str(action_btn_url).strip()}" target="_blank" style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color: #ffffff; padding: 14px 32px; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 15px; display: inline-block; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);">
-                {btn_label}
-            </a>
-        </div>
+        clean_url = html_escape(str(action_btn_url).strip(), quote=True)
+        btn_label = html_escape(
+            str(action_btn_text).strip() if action_btn_text and str(action_btn_text).strip() else "Read the guide"
+        )
+        action_html = f"""
+        <p style="margin:22px 0;">
+            <a href="{clean_url}" target="_blank" style="background-color:#0f766e;color:#ffffff;padding:11px 22px;text-decoration:none;border-radius:8px;font-weight:600;font-size:14px;display:inline-block;">{btn_label} &rarr;</a>
+        </p>
         """
 
-    formatted_content = (intro_text or "").replace('\n', '<br>')
+    note_text = html_escape((footer_note or "").strip() or "Have feedback or stuck on a resume section? Simply reply to this email.")
 
-    return f"""
-    <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 620px; margin: auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; background-color: #ffffff; color: #1e293b;">
-        <!-- Header with Logo & Brand -->
-        <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 26px 24px; text-align: center; border-bottom: 3px solid #4f46e5;">
-            <table align="center" border="0" cellpadding="0" cellspacing="0" style="margin: auto;">
-                <tr>
-                    <td style="vertical-align: middle; padding-right: 10px;">
-                        <img src="{SITE_URL}/static/images/favicon.png" alt="Logo" width="34" height="34" style="display: block; border-radius: 8px;">
-                    </td>
-                    <td style="vertical-align: middle;">
-                        <h2 style="margin: 0; color: #ffffff; font-size: 22px; font-weight: 800; letter-spacing: -0.5px;">ATS Resume <span style="color: #00d4ff;">Pro</span></h2>
-                    </td>
-                </tr>
-            </table>
-        </div>
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
+<body style="margin:0;padding:24px 16px;background-color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0f172a;">
+    <div style="max-width:580px;margin:0 auto;">
+        {banner_html}
+        <p style="margin:0 0 16px 0;font-size:15px;line-height:1.6;color:#0f172a;">Hi {display_name},</p>
 
-        <!-- Main Body -->
-        <div style="padding: 32px 28px;">
-            {banner_html}
+        {body_html}
 
-            <h2 style="color: #0f172a; font-size: 20px; font-weight: 700; margin-top: 0; margin-bottom: 16px;">
-                {subject}
-            </h2>
+        {action_html}
 
-            <p style="font-size: 15px; font-weight: 600; color: #334155; margin-bottom: 12px;">Hi {display_name},</p>
-            
-            <div style="font-size: 15px; line-height: 1.7; color: #475569; margin-bottom: 24px;">
-                {formatted_content}
-            </div>
+        <p style="margin:24px 0 8px 0;font-size:14px;line-height:1.6;color:#475569;">{note_text}</p>
 
-            {button_html}
-
-            <p style="font-size: 13px; color: #64748b; line-height: 1.5; margin-top: 24px; padding-top: 16px; border-top: 1px dashed #e2e8f0;">
-                {footer_note or "Need any assistance? Reply directly to this email or reach out to our team anytime."}
-            </p>
-        </div>
-
-        <!-- Footer -->
-        <div style="background-color: #0f172a; padding: 22px; text-align: center; color: #94a3b8; font-size: 12px; line-height: 1.6;">
-            <p style="margin: 0 0 6px 0; color: #cbd5e1; font-weight: 600;">ATS Resume Builder Pro</p>
-            <p style="margin: 0 0 8px 0;">Build ATS-Proof Resumes, Cover Letters & Prepare with AI Mock Interviews.</p>
-            <p style="margin: 0; color: #64748b;">© {datetime.now().year} ATS Resume Pro. All rights reserved.</p>
-        </div>
+        <p style="margin:18px 0 0 0;padding-top:14px;border-top:1px solid #e2e8f0;font-size:13px;line-height:1.6;color:#64748b;">
+            Best,<br>
+            <strong style="color:#0f766e;">Mohammad Meraj</strong><br>
+            ATS Resume Pro &middot; <a href="{SITE_URL}" style="color:#0f766e;text-decoration:none;">atsresumepro.onrender.com</a>
+        </p>
     </div>
-    """
+</body>
+</html>"""
 
 
 # ==========================================
@@ -5474,11 +5478,14 @@ def send_newsletter():
             return jsonify({'success': False, 'message': 'Please provide a test email address!'}), 400
 
         test_html = build_newsletter_html("Admin Tester", subject, message_body, banner_image, action_btn_text, action_btn_url, footer_note)
+        test_text = build_newsletter_text("Admin Tester", subject, message_body, action_btn_text, action_btn_url, footer_note)
         payload = {
-            "sender": {"name": "ATS Resume Pro", "email": "atsresumepro01@gmail.com"},
+            "sender": {"name": "Mohammad Meraj | ATS Resume Pro", "email": "atsresumepro01@gmail.com"},
+            "replyTo": {"name": "Mohammad Meraj", "email": "atsresumepro01@gmail.com"},
             "to": [{"email": test_email, "name": "Admin Tester"}],
-            "subject": f"[TEST] {subject}",
-            "htmlContent": test_html
+            "subject": subject,
+            "htmlContent": test_html,
+            "textContent": test_text
         }
 
         try:
@@ -5518,11 +5525,14 @@ def send_newsletter():
                 continue
 
             user_html = build_newsletter_html(u_name, subject, message_body, banner_image, action_btn_text, action_btn_url, footer_note)
+            user_text = build_newsletter_text(u_name, subject, message_body, action_btn_text, action_btn_url, footer_note)
             payload = {
-                "sender": {"name": "ATS Resume Pro", "email": "atsresumepro01@gmail.com"},
+                "sender": {"name": "Mohammad Meraj | ATS Resume Pro", "email": "atsresumepro01@gmail.com"},
+                "replyTo": {"name": "Mohammad Meraj", "email": "atsresumepro01@gmail.com"},
                 "to": [{"email": u_email, "name": u_name}],
                 "subject": subject,
-                "htmlContent": user_html
+                "htmlContent": user_html,
+                "textContent": user_text
             }
             try:
                 res = requests.post(url, json=payload, headers=headers, timeout=10)
