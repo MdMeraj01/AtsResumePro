@@ -1,36 +1,62 @@
 /* ============================================================================
-   ATS Resume Pro — Admin Panel Editorial Warm Minimal Theme (Emerald & Charcoal)
-   Matches public site & user dashboard UI without altering admin DOM hooks or JS.
+   ATS Resume Pro — Admin Console (Unslop Warm Editorial Ledger)
+   Derived from unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
+   Neutral warm paper ramp (#FAF9F6), ink text (#171717), single emerald accent.
    ============================================================================ */
 
 :root {
   --ad-bg: #FAF9F6;
   --ad-surface: #FFFFFF;
-  --ad-surface-2: #F8FAFC;
-  --ad-tint: #ECFDF5;
-  --ad-tint-2: #D1FAE5;
+  --ad-raised: #F4F3EF;
+  --ad-border: rgba(23, 23, 23, 0.08);
+  --ad-border-strong: rgba(23, 23, 23, 0.15);
+  --ad-ink: #171717;
+  --ad-text: #525252;
+  --ad-muted: #737373;
   --ad-primary: #0F766E;
   --ad-primary-hover: #115E59;
-  --ad-accent: #059669;
-  --ad-ink: #111827;
-  --ad-text: #374151;
-  --ad-muted: #475569;
-  --ad-border: #E2E8F0;
-  --ad-input-border: #CBD5E1;
+  --ad-tint: #F0FDFA;
+  --ad-tint-border: rgba(15, 118, 110, 0.22);
+  --ad-positive: #15803D;
+  --ad-positive-bg: #F0FDF4;
+  --ad-negative: #B91C1C;
+  --ad-negative-bg: #FEF2F2;
+  --ad-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-html, body {
+html,
+body {
   background-color: var(--ad-bg) !important;
-  color: var(--ad-text) !important;
+  color: var(--ad-ink) !important;
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   color-scheme: light !important;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Force crisp light surfaces across legacy dark: utility classes */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Uniform calm motion: color, background, border, opacity, transform only */
+a,
+button,
+input,
+select,
+textarea {
+  transition-property: color, background-color, border-color, opacity, transform;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ad-ease);
+}
+
+/* Neutral hairline surfaces */
 body > nav.fixed {
   background-color: var(--ad-surface) !important;
   border-bottom: 1px solid var(--ad-border) !important;
-  box-shadow: 0 1px 4px rgba(17, 24, 39, 0.04) !important;
+  box-shadow: none !important;
 }
 
 #sidebar {
@@ -44,25 +70,44 @@ body > nav.fixed {
   border-top: 1px solid var(--ad-border) !important;
 }
 
-/* Sidebar nav links: Forest Emerald active pill matching main navbar */
+/* Dense quiet navigation rows (36px height, 2px gap) */
 #sidebar .nav-item {
-  color: #475569 !important;
-  border-radius: 10px !important;
-  font-weight: 500 !important;
+  height: 36px !important;
+  padding: 0 12px !important;
+  color: var(--ad-text) !important;
+  border-radius: 8px !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
   border: 1px solid transparent !important;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#sidebar .nav-item i {
+  width: 18px !important;
+  margin-right: 0 !important;
+  text-align: center;
+  font-size: 14px !important;
+  color: var(--ad-muted) !important;
 }
 
 #sidebar .nav-item:hover {
-  background-color: #F0FDFA !important;
-  color: var(--ad-primary) !important;
+  background-color: var(--ad-raised) !important;
+  color: var(--ad-ink) !important;
+}
+
+#sidebar .nav-item:hover i {
+  color: var(--ad-ink) !important;
 }
 
 #sidebar .nav-item.active,
 #sidebar .nav-item.bg-blue-50 {
-  background-color: var(--ad-tint) !important;
-  color: var(--ad-primary) !important;
-  border-color: #A7F3D0 !important;
-  font-weight: 600 !important;
+  background-color: var(--ad-raised) !important;
+  color: var(--ad-ink) !important;
+  border-color: var(--ad-border-strong) !important;
+  font-weight: 500 !important;
+  box-shadow: inset 2px 0 0 var(--ad-primary) !important;
 }
 
 #sidebar .nav-item.active i,
@@ -70,122 +115,120 @@ body > nav.fixed {
   color: var(--ad-primary) !important;
 }
 
-/* Headings & Text Hierarchy */
-h1, h2, h3, h4, h5 {
+/* Headings: size + color hierarchy, weights 400-500 */
+h1,
+h2,
+h3,
+h4,
+h5 {
   color: var(--ad-ink);
+  font-weight: 500;
 }
 
+/* Quiet card surfaces + zero colored glow shadows */
 .content-section .bg-white,
 .content-section [class*="dark:bg-dark-card"],
 .content-section [class*="dark:bg-slate-8"],
-.content-section [class*="dark:bg-gray-8"] {
+.content-section [class*="dark:bg-gray-8"],
+.admin-ledger-card {
   background-color: var(--ad-surface) !important;
-  border-color: var(--ad-border) !important;
-  box-shadow: 0 2px 12px rgba(17, 24, 39, 0.04) !important;
+  border: 1px solid var(--ad-border) !important;
+  box-shadow: 0 1px 2px rgba(23, 23, 23, 0.04) !important;
+  border-radius: 12px;
 }
 
-/* Newsletter Test Sandbox & dark indigo panels -> crisp Emerald Tint card */
-#newsletter-section .from-indigo-900\/60,
-#newsletter-section [class*="via-purple-900"] {
-  background: var(--ad-surface) !important;
-  background-image: none !important;
-  border: 1px solid #A7F3D0 !important;
-  box-shadow: 0 4px 16px rgba(15, 118, 110, 0.08) !important;
-}
-#newsletter-section .from-indigo-900\/60 h3 { color: var(--ad-ink) !important; }
-#newsletter-section .from-indigo-900\/60 p,
-#newsletter-section .from-indigo-900\/60 label { color: var(--ad-muted) !important; }
-#newsletter-section .from-indigo-900\/60 .text-indigo-400 { color: var(--ad-primary) !important; }
-#newsletter-section .from-indigo-900\/60 .bg-indigo-500\/20 {
-  background-color: var(--ad-tint) !important;
-  border-color: var(--ad-tint-2) !important;
-}
-
-/* Tables */
-table thead,
-table thead tr {
-  background-color: var(--ad-bg) !important;
-  border-bottom: 1px solid var(--ad-border) !important;
-}
-table thead th {
-  color: var(--ad-ink) !important;
-}
-table tbody tr:hover {
-  background-color: #F8FAFC !important;
-}
-
-/* Primary Buttons & Emerald Gradients (keep white text inside) */
+/* Override any legacy dark gradients or glows cleanly */
 .gradient-bg,
-button[class*="from-blue-"][class*="to-purple-"],
+button[class*="from-blue-"],
 button[class*="from-indigo-"],
-a[class*="from-blue-"][class*="to-purple-"],
+button[class*="from-green-"],
+a[class*="from-blue-"],
 button.bg-blue-600,
 button.bg-blue-500,
 button.bg-indigo-600,
 a.bg-blue-600,
 a.bg-indigo-600 {
-  background: linear-gradient(135deg, #0F766E 0%, #059669 100%) !important;
+  background: var(--ad-primary) !important;
+  background-image: none !important;
   color: #FFFFFF !important;
-  border-color: #0F766E !important;
-  box-shadow: 0 4px 14px rgba(15, 118, 110, 0.2) !important;
+  border: 1px solid var(--ad-primary) !important;
+  box-shadow: none !important;
 }
 
-button[class*="from-blue-"][class*="to-purple-"]:hover,
+.gradient-bg:hover,
+button[class*="from-blue-"]:hover,
 button[class*="from-indigo-"]:hover,
+button[class*="from-green-"]:hover,
 button.bg-blue-600:hover,
 button.bg-blue-500:hover,
 button.bg-indigo-600:hover,
 a.bg-blue-600:hover,
 a.bg-indigo-600:hover {
-  background: linear-gradient(135deg, #115E59 0%, #047857 100%) !important;
+  background: var(--ad-primary-hover) !important;
+  border-color: var(--ad-primary-hover) !important;
 }
 
-/* Preserve white text on solid KPI gradient cards */
-[class*="bg-gradient-to-"].text-white,
-[class*="bg-gradient-to-"].text-white * {
-  color: #FFFFFF !important;
-}
-.from-blue-500.to-blue-600,
-.from-purple-500.to-indigo-600 {
-  background: linear-gradient(135deg, #0F766E 0%, #115E59 100%) !important;
+button:active {
+  transform: scale(0.98);
 }
 
-/* Clean Editorial Inputs */
+/* Tables: clear header / hover / focus separation */
+table thead,
+table thead tr {
+  background-color: var(--ad-raised) !important;
+  border-bottom: 1px solid var(--ad-border-strong) !important;
+}
+
+table thead th {
+  color: var(--ad-text) !important;
+  font-weight: 500 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+
+table tbody tr:hover {
+  background-color: var(--ad-bg) !important;
+}
+
+/* Controls & focus rings */
 input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
 textarea,
 select {
-  background-color: #FFFFFF !important;
+  background-color: var(--ad-surface) !important;
   color: var(--ad-ink) !important;
-  border-color: var(--ad-input-border) !important;
-}
-input:not([type="checkbox"]):not([type="radio"]):focus,
-textarea:focus,
-select:focus {
-  border-color: var(--ad-primary) !important;
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14) !important;
-  outline: none !important;
+  border: 1px solid var(--ad-border-strong) !important;
+  border-radius: 8px;
 }
 
-/* Toggle switches */
+input:not([type="checkbox"]):not([type="radio"]):focus,
+textarea:focus,
+select:focus,
+button:focus-visible,
+a:focus-visible {
+  border-color: var(--ad-primary) !important;
+  outline: 2px solid rgba(15, 118, 110, 0.25) !important;
+  outline-offset: 1px !important;
+  box-shadow: none !important;
+}
+
+/* Toggles */
 .peer:checked ~ .peer-checked\:bg-indigo-600,
 input:checked + div {
   background-color: var(--ad-primary) !important;
 }
 
-/* Brand icon & glow overrides */
+/* Remove glow utility leftover */
 .neon-glow {
-  box-shadow: 0 4px 14px rgba(15, 118, 110, 0.22) !important;
+  box-shadow: none !important;
 }
-.bg-blue-100 { background-color: var(--ad-tint) !important; }
-.text-blue-600 { color: var(--ad-primary) !important; }
 
-/* Hide theme switcher cleanly (unified light UI) */
+/* Single light UI — hide dark mode button */
 #darkModeToggle {
   display: none !important;
 }
 
-/* Scrollbar */
+/* Subtle scrollbar */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: #F1F5F9; }
-::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+::-webkit-scrollbar-track { background: var(--ad-bg); }
+::-webkit-scrollbar-thumb { background: rgba(23, 23, 23, 0.16); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(23, 23, 23, 0.28); }

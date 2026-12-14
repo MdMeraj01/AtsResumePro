@@ -195,10 +195,10 @@ async function initDashboardCharts() {
         if (chartRegistry.dashboardDoughnut) chartRegistry.dashboardDoughnut.destroy();
 
         const generateColors = (count) => {
+            const ramp = ['#0F766E', '#334155', '#525252', '#737373', '#A3A3A3', '#D4D4D4'];
             const colors = [];
-            for(let i=0; i<count; i++) {
-                const hue = Math.floor((i * 360) / count);
-                colors.push(`hsl(${hue}, 70%, 50%)`);
+            for (let i = 0; i < count; i++) {
+                colors.push(ramp[i % ramp.length]);
             }
             return colors;
         };
@@ -210,9 +210,9 @@ async function initDashboardCharts() {
                 datasets: [{
                     data: data.template_usage.data,
                     backgroundColor: generateColors(data.template_usage.data.length),
-                    borderWidth: 1,
-                    borderColor: isDark ? '#1e293b' : '#ffffff',
-                    hoverOffset: 10
+                    borderWidth: 2,
+                    borderColor: '#FFFFFF',
+                    hoverOffset: 4
                 }]
             },
             options: {
@@ -364,10 +364,10 @@ async function handleAddUser(e) {
 
     const data = await res.json();
     if(data.success) {
-        alert('✅ User Created Successfully!');
+        alert('User Created Successfully!');
         location.reload();
     } else {
-        alert('❌ Error: ' + data.message);
+        alert('Error: ' + data.message);
     }
 }
 
@@ -395,16 +395,16 @@ async function handleEditUser(e) {
 
     const data = await res.json();
     if(data.success) {
-        alert('✅ User Updated Successfully!');
+        alert('User Updated Successfully!');
         location.reload();
     } else {
-        alert('❌ Update Failed: ' + data.message);
+        alert('Update Failed: ' + data.message);
     }
 }
 
 // Delete User
 async function deleteUser(userId) {
-    if(!confirm("⚠️ Are you sure you want to DELETE this user permanently?")) return;
+    if(!confirm("Are you sure you want to DELETE this user permanently?")) return;
 
     const res = await fetch(`/api/admin/delete-user/${userId}`, { method: 'DELETE' });
     const data = await res.json();
@@ -412,7 +412,7 @@ async function deleteUser(userId) {
     if(data.success) {
         location.reload();
     } else {
-        alert("❌ Failed to delete user.");
+        alert("Failed to delete user.");
     }
 }
 
@@ -441,10 +441,10 @@ async function confirmResetPass() {
 
     const data = await res.json();
     if(data.success) {
-        alert("✅ Password Updated!");
+        alert("Password Updated!");
         document.getElementById('resetPassModal').classList.add('hidden');
     } else {
-        alert("❌ Error updating password.");
+        alert("Error updating password.");
     }
 }
 
@@ -557,7 +557,7 @@ async function toggleUserStatus(userId) {
 //             }
 
 //         } else {
-//             alert("❌ Error: " + data.message);
+//             alert("Error: " + data.message);
 //             closeUserDetailView();
 //         }
 //     } catch(error) {
@@ -592,8 +592,8 @@ async function openUserDetail(userId) {
         if (statusEl) {
             statusEl.innerText = user.status;
             statusEl.className = user.status === 'Active' 
-                ? 'px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-600'
-                : 'px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-600';
+                ? 'px-2.5 py-1 rounded-md text-xs font-medium bg-green-50 text-green-700 border border-green-200'
+                : 'px-2.5 py-1 rounded-md text-xs font-medium bg-red-50 text-red-700 border border-red-200';
         }
 
         // 2. Activity Dates Fix
@@ -610,16 +610,16 @@ async function openUserDetail(userId) {
         if (docsContainer) {
             if (user.saved_docs && user.saved_docs.length > 0) {
                 docsContainer.innerHTML = user.saved_docs.map(doc => `
-                    <div class="flex items-center justify-between p-3.5 bg-gray-50 dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-700">
+                    <div class="flex items-center justify-between p-3.5 bg-[#FAF9F6] rounded-xl border border-black/[0.08]">
                         <div>
-                            <h5 class="text-sm font-bold text-gray-900 dark:text-white">${adminEscape(doc.title)}</h5>
-                            <p class="text-xs text-gray-400">Template: <span class="uppercase text-blue-500 font-semibold">${adminEscape(doc.template_name)}</span> • Updated: ${doc.updated_at}</p>
+                            <h5 class="text-sm font-medium text-neutral-900">${adminEscape(doc.title)}</h5>
+                            <p class="text-xs text-neutral-500 mt-0.5 font-mono">${adminEscape(doc.template_name)} &middot; ${doc.updated_at}</p>
                         </div>
-                        <a href="/builder?resume_id=${doc.id}" target="_blank" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs">Open in Builder</a>
+                        <a href="/builder?resume_id=${doc.id}" target="_blank" class="px-3 py-1.5 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white font-medium text-xs">Open in builder</a>
                     </div>
                 `).join('');
             } else {
-                docsContainer.innerHTML = `<p class="text-xs text-gray-400 py-2">No saved drafts found.</p>`;
+                docsContainer.innerHTML = `<p class="text-xs text-neutral-500 py-2">No saved drafts</p>`;
             }
         }
 
@@ -628,23 +628,22 @@ async function openUserDetail(userId) {
         if (pdfContainer) {
             if (user.downloaded_pdfs && user.downloaded_pdfs.length > 0) {
                 pdfContainer.innerHTML = user.downloaded_pdfs.map(pdf => `
-                    <div class="flex items-center justify-between p-3.5 bg-gray-50 dark:bg-slate-900 rounded-xl border border-blue-100 dark:border-slate-700">
+                    <div class="flex items-center justify-between p-3.5 bg-[#FAF9F6] rounded-xl border border-black/[0.08]">
                         <div>
-                            <h5 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                                <i class="fas fa-file-pdf text-red-500"></i> ${adminEscape(pdf.resume_title)}
+                            <h5 class="text-sm font-medium text-neutral-900 flex items-center gap-2">
+                                <i class="fas fa-file-pdf text-neutral-500 text-xs"></i> ${adminEscape(pdf.resume_title)}
                             </h5>
-                            <p class="text-xs text-gray-400 mt-0.5">Template: <span class="uppercase text-blue-500 font-semibold">${adminEscape(pdf.template_name)}</span> • ${pdf.downloaded_at}</p>
+                            <p class="text-xs text-neutral-500 mt-0.5 font-mono">${adminEscape(pdf.template_name)} &middot; ${pdf.downloaded_at}</p>
                         </div>
-                        <a href="${pdf.pdf_url}" target="_blank" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow transition-transform hover:scale-105 flex items-center gap-1.5">
-                            <i class="fas fa-external-link-alt"></i> View PDF
+                        <a href="${pdf.pdf_url}" target="_blank" class="px-3 py-1.5 rounded-lg bg-white hover:bg-[#F4F3EF] text-neutral-900 border border-black/[0.14] font-medium text-xs flex items-center gap-1.5">
+                            <i class="fas fa-external-link-alt text-xs text-neutral-500"></i> View PDF
                         </a>
                     </div>
                 `).join('');
             } else {
                 pdfContainer.innerHTML = `
-                    <div class="text-center py-6 text-gray-400 text-xs">
-                        <i class="fas fa-cloud-upload-alt text-2xl mb-1.5 block opacity-50"></i>
-                        No actual PDFs downloaded yet by this user.
+                    <div class="text-center py-6 text-neutral-500 text-xs">
+                        No downloaded PDF copies recorded
                     </div>
                 `;
             }
@@ -655,13 +654,13 @@ async function openUserDetail(userId) {
         if (purchasesContainer) {
             if (user.purchases && user.purchases.length > 0) {
                 purchasesContainer.innerHTML = user.purchases.map(p => `
-                    <div class="flex items-center justify-between p-3 bg-yellow-50 dark:bg-yellow-950/20 rounded-xl border border-yellow-200 dark:border-yellow-900/40">
-                        <span class="text-sm font-bold text-gray-900 dark:text-white uppercase">${p.template_name}</span>
-                        <span class="text-xs text-gray-500 dark:text-gray-400">${p.purchase_date}</span>
+                    <div class="flex items-center justify-between p-3 bg-[#FAF9F6] rounded-lg border border-black/[0.08]">
+                        <span class="text-sm font-medium text-neutral-900">${adminEscape(p.template_name)}</span>
+                        <span class="text-xs text-neutral-500 font-mono tabular-nums">${p.purchase_date}</span>
                     </div>
                 `).join('');
             } else {
-                purchasesContainer.innerHTML = `<p class="text-xs text-gray-400 py-2">No purchased templates.</p>`;
+                purchasesContainer.innerHTML = `<p class="text-xs text-neutral-500 py-2">No purchased templates</p>`;
             }
         }
 
@@ -718,11 +717,11 @@ async function saveUserResources(e) {
 
         const data = await res.json();
         if(data.success) {
-            alert("✅ User Resources Updated!");
+            alert("User Resources Updated!");
             document.getElementById('detailPlanBadge').innerText = plan;
             document.getElementById('detailCreditsBadge').innerText = credits;
         } else {
-            alert("❌ Error: " + data.message);
+            alert("Error: " + data.message);
         }
     } catch(error) {
         console.error(error);
@@ -781,7 +780,7 @@ async function handleAddTemplate(e) {
         const data = await res.json();
 
         if (data.success) {
-            alert("✅ Template Published Successfully!");
+            alert("Template Published Successfully!");
             location.reload();
         } else {
             alert("Error: " + data.message);
@@ -865,7 +864,7 @@ async function handleEditTemplate(e) {
 
         const result = await res.json();
         if (result.success) {
-            alert("✅ Template updated successfully!");
+            alert("Template updated successfully!");
             location.reload();
         } else {
             alert("Update Failed: " + (result.message || 'Unknown error'));
@@ -879,7 +878,7 @@ async function handleEditTemplate(e) {
 }
 
 async function deleteTemplate(id) {
-    if(!confirm("⚠️ Delete this template permanently?")) return;
+    if(!confirm("Delete this template permanently?")) return;
     
     const res = await fetch(`/api/admin/delete-template/${id}`, { method: 'DELETE' });
     const result = await res.json();
@@ -983,11 +982,11 @@ async function handleAddBlog(event) {
         let result = {};
         try { result = await response.json(); } catch (_) { /* not JSON */ }
         if (response.ok && result.success) {
-            alert('✅ ' + (result.message || 'Saved'));
+            alert('' + (result.message || 'Saved'));
             closeBlogModal();
             window.location.reload();
         } else {
-            alert('❌ Failed: ' + (result.message || ('Server error ' + response.status)));
+            alert('Failed: ' + (result.message || ('Server error ' + response.status)));
         }
     } catch (error) {
         console.error('Blog Error:', error);
@@ -998,7 +997,7 @@ async function handleAddBlog(event) {
 }
 
 async function deleteBlog(id) {
-    if (!confirm("⚠️ Are you sure you want to delete this post?")) return;
+    if (!confirm("Are you sure you want to delete this post?")) return;
 
     try {
         const response = await fetch(`/api/admin/delete-blog/${id}`, {
@@ -1054,7 +1053,7 @@ function renderGallery(images) {
     grid.innerHTML = '';
 
     if (!Array.isArray(images) || images.length === 0) {
-        grid.innerHTML = '<div class="col-span-full text-center py-10 text-gray-500">No images found!</div>';
+        grid.innerHTML = '<div class="col-span-full text-center py-10 text-neutral-500 text-sm">No images found</div>';
         return;
     }
 
@@ -1062,33 +1061,33 @@ function renderGallery(images) {
 
     images.forEach(img => {
         const isUsed = img.status === 'used';
-        const statusColor = isUsed ? 'bg-green-500' : 'bg-red-500';
-        const statusText = isUsed ? 'In Use' : 'Garbage';
-        const borderClass = isUsed ? 'border-green-200 dark:border-green-900' : 'border-red-200 dark:border-red-900 ring-2 ring-red-500/20';
+        const statusColor = isUsed ? 'bg-[#0F766E]' : 'bg-red-700';
+        const statusText = isUsed ? 'In use' : 'Unused';
+        const borderClass = isUsed ? 'border-black/[0.08]' : 'border-red-300';
         const folder = img.folder || 'blog';
         const folderTag = folderLabels[folder] || folder;
 
         grid.innerHTML += `
-            <div class="relative group bg-white dark:bg-gray-800 rounded-xl border ${borderClass} overflow-hidden shadow-sm transition-all hover:shadow-md">
-                <div class="absolute top-2 left-2 px-2 py-1 text-[10px] font-bold text-white rounded-md ${statusColor} shadow-sm z-10">
+            <div class="relative bg-white rounded-xl border ${borderClass} overflow-hidden">
+                <div class="absolute top-2 left-2 px-2 py-0.5 text-xs font-medium text-white rounded ${statusColor} z-10">
                     ${statusText}
                 </div>
-                <div class="absolute top-2 right-2 px-2 py-0.5 text-[10px] font-semibold bg-slate-900/75 text-white rounded-md z-10">
+                <div class="absolute top-2 right-2 px-2 py-0.5 text-xs font-mono bg-white/90 text-neutral-800 border border-black/[0.08] rounded z-10">
                     ${adminEscape(folderTag)}
                 </div>
-                <div class="h-32 bg-gray-100 dark:bg-gray-700 overflow-hidden relative">
-                    <img src="${img.url}" class="w-full h-full object-cover transition-transform group-hover:scale-110" loading="lazy">
+                <div class="h-32 bg-[#F4F3EF] overflow-hidden relative border-b border-black/[0.06]">
+                    <img src="${img.url}" class="w-full h-full object-cover" loading="lazy">
                 </div>
                 <div class="p-3">
-                    <p class="text-xs text-gray-500 dark:text-gray-400 truncate font-mono" title="${adminEscape(img.name)}">${adminEscape(img.name)}</p>
-                    <p class="text-[10px] text-gray-400 mt-1">${img.size} KB</p>
+                    <p class="text-xs text-neutral-700 truncate font-mono" title="${adminEscape(img.name)}">${adminEscape(img.name)}</p>
+                    <p class="text-xs text-neutral-500 mt-1 font-mono tabular-nums">${img.size} KB</p>
                     ${!isUsed ? `
-                        <button onclick="deleteImage('${adminEscape(img.name)}', '${adminEscape(folder)}')" class="mt-2 w-full py-1 bg-red-50 text-red-600 hover:bg-red-500 hover:text-white text-xs font-bold rounded border border-red-100 transition-colors">
+                        <button onclick="deleteImage('${adminEscape(img.name)}', '${adminEscape(folder)}')" class="mt-2 w-full py-1.5 bg-white text-red-700 hover:bg-red-50 text-xs font-medium rounded-lg border border-red-200">
                             <i class="fas fa-trash mr-1"></i> Delete
                         </button>
                     ` : `
-                        <div class="mt-2 w-full py-1 text-center text-[10px] text-green-600 bg-green-50 rounded border border-green-100">
-                            <i class="fas fa-check-circle mr-1"></i> Safe
+                        <div class="mt-2 w-full py-1.5 text-center text-xs text-emerald-800 bg-emerald-50 rounded-lg border border-emerald-200">
+                            Referenced
                         </div>
                     `}
                 </div>
@@ -1107,7 +1106,7 @@ function filterGallery(type) {
 }
 
 async function deleteImage(filename, folder) {
-    if(!confirm("⚠️ Delete this unused image permanently? This cannot be undone.")) return;
+    if(!confirm("Delete this unused image permanently? This cannot be undone.")) return;
 
     try {
         const res = await fetch('/api/admin/delete-image', {
@@ -1134,7 +1133,7 @@ async function deleteImage(filename, folder) {
 async function deleteAllGarbageImages() {
     const garbageList = allGalleryImages.filter(img => img.status === 'garbage');
     if (garbageList.length === 0) return;
-    if (!confirm(`⚠️ Delete ALL ${garbageList.length} unused (Garbage) images permanently? This cannot be undone.`)) return;
+    if (!confirm(`Delete ALL ${garbageList.length} unused (Garbage) images permanently? This cannot be undone.`)) return;
 
     for (const img of garbageList) {
         try {
@@ -1158,11 +1157,11 @@ function updateMaintenanceIndicators(isOn) {
     const topBadge = document.getElementById('maintenanceTopBadge');
     if (liveBadge) {
         if (isOn) {
-            liveBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700';
-            liveBadge.textContent = 'LIVE: Maintenance ON';
+            liveBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-red-50 text-red-700 border border-red-200';
+            liveBadge.textContent = 'Maintenance active';
         } else {
-            liveBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
-            liveBadge.textContent = 'Site Online';
+            liveBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
+            liveBadge.textContent = 'Site online';
         }
     }
     if (topBadge) {
@@ -1260,9 +1259,9 @@ async function saveSettings() {
         const result = await res.json();
         if(result.success) {
             updateMaintenanceIndicators(isMaint);
-            alert("✅ Settings Updated Successfully!");
+            alert("Settings Updated Successfully!");
         } else {
-            alert("❌ Error: " + result.error);
+            alert("Error: " + result.error);
         }
     } catch (error) {
         console.error(error);
@@ -1302,10 +1301,10 @@ async function changePassword() {
         
         const data = await res.json();
         if(data.success) {
-            alert("✅ Password Updated! Please login again.");
+            alert("Password Updated! Please login again.");
             location.reload();
         } else {
-            alert("❌ Error: " + data.message);
+            alert("Error: " + data.message);
         }
     } catch(e) {
         alert("Failed to update password.");
@@ -1335,10 +1334,10 @@ async function handleAddAdmin(e) {
         const result = await res.json();
         
         if(result.success) {
-            alert("✅ New Admin Added Successfully!");
+            alert("New Admin Added Successfully!");
             location.reload();
         } else {
-            alert("❌ Error: " + result.message);
+            alert("Error: " + result.message);
         }
     } catch(e) {
         console.error(e);
@@ -1355,7 +1354,7 @@ async function toggleAdminStatus(id) {
 
 // Delete Admin
 async function deleteAdmin(id) {
-    if(!confirm("⚠️ WARNING: Permanently delete this Admin?")) return;
+    if(!confirm("Permanently delete this Admin?")) return;
 
     try {
         const res = await fetch(`/api/admin/delete-admin/${id}`, { 
@@ -1366,10 +1365,10 @@ async function deleteAdmin(id) {
         const data = await res.json();
 
         if (data.success) {
-            alert("✅ Admin Deleted!");
+            alert("Admin Deleted!");
             location.reload();
         } else {
-            alert("❌ Error: " + data.message);
+            alert("Error: " + data.message);
         }
     } catch (e) {
         console.error(e);
@@ -1390,18 +1389,18 @@ async function triggerNewsletter(mode) {
     const testEmail = document.getElementById('testEmailInput').value.trim();
 
     if (!subject || !message) {
-        alert("⚠️ Please enter at least a Subject and Message body!");
+        alert("Please enter at least a Subject and Message body!");
         return;
     }
 
     if (mode === 'test') {
         if (!testEmail) {
-            alert("⚠️ Please enter an email address in the 'Test Single Email' box!");
+            alert("Please enter an email address in the 'Test Single Email' box!");
             document.getElementById('testEmailInput').focus();
             return;
         }
     } else if (mode === 'blast') {
-        if (!confirm("🚨 ARE YOU SURE?\n\nThis will send this newsletter email to ALL registered users in your database!")) {
+        if (!confirm("Confirm newsletter blast\n\nThis will send this newsletter email to ALL registered users in your database!")) {
             return;
         }
     }
@@ -1436,11 +1435,11 @@ async function triggerNewsletter(mode) {
                 document.getElementById('newsletterMainForm').reset();
             }
         } else {
-            alert("❌ Error: " + data.message);
+            alert("Error: " + data.message);
         }
     } catch (error) {
         console.error("Newsletter error:", error);
-        alert("❌ Failed to send. Please check your network and Brevo API key.");
+        alert("Failed to send. Please check your network and Brevo API key.");
     } finally {
         targetBtn.innerHTML = originalText;
         targetBtn.disabled = false;
@@ -1464,9 +1463,9 @@ async function triggerManualMonthlyBackup() {
         const data = await res.json();
 
         if (data.success) {
-            alert("🎉 " + data.message);
+            alert("" + data.message);
         } else {
-            alert("⚠️ " + (data.message || "Failed to trigger backup"));
+            alert("" + (data.message || "Failed to trigger backup"));
         }
     } catch (err) {
         console.error("Backup Trigger Error:", err);
@@ -1496,7 +1495,7 @@ function renderActivityCalendar(activeDates = []) {
 
     // Empty cells before 1st day of month
     for (let i = 0; i < firstDayIndex; i++) {
-        calendarEl.innerHTML += `<div class="h-9 rounded-xl bg-slate-900/30 opacity-20"></div>`;
+        calendarEl.innerHTML += `<div class="h-9 rounded-lg bg-[#FAF9F6] opacity-50"></div>`;
     }
 
     // Days 1 to 30/31
@@ -1508,11 +1507,11 @@ function renderActivityCalendar(activeDates = []) {
         const isActive = cleanActiveDates.includes(dateStr);
 
         let boxStyle = isActive 
-            ? "bg-emerald-500 text-slate-950 font-black shadow-[0_0_15px_rgba(16,185,129,0.8)] border-2 border-emerald-300 scale-105" 
-            : "bg-slate-800/60 text-slate-400 border border-slate-700/50 hover:bg-slate-800";
+            ? "bg-[#0F766E] text-white font-medium border border-[#115E59]" 
+            : "bg-[#FAF9F6] text-neutral-600 border border-black/[0.06] hover:bg-[#F4F3EF]";
 
         calendarEl.innerHTML += `
-            <div class="h-9 flex items-center justify-center rounded-xl text-xs font-semibold transition-all duration-200 cursor-pointer select-none ${boxStyle}" title="${dateStr}${isActive ? ' (Active)' : ''}">
+            <div class="h-9 flex items-center justify-center rounded-lg text-xs font-mono tabular-nums cursor-default select-none ${boxStyle}" title="${dateStr}${isActive ? ' (Active)' : ''}">
                 ${day}
             </div>
         `;
@@ -1546,30 +1545,31 @@ async function loadAdminReviews() {
             const isApproved = r.is_approved === 1 || r.is_approved === true;
 
             return `
-                <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
-                    <td class="px-6 py-4 whitespace-nowrap">
-                        <div class="font-bold text-gray-900 dark:text-white">${adminEscape(r.user_name || 'Anonymous')}</div>
-                        <div class="text-xs text-gray-400">${adminEscape(r.email || 'N/A')}</div>
+                <tr class="hover:bg-[#FAF9F6]">
+                    <td class="px-6 py-3.5 whitespace-nowrap">
+                        <div class="font-medium text-neutral-900">${adminEscape(r.user_name || 'Anonymous')}</div>
+                        <div class="text-xs text-neutral-500">${adminEscape(r.email || 'N/A')}</div>
                     </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                        <span class="text-yellow-400 font-bold text-base tracking-widest">${stars}</span>
+                    <td class="px-6 py-3.5 whitespace-nowrap">
+                        <span class="text-amber-600 font-medium text-sm tabular-nums">${stars}</span>
                     </td>
-                    <td class="px-6 py-4 max-w-md">
-                        <p class="text-gray-700 dark:text-gray-300 line-clamp-2">${adminEscape(r.comment || '')}</p>
+                    <td class="px-6 py-3.5 max-w-md">
+                        <p class="text-neutral-700 text-sm line-clamp-2">${adminEscape(r.comment || '')}</p>
                     </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-xs text-gray-400 font-mono">
+                    <td class="px-6 py-3.5 whitespace-nowrap text-xs text-neutral-500 font-mono tabular-nums">
                         ${r.formatted_date || 'Recently'}
                     </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                        <button onclick="toggleReviewApproval(${r.id}, ${!isApproved})" class="px-3 py-1 text-xs font-bold rounded-full transition-all ${isApproved ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-yellow-100 text-yellow-700 hover:bg-yellow-200'}">
-                            ${isApproved ? '● Visible' : '○ Hidden'}
+                    <td class="px-6 py-3.5 whitespace-nowrap">
+                        <button onclick="toggleReviewApproval(${r.id}, ${!isApproved})" class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md border ${isApproved ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'}">
+                            <span class="w-1.5 h-1.5 rounded-full ${isApproved ? 'bg-green-600' : 'bg-amber-600'}"></span>
+                            ${isApproved ? 'Visible' : 'Hidden'}
                         </button>
                     </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                    <td class="px-6 py-3.5 whitespace-nowrap text-right">
                         <button onclick="openDeleteReviewModal(this, ${r.id})" 
                                 data-comment="${adminEscape(r.comment || '')}" 
-                                class="px-3 py-1.5 rounded-lg bg-red-100 text-red-600 hover:bg-red-600 hover:text-white text-xs font-bold transition-all">
-                            <i class="fas fa-trash-alt mr-1"></i> Delete
+                                class="px-2.5 py-1.5 rounded-lg bg-white text-red-700 border border-black/[0.12] hover:bg-red-50 text-xs font-medium">
+                            Delete
                         </button>
                     </td>
                 </tr>
@@ -1641,7 +1641,7 @@ async function confirmDeleteAbusiveReview() {
             closeDeleteReviewModal();
             loadAdminReviews();
         } else {
-            alert("❌ Error: " + (data.message || "Failed to remove review"));
+            alert("Error: " + (data.message || "Failed to remove review"));
         }
     } catch (err) {
         console.error(err);
