@@ -525,9 +525,38 @@ body.light-mode .text-purple-400 {
 
     <section id="how-it-works" class="py-24 relative bg-gradient-to-b from-slate-900/30 to-slate-950/30">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center mb-16 fade-in-up">
-                <h2 class="text-4xl md:text-5xl font-bold mb-4 text-white">Why Choose <span class="gradient-text">ATS Pro?</span></h2>
-                <p class="text-gray-400 text-lg max-w-3xl mx-auto">Packed with powerful features designed to get you past screening software and into interviews.</p>
+            <div class="text-center mb-10 fade-in-up">
+                <h2 class="text-4xl md:text-5xl font-bold mb-4 text-white">How It Works &amp; Why Choose <span class="gradient-text">ATS Pro?</span></h2>
+                <p class="text-gray-400 text-lg max-w-3xl mx-auto">Watch our 34-second guided product walkthrough with voiceover or jump straight to any step.</p>
+            </div>
+
+            <!-- Interactive Product Walkthrough Video -->
+            <div class="max-w-4xl mx-auto mb-16">
+                <div class="rounded-2xl md:rounded-3xl overflow-hidden shadow-xl border border-slate-200 bg-white p-2 sm:p-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-2 pb-2">
+                        <span class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                            <i class="fas fa-volume-up text-emerald-700"></i> Guided Walkthrough &middot; 34s With Voice
+                        </span>
+                        <div class="flex flex-wrap gap-1.5" role="group" aria-label="Walkthrough chapters">
+                            <button type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 transition-colors" data-video-seek="8.8">1. Templates</button>
+                            <button type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 transition-colors" data-video-seek="15.5">2. Builder</button>
+                            <button type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 transition-colors" data-video-seek="22">3. ATS Check</button>
+                            <button type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 transition-colors" data-video-seek="28.2">4. Export &amp; Plans</button>
+                        </div>
+                    </div>
+                    <div class="rounded-xl overflow-hidden bg-slate-900 aspect-video">
+                        <video id="howItWorksVideo"
+                               controls
+                               preload="metadata"
+                               playsinline
+                               poster="{{ url_for('static', filename='videos/how-it-works-poster.webp') }}"
+                               class="w-full h-full object-cover block">
+                            <source src="{{ url_for('static', filename='videos/how-it-works.mp4') }}" type="video/mp4">
+                            <source src="{{ url_for('static', filename='videos/how-it-works.webm') }}" type="video/webm">
+                            Your browser does not support embedded walkthrough video.
+                        </video>
+                    </div>
+                </div>
             </div>
 
             <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">

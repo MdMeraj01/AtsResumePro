@@ -294,8 +294,21 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // ------------------------------------------
-    // 12. COOKIE BANNER
+    // 12. COOKIE BANNER & WALKTHROUGH VIDEO CHAPTERS
     // ------------------------------------------
+    const howVideo = document.getElementById('howItWorksVideo');
+    if (howVideo) {
+        document.querySelectorAll('[data-video-seek]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const sec = parseFloat(btn.getAttribute('data-video-seek') || '0');
+                if (!Number.isNaN(sec)) {
+                    howVideo.currentTime = sec;
+                    howVideo.play().catch(() => {});
+                }
+            });
+        });
+    }
+
     if (!localStorage.getItem('cookiesAccepted')) {
         setTimeout(() => {
             const banner = document.getElementById('cookieBanner');
