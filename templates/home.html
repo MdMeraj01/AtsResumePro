@@ -441,39 +441,84 @@ body.light-mode .text-purple-400 {
         </div>
     </section>
 
-    <section class="py-24 relative overflow-hidden">
-    <div class="max-w-4xl mx-auto px-4 text-center mb-12">
-        <h2 class="text-4xl font-bold text-white mb-4">See the <span class="gradient-text">Difference</span></h2>
-        <p class="text-gray-400">Drag the slider to see how we transform your messy resume into an ATS-friendly masterpiece.</p>
+    <section class="py-16 md:py-24 relative overflow-hidden" id="see-difference">
+    <div class="max-w-4xl mx-auto px-4 text-center mb-8 md:mb-10">
+        <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold uppercase tracking-wider mb-3">
+            Before vs After ATS Optimization
+        </span>
+        <h2 class="text-3xl md:text-4xl font-bold text-white mb-3">See the <span class="gradient-text">Difference</span></h2>
+        <p class="text-sm sm:text-base text-gray-500 max-w-2xl mx-auto">Drag the slider or tap a view below to compare a cluttered resume against an AI-optimized, ATS-ready layout.</p>
+
+        <div class="mt-5 flex justify-center">
+            <div class="diff-preset-bar" role="group" aria-label="Comparison view mode">
+                <button type="button" class="diff-preset-btn" data-diff-pos="88" aria-pressed="false">
+                    <span>Before</span><span class="opacity-80">&middot; ATS 45</span>
+                </button>
+                <button type="button" class="diff-preset-btn" data-diff-pos="50" aria-pressed="true">
+                    <span>50 / 50 Split</span>
+                </button>
+                <button type="button" class="diff-preset-btn" data-diff-pos="12" aria-pressed="false">
+                    <span>After</span><span class="opacity-80">&middot; ATS 98</span>
+                </button>
+            </div>
+        </div>
     </div>
 
     <div class="max-w-4xl mx-auto px-4">
-        <div class="relative w-full h-[600px] rounded-3xl overflow-hidden shadow-2xl border border-gray-700 group select-none" id="comparisonSlider">
+        <div class="relative w-full rounded-2xl md:rounded-3xl overflow-hidden shadow-xl border border-slate-200 bg-white group select-none" id="comparisonSlider">
             
-            <div class="absolute inset-0 w-full h-full bg-slate-800">
+            <div class="absolute inset-0 w-full h-full bg-white" id="afterImage">
                 <img width="1000" height="1590" loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template2-preview.webp') }}" class="w-full h-full object-cover object-top" alt="ATS Optimized Resume">
-                <div class="absolute top-4 right-4 bg-green-500/90 text-white px-4 py-1 rounded-full text-sm font-bold backdrop-blur-md">
-                    AFTER (ATS Score: 98)
+                <div class="badge-solid absolute top-3 right-3 sm:top-4 sm:right-4 bg-emerald-700 text-white px-2.5 sm:px-4 py-1 rounded-full text-xs sm:text-sm font-bold shadow-md flex items-center gap-1.5">
+                    <span>AFTER</span><span class="hidden sm:inline">&middot;</span><span>ATS 98/100</span>
                 </div>
             </div>
 
-            <div class="absolute inset-0 w-full h-full bg-slate-200 overflow-hidden" id="beforeImage">
-                <img width="927" height="1200" loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template4-preview.webp') }}" class="w-full h-full object-cover object-top" style="max-width: none; width: 896px;" alt="Old Resume Before Optimization"> 
-                <div class="absolute top-4 left-4 bg-red-500/90 text-white px-4 py-1 rounded-full text-sm font-bold backdrop-blur-md">
-                    BEFORE (ATS Score: 45)
+            <div class="absolute inset-0 w-full h-full bg-slate-100 overflow-hidden" id="beforeImage">
+                <img width="927" height="1200" loading="lazy" decoding="async" src="{{ url_for('static', filename='images/template4-preview.webp') }}" class="w-full h-full object-cover object-top" alt="Old Resume Before Optimization"> 
+                <div class="badge-solid absolute top-3 left-3 sm:top-4 sm:left-4 bg-red-600 text-white px-2.5 sm:px-4 py-1 rounded-full text-xs sm:text-sm font-bold shadow-md flex items-center gap-1.5">
+                    <span>BEFORE</span><span class="hidden sm:inline">&middot;</span><span>ATS 45/100</span>
                 </div>
             </div>
 
-            <div class="absolute top-0 bottom-0 w-1 bg-white cursor-col-resize z-20 shadow-[0_0_20px_rgba(0,0,0,0.5)]" id="sliderHandle" style="left: 50%">
-                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 bg-white rounded-full shadow-xl flex items-center justify-center text-blue-600 group relative">
-                    <i class="fas fa-arrows-alt-h text-lg relative z-10"></i>
-                    <div class="absolute inset-0 rounded-full border-2 border-white animate-ping opacity-75"></div>
-                    <div class="absolute -top-10 bg-white text-blue-900 text-xs font-bold px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none whitespace-nowrap">
-                        Drag Me
-                    </div>
+            <div class="absolute top-0 bottom-0 w-0.5 sm:w-1 bg-emerald-700 cursor-col-resize z-20 shadow-[0_0_18px_rgba(15,23,42,0.35)] focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/40"
+                 id="sliderHandle"
+                 role="slider"
+                 tabindex="0"
+                 aria-label="Before and after resume comparison slider"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-valuenow="50">
+                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 bg-white border-2 border-emerald-700 rounded-full shadow-lg flex items-center justify-center text-emerald-700">
+                    <i class="fas fa-arrows-alt-h text-sm sm:text-base"></i>
                 </div>
             </div>
 
+        </div>
+
+        <!-- Mobile & Desktop Key Improvements Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mt-5">
+            <div class="glass-panel rounded-xl p-4 border border-slate-200 flex items-start gap-3">
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 text-sm"><i class="fas fa-layer-group"></i></span>
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wide text-emerald-800">Clean ATS Structure</p>
+                    <p class="text-xs text-slate-600 mt-0.5">Clear headings and single-column parsing instead of messy blocks.</p>
+                </div>
+            </div>
+            <div class="glass-panel rounded-xl p-4 border border-slate-200 flex items-start gap-3">
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 text-sm"><i class="fas fa-bolt"></i></span>
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wide text-emerald-800">AI Impact Bullets</p>
+                    <p class="text-xs text-slate-600 mt-0.5">Action verbs &amp; measurable achievements replace generic duties.</p>
+                </div>
+            </div>
+            <div class="glass-panel rounded-xl p-4 border border-slate-200 flex items-start gap-3">
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 text-sm"><i class="fas fa-check-double"></i></span>
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wide text-emerald-800">Score 45 &rarr; 98</p>
+                    <p class="text-xs text-slate-600 mt-0.5">Role-matched keywords boost shortlisting across top ATS filters.</p>
+                </div>
+            </div>
         </div>
     </div>
 </section>

@@ -31,6 +31,7 @@ PLAN_AI_CREDITS = {
 }
 
 PRO_PLAN_NAMES = {"monthly", "pro monthly", "pro_monthly", "yearly", "pro yearly", "pro_yearly", "pro", "standard", "premium", "lifetime"}
+YEARLY_LIFETIME_PLANS = {"yearly", "pro yearly", "pro_yearly", "lifetime"}
 
 FREE_ALLOWANCE = {"ai": 5, "dl_resume": 3, "dl_cover": 3}
 
@@ -44,6 +45,11 @@ TOPUP_PACKS = {
 
 def is_pro_plan(plan_name):
     return str(plan_name or "").strip().lower() in PRO_PLAN_NAMES
+
+
+def is_yearly_or_lifetime_plan(plan_name):
+    """Return True only for Yearly and Lifetime plans (excludes Free and Monthly)."""
+    return str(plan_name or "").strip().lower() in YEARLY_LIFETIME_PLANS
 
 
 def canonical_plan_name(plan_name, cycle="monthly"):

@@ -1,0 +1,71 @@
+{% extends "tools/_tool_base.html" %}
+{% block title %}Free PDF to ATS Plain-Text Reader | Inspect PDF Parsing{% endblock %}
+{% block meta_desc %}Upload any resume PDF to inspect the exact plain text and reading order extracted by ATS parsers. Detect image-only scans and multi-column errors.{% endblock %}
+{% block og_title %}PDF to ATS Plain-Text Extractor | ATS Resume Pro{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">{{ jsonld_app | tojson }}</script>
+<script type="application/ld+json">{{ jsonld_breadcrumb | tojson }}</script>
+{% endblock %}
+
+{% block content %}
+<nav class="tools-breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ url_for('index') }}">Home</a><span>/</span>
+    <a href="{{ url_for('tools_hub') }}">Free Tools</a><span>/</span>
+    <span>PDF to ATS Reader</span>
+</nav>
+
+{% include "tools/_tool_subnav.html" %}
+
+<header class="tools-hero has-media">
+    <div>
+        <span class="tools-badge">Free Tool &middot; Instant PDF Inspector</span>
+        <h1>PDF to ATS Plain-Text Reader</h1>
+        <p>See what an Applicant Tracking System actually reads inside your PDF. Spot garbled column reading order, missing headers, or flat image-only exports right away.</p>
+    </div>
+    <div class="tools-hero-media" style="max-height:240px;">
+        <img src="{{ url_for('static', filename='images/template2-preview.webp') }}" alt="Clean single-column ATS resume PDF layout example" style="object-position:top center;" loading="eager">
+    </div>
+</header>
+
+<div id="tool-pdf-reader" class="tool-workspace">
+    <section class="tool-panel" aria-label="Upload PDF to inspect">
+        <h2>1. Upload Your Resume PDF</h2>
+        <div id="pdfReaderDropZone" class="tool-upload-box" role="button" tabindex="0" style="padding:2rem 1rem;">
+            <input type="file" id="pdfReaderFile" accept="application/pdf,.pdf">
+            <div style="font-size:1.05rem;font-weight:800;color:#0f766e;">Click or Drag &amp; Drop Resume PDF</div>
+            <div id="pdfReaderUploadStatus" style="font-size:13px;color:#64748b;margin-top:6px;">Supports standard PDFs up to 5 MB · Processed securely in memory</div>
+        </div>
+        <div id="pdfReaderError" class="tool-error" hidden></div>
+
+        <h3 style="font-size:0.95rem;font-weight:700;margin:1.25rem 0 0.5rem;">What should you check in the extracted output?</h3>
+        <ul style="font-size:0.9rem;color:#475569;padding-left:1.2rem;line-height:1.65;margin:0;">
+            <li><strong>Zero text extracted?</strong> Your PDF is a flat image (common in Canva/Photoshop exports) and ATS software reads nothing.</li>
+            <li><strong>Jumbled lines?</strong> Multi-column tables can merge left &amp; right columns into unreadable sentences.</li>
+            <li><strong>Need a clean ATS PDF?</strong> Build with ATS Resume Pro's real text-layer templates (<a href="{{ url_for('templates_section') }}" style="color:#0f766e;font-weight:600;">Browse Templates</a>).</li>
+        </ul>
+    </section>
+
+    <section class="tool-panel" aria-label="Extracted ATS Text Output">
+        <h2>2. Raw Text Extracted by ATS Parser</h2>
+        <div id="pdfReaderResult" hidden>
+            <div class="stats-mini-grid">
+                <div class="stat-mini"><strong id="pdfPagesCount">0</strong><span>Pages</span></div>
+                <div class="stat-mini"><strong id="pdfWordsCount">0</strong><span>Words</span></div>
+                <div class="stat-mini"><strong id="pdfCharsCount">0</strong><span>Characters</span></div>
+                <div class="stat-mini"><strong id="pdfScanStatus" style="font-size:0.95rem;">OK</strong><span>Parse Status</span></div>
+            </div>
+
+            <div id="pdfScanAlert" class="tool-error" hidden style="margin-bottom:0.85rem;">
+                Warning: Very little selectable text detected. Your resume PDF looks like a scanned or flattened image, which fails most automated ATS parsers.
+            </div>
+
+            <pre id="pdfExtractedPre" class="tool-pre"></pre>
+            <div class="tool-actions">
+                <button type="button" id="pdfCopyBtn" class="tool-btn tool-btn-primary">Copy Extracted Text</button>
+                <button type="button" id="pdfDownloadTxtBtn" class="tool-btn tool-btn-ghost">Download .TXT</button>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

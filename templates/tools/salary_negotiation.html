@@ -1,0 +1,69 @@
+{% extends "tools/_tool_base.html" %}
+{% block title %}AI Salary Negotiation Coach | Yearly &amp; Lifetime Pro{% endblock %}
+{% block meta_desc %}Exclusive Yearly &amp; Lifetime feature: Generate diplomatic CTC counter-offer emails, HR phone scripts, and negotiation strategies from your offer.{% endblock %}
+{% block og_title %}AI Salary Negotiation Coach | Yearly &amp; Lifetime Exclusive{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">{{ jsonld_app | tojson }}</script>
+<script type="application/ld+json">{{ jsonld_breadcrumb | tojson }}</script>
+{% endblock %}
+
+{% block content %}
+<nav class="tools-breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ url_for('index') }}">Home</a><span>/</span>
+    <a href="{{ url_for('tools_hub') }}">Tools</a><span>/</span>
+    <span>Salary Negotiation Coach</span>
+</nav>
+
+{% include "tools/_tool_subnav.html" %}
+
+<header class="tools-hero">
+    <span class="tools-badge yearly">Yearly &amp; Lifetime Exclusive Feature</span>
+    <h1>AI Salary Negotiation &amp; Counter-Offer Coach</h1>
+    <p>Received an offer below expectations? Generate a diplomatic, data-backed counter-offer email and live HR negotiation script tailored to your package.</p>
+</header>
+
+{% include "tools/_pro_lock.html" %}
+
+<div id="tool-pro-salary" class="tool-workspace" data-has-access="{{ 1 if has_access else 0 }}">
+    <section class="tool-panel">
+        <h2>1. Offer &amp; Compensation Details</h2>
+        <label for="proSalRole" style="display:block;font-size:13px;font-weight:700;margin-bottom:5px;">Offered Role:</label>
+        <input id="proSalRole" type="text" class="tool-input" placeholder="e.g., Senior Python Developer">
+
+        <label for="proSalCur" style="display:block;font-size:13px;font-weight:700;margin-bottom:5px;">Current / Initial Offered CTC:</label>
+        <input id="proSalCur" type="text" class="tool-input" placeholder="e.g., ₹10 LPA / $85,000">
+
+        <label for="proSalTgt" style="display:block;font-size:13px;font-weight:700;margin-bottom:5px;">Target Expected CTC:</label>
+        <input id="proSalTgt" type="text" class="tool-input" placeholder="e.g., ₹12.5 LPA / $98,000">
+
+        <label for="proSalStr" style="display:block;font-size:13px;font-weight:700;margin-bottom:5px;">Your Key Leverage &amp; Achievements:</label>
+        <textarea id="proSalStr" class="tool-textarea" style="min-height:110px;" placeholder="e.g., 4 yrs backend scaling, reduced infra cost 30%, holding competing interview..."></textarea>
+
+        <div id="proSalErr" class="tool-error" hidden></div>
+        <div class="tool-actions">
+            <button type="button" id="proSalBtn" class="tool-btn tool-btn-primary" {% if not has_access %}disabled{% endif %}>Build Counter-Offer Kit</button>
+            <button type="button" id="proSalSample" class="tool-btn tool-btn-ghost">Load Sample</button>
+        </div>
+    </section>
+
+    <section class="tool-panel">
+        <h2>2. Counter-Offer Email, HR Call Script &amp; Tips</h2>
+        <div id="proSalOut" hidden>
+            <div class="pro-output-block">
+                <h3>Email Subject &amp; Counter-Offer Draft</h3>
+                <p id="proSalSubj" style="margin:0 0 8px;font-weight:700;color:#111827;"></p>
+                <pre id="proSalEmail" class="tool-pre" style="margin:0;border:none;padding:0;background:transparent;font-family:inherit;"></pre>
+            </div>
+            <div class="pro-output-block">
+                <h3>HR Phone Call Script</h3>
+                <pre id="proSalScript" class="tool-pre" style="margin:0;border:none;padding:0;background:transparent;font-family:inherit;"></pre>
+            </div>
+            <div class="pro-output-block">
+                <h3>Strategy Checklist</h3>
+                <ul id="proSalTips" class="check-list"></ul>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

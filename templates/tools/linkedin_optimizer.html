@@ -1,0 +1,62 @@
+{% extends "tools/_tool_base.html" %}
+{% block title %}AI LinkedIn Profile &amp; Headline Optimizer | ATS Pro{% endblock %}
+{% block meta_desc %}Turn your resume into a recruiter-searchable 220-char LinkedIn headline, About bio, and skill tags. Included with Monthly, Yearly &amp; Lifetime Pro.{% endblock %}
+{% block og_title %}AI LinkedIn Profile Optimizer | ATS Resume Pro{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">{{ jsonld_app | tojson }}</script>
+<script type="application/ld+json">{{ jsonld_breadcrumb | tojson }}</script>
+{% endblock %}
+
+{% block content %}
+<nav class="tools-breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ url_for('index') }}">Home</a><span>/</span>
+    <a href="{{ url_for('tools_hub') }}">Tools</a><span>/</span>
+    <span>LinkedIn Optimizer</span>
+</nav>
+
+{% include "tools/_tool_subnav.html" %}
+
+<header class="tools-hero">
+    <span class="tools-badge pro">Pro Tool &middot; Monthly, Yearly &amp; Lifetime</span>
+    <h1>AI LinkedIn Profile &amp; Bio Optimizer</h1>
+    <p>Turn your resume into a recruiter-searchable LinkedIn Headline, compelling About story, and top searchable skills in one click.</p>
+</header>
+
+{% include "tools/_pro_lock.html" %}
+
+<div id="tool-pro-linkedin" class="tool-workspace" data-has-access="{{ 1 if has_access else 0 }}">
+    <section class="tool-panel">
+        <h2>1. Target Role &amp; Resume Summary</h2>
+        <label for="proLiRole" style="display:block;font-size:13px;font-weight:700;margin-bottom:5px;">Target Job Title:</label>
+        <input id="proLiRole" type="text" class="tool-input" placeholder="e.g., Full-Stack Developer | Product Manager">
+
+        <label for="proLiResume" style="display:block;font-size:13px;font-weight:700;margin-bottom:5px;">Paste Your Resume / Experience:</label>
+        <textarea id="proLiResume" class="tool-textarea" placeholder="Paste your resume summary, experience, and skills..."></textarea>
+
+        <div id="proLiErr" class="tool-error" hidden></div>
+        <div class="tool-actions">
+            <button type="button" id="proLiBtn" class="tool-btn tool-btn-primary" {% if not has_access %}disabled{% endif %}>Optimize LinkedIn Profile</button>
+            <button type="button" id="proLiSample" class="tool-btn tool-btn-ghost">Load Sample</button>
+        </div>
+    </section>
+
+    <section class="tool-panel">
+        <h2>2. Ready-to-Paste LinkedIn Sections</h2>
+        <div id="proLiOut" hidden>
+            <div class="pro-output-block">
+                <h3>LinkedIn Headline (220 chars max)</h3>
+                <p id="proLiHeadline" style="margin:0;font-weight:700;color:#111827;"></p>
+            </div>
+            <div class="pro-output-block">
+                <h3>LinkedIn About Section</h3>
+                <pre id="proLiAbout" class="tool-pre" style="margin:0;border:none;padding:0;background:transparent;font-family:inherit;"></pre>
+            </div>
+            <div class="pro-output-block">
+                <h3>Top Searchable Skills</h3>
+                <div id="proLiSkills" class="chip-wrap"></div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

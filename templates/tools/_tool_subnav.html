@@ -1,0 +1,10 @@
+<nav class="tools-subnav" aria-label="Quick Tool Switcher">
+    <a href="{{ url_for('tools_hub') }}" class="{{ 'active' if request.endpoint == 'tools_hub' else '' }}">All Tools</a>
+    <a href="{{ url_for('tool_ats_checker') }}" class="{{ 'active' if request.endpoint == 'tool_ats_checker' else '' }}">ATS Score</a>
+    <a href="{{ url_for('tool_jd_matcher') }}" class="{{ 'active' if request.endpoint == 'tool_jd_matcher' else '' }}">JD Matcher</a>
+    <a href="{{ url_for('tool_pdf_reader') }}" class="{{ 'active' if request.endpoint == 'tool_pdf_reader' else '' }}">PDF Reader</a>
+    <a href="{{ url_for('tool_action_verbs') }}" class="{{ 'active' if request.endpoint == 'tool_action_verbs' else '' }}">Action Verbs</a>
+    <a href="{{ url_for('tool_readability_checker') }}" class="{{ 'active' if request.endpoint == 'tool_readability_checker' else '' }}">Length Scan</a>
+    <a href="{{ url_for('tool_ai_resume_tailor') }}" class="{{ 'active' if request.endpoint == 'tool_ai_resume_tailor' else '' }}">AI Tailor &#9733;</a>
+    <a href="{{ url_for('tool_salary_negotiation') }}" class="{{ 'active' if request.endpoint == 'tool_salary_negotiation' else '' }}">Salary Coach &#9733;</a>
+</nav>

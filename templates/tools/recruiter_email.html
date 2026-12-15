@@ -1,0 +1,69 @@
+{% extends "tools/_tool_base.html" %}
+{% block title %}AI Cold Email &amp; HR Follow-Up Writer | ATS Pro{% endblock %}
+{% block meta_desc %}Generate crisp HR cold emails, LinkedIn referral DMs, and post-interview follow-ups cleanly with Gemini AI. Unlocked for Monthly, Yearly &amp; Lifetime.{% endblock %}
+{% block og_title %}AI Cold Email &amp; Recruiter Outreach Writer | ATS Resume Pro{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">{{ jsonld_app | tojson }}</script>
+<script type="application/ld+json">{{ jsonld_breadcrumb | tojson }}</script>
+{% endblock %}
+
+{% block content %}
+<nav class="tools-breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ url_for('index') }}">Home</a><span>/</span>
+    <a href="{{ url_for('tools_hub') }}">Tools</a><span>/</span>
+    <span>Recruiter Email Writer</span>
+</nav>
+
+{% include "tools/_tool_subnav.html" %}
+
+<header class="tools-hero">
+    <span class="tools-badge pro">Pro Tool &middot; Monthly, Yearly &amp; Lifetime</span>
+    <h1>AI Cold Email &amp; HR Follow-Up Writer</h1>
+    <p>Generate high-response HR cold emails, LinkedIn referral messages, and post-interview thank-you notes tailored to your role and company.</p>
+</header>
+
+{% include "tools/_pro_lock.html" %}
+
+<div id="tool-pro-email" class="tool-workspace" data-has-access="{{ 1 if has_access else 0 }}">
+    <section class="tool-panel">
+        <h2>1. Outreach Details</h2>
+        <label for="proEmKind" style="display:block;font-size:13px;font-weight:700;margin-bottom:5px;">Message Type:</label>
+        <select id="proEmKind" class="tool-select">
+            <option value="cold_email">HR / Hiring Manager Cold Email</option>
+            <option value="referral_dm">LinkedIn Referral Request DM</option>
+            <option value="follow_up">Post-Interview Thank-You &amp; Follow-Up</option>
+        </select>
+
+        <label for="proEmRole" style="display:block;font-size:13px;font-weight:700;margin-bottom:5px;">Target Role:</label>
+        <input id="proEmRole" type="text" class="tool-input" placeholder="e.g., Python Backend Developer">
+
+        <label for="proEmComp" style="display:block;font-size:13px;font-weight:700;margin-bottom:5px;">Target Company:</label>
+        <input id="proEmComp" type="text" class="tool-input" placeholder="e.g., Razorpay / Swiggy / Northwind Tech">
+
+        <label for="proEmSummary" style="display:block;font-size:13px;font-weight:700;margin-bottom:5px;">Your Top 2–3 Highlights:</label>
+        <textarea id="proEmSummary" class="tool-textarea" style="min-height:110px;" placeholder="e.g., 3 yrs in Python/Flask, cut API latency by 42%, shipped payment webhooks..."></textarea>
+
+        <div id="proEmErr" class="tool-error" hidden></div>
+        <div class="tool-actions">
+            <button type="button" id="proEmBtn" class="tool-btn tool-btn-primary" {% if not has_access %}disabled{% endif %}>Generate Outreach Email</button>
+            <button type="button" id="proEmSample" class="tool-btn tool-btn-ghost">Fill Sample</button>
+        </div>
+    </section>
+
+    <section class="tool-panel">
+        <h2>2. Ready-to-Send Email Draft</h2>
+        <div id="proEmOut" hidden>
+            <div class="pro-output-block">
+                <h3>Subject Line</h3>
+                <p id="proEmSubj" style="margin:0;font-weight:700;color:#111827;"></p>
+            </div>
+            <div class="pro-output-block">
+                <h3>Email Body</h3>
+                <pre id="proEmBody" class="tool-pre" style="margin:0;border:none;padding:0;background:transparent;font-family:inherit;"></pre>
+            </div>
+            <button type="button" id="proEmCopy" class="tool-btn tool-btn-ghost">Copy Subject &amp; Body</button>
+        </div>
+    </section>
+</div>
+{% endblock %}

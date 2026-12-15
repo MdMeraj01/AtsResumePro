@@ -1,0 +1,55 @@
+{% extends "tools/_tool_base.html" %}
+{% block title %}AI Bullet Point Impact Rewriter (STAR) | ATS Pro{% endblock %}
+{% block meta_desc %}Rewrite weak resume duties into 3 metric-driven STAR and XYZ achievement bullets with Gemini AI. Unlocked for Monthly, Yearly &amp; Lifetime plans.{% endblock %}
+{% block og_title %}AI Bullet Point Impact Rewriter | ATS Resume Pro{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">{{ jsonld_app | tojson }}</script>
+<script type="application/ld+json">{{ jsonld_breadcrumb | tojson }}</script>
+{% endblock %}
+
+{% block content %}
+<nav class="tools-breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ url_for('index') }}">Home</a><span>/</span>
+    <a href="{{ url_for('tools_hub') }}">Tools</a><span>/</span>
+    <span>AI Bullet Rewriter</span>
+</nav>
+
+{% include "tools/_tool_subnav.html" %}
+
+<header class="tools-hero">
+    <span class="tools-badge pro">Pro Tool &middot; Monthly, Yearly &amp; Lifetime</span>
+    <h1>AI Bullet Point Impact Rewriter (STAR / XYZ)</h1>
+    <p>Paste a boring responsibility line and let Gemini AI convert it into 3 sharp, metric-ready achievement bullets recruiters love.</p>
+</header>
+
+{% include "tools/_pro_lock.html" %}
+
+<div id="tool-pro-bullet" class="tool-workspace" data-has-access="{{ 1 if has_access else 0 }}">
+    <section class="tool-panel">
+        <h2>1. Enter Your Original Bullet Point</h2>
+        <label for="proBulletRole" style="display:block;font-size:13px;font-weight:700;margin-bottom:5px;">Target Role (Optional):</label>
+        <input id="proBulletRole" type="text" class="tool-input" placeholder="e.g., Backend Python Engineer, Data Analyst, Sales Lead">
+
+        <label for="proBulletInput" style="display:block;font-size:13px;font-weight:700;margin-bottom:5px;">Original Resume Bullet:</label>
+        <textarea id="proBulletInput" class="tool-textarea" style="min-height:150px;" placeholder="e.g., Responsible for maintaining database queries and fixing bugs in internal portal..."></textarea>
+
+        <div id="proBulletErr" class="tool-error" hidden></div>
+        <div class="tool-actions">
+            <button type="button" id="proBulletBtn" class="tool-btn tool-btn-primary" {% if not has_access %}disabled{% endif %}>Rewrite with AI</button>
+            <button type="button" id="proBulletSample" class="tool-btn tool-btn-ghost">Fill Sample</button>
+        </div>
+    </section>
+
+    <section class="tool-panel">
+        <h2>2. High-Impact STAR / XYZ Variations</h2>
+        <div id="proBulletOut" hidden>
+            <ul id="proBulletList" class="check-list"></ul>
+            <div class="pro-output-block" style="margin-top:0.85rem;">
+                <h3>Recommended Action Verbs</h3>
+                <div id="proBulletVerbs" class="chip-wrap"></div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

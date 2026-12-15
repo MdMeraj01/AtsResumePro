@@ -1,0 +1,56 @@
+{% from "components/icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Free ATS Resume Tools | ATS Resume Pro{% endblock %}</title>
+    <meta name="description" content="{% block meta_desc %}Free online ATS resume checker, JD keyword matcher, PDF ATS plain-text extractor, action verb finder, and readability analyzer.{% endblock %}">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <meta property="og:title" content="{% block og_title %}Free ATS Resume Tools | ATS Resume Pro{% endblock %}">
+    <meta property="og:description" content="{% block og_desc %}Free browser &amp; PDF tools to check ATS score, match job keywords, and fix weak resume bullets before applying.{% endblock %}">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ canonical_url }}">
+    <meta property="og:site_name" content="ATS Resume Pro">
+    <meta property="og:image" content="{{ site_url }}/static/images/tools/ats-scanner-hero.webp">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{% block twitter_title %}{{ self.og_title() }}{% endblock %}">
+    <meta name="twitter:description" content="{% block twitter_desc %}{{ self.meta_desc() }}{% endblock %}">
+    <meta name="twitter:image" content="{{ site_url }}/static/images/tools/ats-scanner-hero.webp">
+    <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tools/tools.css') }}">
+    {% block structured_data %}{% endblock %}
+    {% if jsonld_faq %}<script type="application/ld+json">{{ jsonld_faq | tojson }}</script>{% endif %}
+</head>
+<body>
+    {% include 'partials/navbar.html' %}
+
+    <main id="main-content" class="tools-page">
+        <div class="tools-wrap">
+            {% block content %}{% endblock %}
+            {% include "tools/_tool_seo_guide.html" %}
+
+            {% block promo_banner %}
+            <section class="tool-promo-banner" aria-label="Build an ATS-friendly resume">
+                <div>
+                    <div style="font-weight:800;font-size:1.08rem;color:#065f46;">Ready to fix your resume score in 5 minutes?</div>
+                    <p style="margin:4px 0 0;font-size:0.92rem;color:#047857;">Start free with ATS-parseable templates, free AI credits, and instant PDF/Word downloads.</p>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                    <a href="{{ url_for('builder') }}" class="tool-btn tool-btn-primary">Open Free Builder</a>
+                    <a href="{{ url_for('pricing') }}" class="tool-btn tool-btn-ghost">View Pro Plans</a>
+                </div>
+            </section>
+            {% endblock %}
+        </div>
+    </main>
+
+    {% set footer_theme = 'navbar' %}{% include 'partials/footer.html' %}
+    <script src="{{ url_for('static', filename='js/navbar.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/tools/tools.js') }}" defer></script>
+</body>
+</html>

@@ -82,6 +82,17 @@ SITEMAP_PAGES = [
     "/compare/ats-resume-pro-vs-canva",
     "/compare/novoresume-alternatives",
     "/cover-letter", "/cover-letter/templates", "/interview-prep", "/blog",
+    "/tools",
+    "/tools/ats-resume-checker",
+    "/tools/jd-keyword-matcher",
+    "/tools/pdf-ats-reader",
+    "/tools/action-verbs",
+    "/tools/readability-checker",
+    "/tools/bullet-rewriter",
+    "/tools/linkedin-optimizer",
+    "/tools/recruiter-email-generator",
+    "/tools/ai-resume-tailor",
+    "/tools/salary-negotiation",
     "/reviews", "/about", "/contact-us", "/help-center", "/privacy-policy", "/terms-of-service", "/refund-policy",
 ]
 

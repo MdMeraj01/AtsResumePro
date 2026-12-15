@@ -80,32 +80,85 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ------------------------------------------
-    // 5. COMPARISON SLIDER (Before / After ATS)
+    // 5. COMPARISON SLIDER (Before / After ATS — Responsive Mobile & Desktop)
     // ------------------------------------------
     const container = document.getElementById('comparisonSlider');
     const beforeImage = document.getElementById('beforeImage');
     const handle = document.getElementById('sliderHandle');
-    
+    const diffBtns = document.querySelectorAll('[data-diff-pos]');
+
     if (container && beforeImage && handle) {
         let isDragging = false;
+        let currentPos = 50;
 
-        const updateSlider = (x) => {
-            const rect = container.getBoundingClientRect();
-            let position = ((x - rect.left) / rect.width) * 100;
-            position = Math.max(0, Math.min(100, position));
-            
-            beforeImage.style.width = `${position}%`;
-            handle.style.left = `${position}%`;
+        const syncPresetButtons = (pos) => {
+            if (!diffBtns.length) return;
+            diffBtns.forEach((btn) => {
+                const target = Number(btn.getAttribute('data-diff-pos'));
+                const active = (target === 50 && pos >= 35 && pos <= 65)
+                    || (target > 65 && pos > 65)
+                    || (target < 35 && pos < 35);
+                btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
         };
 
-        container.addEventListener('mousedown', () => isDragging = true);
-        window.addEventListener('mouseup', () => isDragging = false);
-        container.addEventListener('mousemove', (e) => { if (isDragging) updateSlider(e.clientX); });
+        const setPosition = (pos, animate = false) => {
+            currentPos = Math.max(0, Math.min(100, pos));
+            container.classList.toggle('is-animating', !!animate);
+            container.style.setProperty('--pos', `${currentPos}%`);
+            handle.setAttribute('aria-valuenow', String(Math.round(currentPos)));
+            syncPresetButtons(currentPos);
+        };
 
-        container.addEventListener('touchstart', () => isDragging = true);
-        window.addEventListener('touchend', () => isDragging = false);
-        container.addEventListener('touchmove', (e) => { if (isDragging) updateSlider(e.touches[0].clientX); });
-        container.addEventListener('click', (e) => updateSlider(e.clientX));
+        const updateFromClientX = (clientX) => {
+            const rect = container.getBoundingClientRect();
+            if (!rect.width) return;
+            const pct = ((clientX - rect.left) / rect.width) * 100;
+            setPosition(pct, false);
+        };
+
+        setPosition(50, false);
+
+        if (window.PointerEvent) {
+            container.addEventListener('pointerdown', (e) => {
+                if (e.button !== 0 && e.pointerType === 'mouse') return;
+                isDragging = true;
+                try { container.setPointerCapture(e.pointerId); } catch (_) {}
+                updateFromClientX(e.clientX);
+            });
+            container.addEventListener('pointermove', (e) => {
+                if (isDragging) updateFromClientX(e.clientX);
+            });
+            const stopDrag = () => { isDragging = false; };
+            container.addEventListener('pointerup', stopDrag);
+            container.addEventListener('pointercancel', stopDrag);
+        } else {
+            container.addEventListener('mousedown', (e) => { isDragging = true; updateFromClientX(e.clientX); });
+            window.addEventListener('mouseup', () => { isDragging = false; });
+            container.addEventListener('mousemove', (e) => { if (isDragging) updateFromClientX(e.clientX); });
+            container.addEventListener('touchstart', (e) => {
+                isDragging = true;
+                if (e.touches[0]) updateFromClientX(e.touches[0].clientX);
+            }, { passive: true });
+            window.addEventListener('touchend', () => { isDragging = false; });
+            container.addEventListener('touchmove', (e) => {
+                if (isDragging && e.touches[0]) updateFromClientX(e.touches[0].clientX);
+            }, { passive: true });
+        }
+
+        handle.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') { e.preventDefault(); setPosition(currentPos - 5, true); }
+            else if (e.key === 'ArrowRight') { e.preventDefault(); setPosition(currentPos + 5, true); }
+            else if (e.key === 'Home') { e.preventDefault(); setPosition(0, true); }
+            else if (e.key === 'End') { e.preventDefault(); setPosition(100, true); }
+        });
+
+        diffBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const target = parseFloat(btn.getAttribute('data-diff-pos') || '50');
+                setPosition(target, true);
+            });
+        });
     }
 
     // ------------------------------------------

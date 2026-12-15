@@ -1,0 +1,72 @@
+{% if tool_seo and tool_seo.get('sections') %}
+<section class="tools-guide" aria-label="In-depth Guide and Frequently Asked Questions">
+    <h2>{{ tool_seo.heading }}</h2>
+
+    {% for sec in tool_seo.sections %}
+    <div style="margin-top:1.15rem;">
+        <h2 style="font-size:1.08rem;margin:0 0 0.35rem;color:#0f766e;">{{ sec.h2 }}</h2>
+        <p style="margin:0;">{{ sec.p }}</p>
+    </div>
+    {% endfor %}
+
+    {% if tool_seo.get('table_rows') %}
+    <h3 style="margin-top:1.5rem;">{{ tool_seo.table_title }}</h3>
+    <div class="seo-table-wrap">
+        <table class="seo-table">
+            <thead>
+                <tr>{% for h in tool_seo.table_headers %}<th scope="col">{{ h }}</th>{% endfor %}</tr>
+            </thead>
+            <tbody>
+                {% for row in tool_seo.table_rows %}
+                <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% if tool_seo.get('checklist') %}
+    <h3>Actionable Optimization Checklist</h3>
+    <ul>
+        {% for item in tool_seo.checklist %}
+        <li>{{ item }}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+
+    {% if tool_seo.get('links') %}
+    <h3>Explore Related ATS Tools &amp; Guides</h3>
+    <ul class="seo-links-grid">
+        {% for lnk in tool_seo.links %}
+        <li>
+            <a href="{{ lnk.url if lnk.get('url') else url_for(lnk.endpoint) }}">{{ lnk.label }} &rarr;</a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+
+    {% if tool_seo.get('faqs') %}
+    <h3>Frequently Asked Questions</h3>
+    <div class="seo-faq-list">
+        {% for fq in tool_seo.faqs %}
+        <details class="seo-faq-item">
+            <summary>{{ fq.q }}</summary>
+            <p>{{ fq.a }}</p>
+        </details>
+        {% endfor %}
+    </div>
+    {% endif %}
+</section>
+{% elif tool_seo and tool_seo.get('faqs') %}
+<section class="tools-guide" aria-label="Tools Frequently Asked Questions">
+    <h2>Frequently Asked Questions</h2>
+    <div class="seo-faq-list">
+        {% for fq in tool_seo.faqs %}
+        <details class="seo-faq-item">
+            <summary>{{ fq.q }}</summary>
+            <p>{{ fq.a }}</p>
+        </details>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}

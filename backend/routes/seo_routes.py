@@ -316,6 +316,14 @@ def register_seo_routes(app):
     - [ATS Resume Templates]({SITE_URL}/templates): Browse 15+ recruiter-approved, ATS-parseable resume designs.
     - [AI Cover Letter Builder]({SITE_URL}/cover-letter): Generate tailored cover letters matching your resume template.
     - [AI Interview Prep]({SITE_URL}/interview-prep): Practice STAR behavioral & technical interview questions with AI feedback.
+    - [Free Resume Tools Hub]({SITE_URL}/tools): Free ATS Score Checker, JD Keyword Matcher, PDF ATS Reader, Action Verb Finder, Readability Analyzer, plus Pro AI Tools & Yearly/Lifetime Exclusives.
+    - [Free ATS Resume Score Checker]({SITE_URL}/tools/ats-resume-checker): Scan PDF or resume text for ATS compatibility, missing sections, metrics, and verbs.
+    - [Resume vs JD Keyword Matcher]({SITE_URL}/tools/jd-keyword-matcher): Match resume text against any job description to discover missing role keywords.
+    - [PDF to ATS Plain-Text Reader]({SITE_URL}/tools/pdf-ats-reader): Inspect raw PDF reading order and catch scanned image exports.
+    - [Action Verb & Power Words Finder]({SITE_URL}/tools/action-verbs): Replace weak duty phrases with high-impact ATS action verbs.
+    - [Readability & 6-Second Scan Checker]({SITE_URL}/tools/readability-checker): Check word count, 1-page vs 2-page fit, pronouns, and metric density.
+    - [AI Bullet Rewriter]({SITE_URL}/tools/bullet-rewriter), [LinkedIn Optimizer]({SITE_URL}/tools/linkedin-optimizer), [Recruiter Email AI]({SITE_URL}/tools/recruiter-email-generator): Pro Monthly, Yearly & Lifetime AI career suite.
+    - [AI Job-Specific Resume Tailor]({SITE_URL}/tools/ai-resume-tailor) & [AI Salary Negotiation Coach]({SITE_URL}/tools/salary-negotiation): Exclusive Yearly & Lifetime Pro features.
     - [Pricing]({SITE_URL}/pricing): Free tier plus Monthly (₹149), Yearly (₹799), and Lifetime (₹1,999) plans.
 
     ## Role-Specific Resume Guides

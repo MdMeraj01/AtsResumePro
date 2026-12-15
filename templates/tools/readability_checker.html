@@ -1,0 +1,62 @@
+{% extends "tools/_tool_base.html" %}
+{% block title %}Free Resume Word Count, Length &amp; 6-Second Scan Checker{% endblock %}
+{% block meta_desc %}Analyze resume word count, 1-page vs 2-page fit, passive pronouns, and metric density free online so recruiters grasp your impact in 6 seconds.{% endblock %}
+{% block og_title %}Resume Length &amp; 6-Second Scan Analyzer | ATS Resume Pro{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">{{ jsonld_app | tojson }}</script>
+<script type="application/ld+json">{{ jsonld_breadcrumb | tojson }}</script>
+{% endblock %}
+
+{% block content %}
+<nav class="tools-breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ url_for('index') }}">Home</a><span>/</span>
+    <a href="{{ url_for('tools_hub') }}">Free Tools</a><span>/</span>
+    <span>Readability &amp; Length Checker</span>
+</nav>
+
+{% include "tools/_tool_subnav.html" %}
+
+<header class="tools-hero has-media">
+    <div>
+        <span class="tools-badge">Free Tool &middot; Instant Scan Analyzer</span>
+        <h1>Resume Length, Word Count &amp; 6-Second Scan Checker</h1>
+        <p>Recruiters spend an average of 6–10 seconds on an initial resume skim. Check whether your word count, bullet length, and measurable numbers stand out fast.</p>
+    </div>
+    <div class="tools-hero-media">
+        <img src="{{ url_for('static', filename='images/tools/ats-scanner-hero.webp') }}" alt="6-second recruiter skim and readability check dashboard" width="1100" height="619" loading="eager">
+    </div>
+</header>
+
+<div id="tool-readability" class="tool-workspace">
+    <section class="tool-panel" aria-label="Resume Text Input">
+        <h2>1. Paste Your Resume Text</h2>
+        <div style="margin-bottom:0.85rem;">
+            <label for="readExpSelect" style="display:block;font-size:13px;font-weight:700;margin-bottom:5px;">Your Career Level:</label>
+            <select id="readExpSelect" style="width:100%;padding:0.6rem 0.75rem;border-radius:10px;border:1px solid #cbd5e1;font-family:inherit;font-size:0.92rem;">
+                <option value="fresher">Fresher / Entry-Level / Mid-Level (0–6 yrs &rarr; Target 1 Page)</option>
+                <option value="senior">Senior / Lead / Manager (7+ yrs &rarr; Target 1–2 Pages)</option>
+            </select>
+        </div>
+        <textarea id="readInput" class="tool-textarea" placeholder="Paste your resume text to measure word count, skim time, pronouns, and line density..."></textarea>
+        <div id="readError" class="tool-error" hidden></div>
+        <div class="tool-actions">
+            <button type="button" id="readAnalyzeBtn" class="tool-btn tool-btn-primary">Analyze Readability</button>
+            <button type="button" id="readSampleBtn" class="tool-btn tool-btn-ghost">Try Sample Resume</button>
+        </div>
+    </section>
+
+    <section class="tool-panel" aria-label="Readability Diagnostics">
+        <h2>2. Readability &amp; Length Report</h2>
+        <div id="readResult" hidden>
+            <div class="stats-mini-grid">
+                <div class="stat-mini"><strong id="rdWords">0</strong><span>Words</span></div>
+                <div class="stat-mini"><strong id="rdChars">0</strong><span>Characters</span></div>
+                <div class="stat-mini"><strong id="rdSkim">0s</strong><span>Est. Skim Time</span></div>
+                <div class="stat-mini"><strong id="rdMetrics">0</strong><span>Metrics Found</span></div>
+            </div>
+            <ul id="rdCheckList" class="check-list"></ul>
+        </div>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "tools/_tool_base.html" %}
+{% block title %}Free Resume Action Verbs &amp; Weak Words Finder | ATS Pro{% endblock %}
+{% block meta_desc %}Scan resume bullets free to replace weak phrases like responsible for and worked on with 45+ recruiter-approved ATS action verbs in one click.{% endblock %}
+{% block og_title %}Resume Action Verb &amp; Power Words Finder | ATS Resume Pro{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">{{ jsonld_app | tojson }}</script>
+<script type="application/ld+json">{{ jsonld_breadcrumb | tojson }}</script>
+{% endblock %}
+
+{% block content %}
+<nav class="tools-breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ url_for('index') }}">Home</a><span>/</span>
+    <a href="{{ url_for('tools_hub') }}">Free Tools</a><span>/</span>
+    <span>Action Verb Finder</span>
+</nav>
+
+{% include "tools/_tool_subnav.html" %}
+
+<header class="tools-hero has-media">
+    <div>
+        <span class="tools-badge">Free Tool &middot; Instant Browser Scan</span>
+        <h1>Resume Action Verb &amp; Power Words Finder</h1>
+        <p>Scan your resume bullets to detect passive filler phrases like "responsible for" or "worked on", and copy recruiter-favorite action verbs in one click.</p>
+    </div>
+    <div class="tools-hero-media">
+        <img src="{{ url_for('static', filename='images/tools/jd-match-hero.webp') }}" alt="Action verbs and high-impact resume skills alignment preview" width="1100" height="619" loading="eager">
+    </div>
+</header>
+
+<div id="tool-action-verbs" class="tool-workspace">
+    <section class="tool-panel" aria-label="Scan Resume Bullets">
+        <h2>1. Scan Bullets for Weak Phrases</h2>
+        <label for="verbInput" style="display:block;font-size:13px;font-weight:700;margin-bottom:6px;">Paste experience or project bullet points:</label>
+        <textarea id="verbInput" class="tool-textarea" style="min-height:175px;" placeholder="Example: Responsible for backend APIs and worked on database queries..."></textarea>
+        <div class="tool-actions" style="margin-bottom:1rem;">
+            <button type="button" id="verbScanBtn" class="tool-btn tool-btn-primary">Scan Weak Phrases</button>
+            <button type="button" id="verbSampleBtn" class="tool-btn tool-btn-ghost">Try Sample Bullets</button>
+        </div>
+        <div id="verbScanOutput">
+            <p style="color:#64748b;font-size:14px;margin:0;">Scan results and stronger verb replacements will appear here.</p>
+        </div>
+    </section>
+
+    <section class="tool-panel" aria-label="Action Verb Bank">
+        <h2>2. Click Any Power Verb to Copy</h2>
+        <div id="verbBankGrid"></div>
+    </section>
+</div>
+{% endblock %}

@@ -105,10 +105,10 @@
                         <li>{{ icon("check", 18) }}<span><strong>{{ free.ai }} AI Credits:</strong> Try AI resume &amp; cover letter drafting</span></li>
                         <li>{{ icon("check", 18) }}<span><strong>{{ free.dl_resume }} Downloads:</strong> Resume &amp; Cover Letter (PDF, Word &amp; Text)</span></li>
                         <li>{{ icon("check", 18) }}<span><strong>Free Templates:</strong> Access all free resume &amp; cover letter designs</span></li>
-                        <li>{{ icon("check", 18) }}<span><strong>ATS Score Checker:</strong> Live ATS readiness check</span></li>
-                        <li>{{ icon("check", 18) }}<span><strong>Mobile &amp; Desktop Friendly:</strong> Edit &amp; save drafts anytime</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>5 Free Resume Tools:</strong> ATS Score Checker, JD Keyword Matcher, PDF ATS Reader, Action Verbs &amp; Length Analyzer</span></li>
                         <li>{{ icon("check", 18) }}<span><strong>Privacy Protection:</strong> Private, secure account storage</span></li>
-                        <li>{{ icon("lock", 18) }}<span><strong>AI Interview Prep:</strong> Subscribers only (Monthly, Yearly or Lifetime)</span></li>
+                        <li>{{ icon("lock", 18) }}<span><strong>AI Interview Prep &amp; Pro Tools:</strong> Subscribers only (Monthly, Yearly or Lifetime)</span></li>
+                        <li>{{ icon("lock", 18) }}<span><strong>AI Resume Tailor &amp; Salary Coach:</strong> Yearly &amp; Lifetime Exclusive</span></li>
                     </ul>
                     {% if current_user %}
                     <a class="btn btn-secondary" href="{{ url_for('user_dashboard') }}">Open Dashboard</a>
@@ -131,7 +131,9 @@
                         <li>{{ icon("check", 18) }}<span><strong>Customizable &amp; Instant Updates:</strong> Edit &amp; download latest version anytime</span></li>
                         <li>{{ icon("check", 18) }}<span><strong>Mobile &amp; Desktop Friendly:</strong> Edit smoothly on phone or laptop</span></li>
                         <li>{{ icon("check", 18) }}<span><strong>AI Interview Prep:</strong> Role-specific AI mock questions &amp; STAR answers (30 days)</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Free + 3 Pro AI Tools:</strong> 5 Free Tools + AI Bullet Rewriter, LinkedIn Optimizer &amp; HR Email Writer</span></li>
                         <li>{{ icon("check", 18) }}<span><strong>30-Day Support &amp; Privacy:</strong> Secure storage &amp; email help</span></li>
+                        <li>{{ icon("lock", 18) }}<span><strong>Yearly/Lifetime Exclusives:</strong> Upgrade to Yearly for AI Resume Tailor &amp; Salary Coach</span></li>
                     </ul>
                     <a href="/checkout?plan=monthly&cycle=monthly" data-plan="monthly" data-cycle="monthly" class="btn btn-secondary buy-plan-btn">Get Monthly &middot; &#8377;149</a>
                 </article>
@@ -149,6 +151,9 @@
                         <li>{{ icon("check", 18) }}<span><strong>{{ "{:,}".format(plans.yearly.ai) }} AI Credits:</strong> Industry-specific drafting across roles</span></li>
                         <li>{{ icon("check", 18) }}<span><strong>All Customizable Templates:</strong> Resume &amp; cover letter designs unlocked</span></li>
                         <li>{{ icon("check", 18) }}<span><strong>AI Interview Prep:</strong> Unlimited mock interview practice &amp; AI answers (1 year)</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Free + Pro AI Tools Suite:</strong> All 5 Free Tools + Bullet Rewriter, LinkedIn Optimizer &amp; HR Emails</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Exclusive #1 &mdash; AI Resume Tailor:</strong> Tailor resume summary, bullets &amp; keywords to any JD</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>Exclusive #2 &mdash; AI Salary Coach:</strong> Counter-offer emails &amp; HR CTC negotiation scripts</span></li>
                         <li>{{ icon("check", 18) }}<span><strong>1 Year Expert Support:</strong> Resume guidance &amp; feedback all year</span></li>
                         <li>{{ icon("check", 18) }}<span><strong>Instant Updates &amp; Builder Access:</strong> Update anytime during your year</span></li>
                         <li>{{ icon("check", 18) }}<span><strong>Social Sharing &amp; Privacy:</strong> Share on LinkedIn with full privacy control</span></li>
@@ -176,6 +181,7 @@
                         <li>{{ icon("check", 18) }}<span><strong>Mobile &amp; Desktop Friendly:</strong> Seamless editing on every screen</span></li>
                         <li>{{ icon("check", 18) }}<span><strong>Social Media Sharing:</strong> Easy LinkedIn &amp; job platform sharing</span></li>
                         <li>{{ icon("check", 18) }}<span><strong>AI Interview Prep:</strong> Full lifetime mock interviews, STAR answers &amp; practice mode</span></li>
+                        <li>{{ icon("check", 18) }}<span><strong>All Free + Pro + Yearly-Exclusive Tools Forever:</strong> Bullet Rewriter, LinkedIn Optimizer, HR Emails, <strong>AI Resume Tailor</strong> &amp; <strong>Salary Negotiation Coach</strong></span></li>
                         <li>{{ icon("check", 18) }}<span><strong>Privacy Protection:</strong> Full download control &amp; email alerts</span></li>
                     </ul>
                     <a href="/checkout?plan=lifetime&cycle=one_time" data-plan="lifetime" data-cycle="one_time" class="btn btn-gold buy-plan-btn">Get Lifetime &middot; &#8377;1,999</a>
@@ -204,6 +210,10 @@
                         <tr><th scope="row">PDF, Word &amp; Text Downloads</th><td>{{ free.dl_resume }} total</td><td>Unlimited (30d)</td><td class="col-hl">Unlimited (365d)</td><td class="col-hl">Unlimited Forever</td></tr>
                         <tr><th scope="row">Customizable Templates</th><td>Free templates</td><td>All Unlocked</td><td class="col-hl">All Unlocked</td><td class="col-hl">All + Future Templates</td></tr>
                         <tr><th scope="row">AI Interview Prep &amp; Mock Mode</th><td>Subscribers only</td><td>Included (30 Days)</td><td class="col-hl">Included (365 Days)</td><td class="col-hl">Included Forever</td></tr>
+                        <tr><th scope="row">Free Resume Tools (ATS Score, JD Match, PDF Reader, Verbs, Length)</th><td>5 Included</td><td>5 Included</td><td class="col-hl">5 Included</td><td class="col-hl">5 Included</td></tr>
+                        <tr><th scope="row">Pro AI Tools (Bullet Rewriter, LinkedIn &amp; HR Email Writer)</th><td>&mdash;</td><td>Included (30 Days)</td><td class="col-hl">Included (365 Days)</td><td class="col-hl">Included Forever</td></tr>
+                        <tr><th scope="row">Exclusive #1: AI Job-Specific Resume Tailor</th><td>&mdash;</td><td>&mdash;</td><td class="col-hl">Yearly Exclusive</td><td class="col-hl">Lifetime Exclusive</td></tr>
+                        <tr><th scope="row">Exclusive #2: AI Salary Negotiation &amp; Counter-Offer Coach</th><td>&mdash;</td><td>&mdash;</td><td class="col-hl">Yearly Exclusive</td><td class="col-hl">Lifetime Exclusive</td></tr>
                         <tr><th scope="row">Resume Builder &amp; Instant Updates</th><td>Yes</td><td>30 Days</td><td class="col-hl">365 Days</td><td class="col-hl">Lifetime Access</td></tr>
                         <tr><th scope="row">Expert Guidance &amp; Support</th><td>Standard FAQ</td><td>30-Day Email</td><td class="col-hl">1 Year Expert Support</td><td class="col-hl">Lifetime VIP Support</td></tr>
                         <tr><th scope="row">Digital Portfolio &amp; Profile Sharing</th><td>&mdash;</td><td>Basic Share</td><td class="col-hl">Yes</td><td class="col-hl">Full Access</td></tr>

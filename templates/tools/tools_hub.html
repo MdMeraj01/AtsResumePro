@@ -1,0 +1,109 @@
+{% extends "tools/_tool_base.html" %}
+{% block title %}Free ATS Resume Tools Hub | Checker, JD Matcher &amp; More{% endblock %}
+{% block meta_desc %}Use 5 free ATS resume tools with zero login: ATS Score Checker, JD Keyword Matcher, PDF ATS Reader, Action Verb Finder, and 6-Second Readability Scan.{% endblock %}
+{% block og_title %}Free ATS Resume Tools | ATS Resume Pro{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">{{ jsonld_collection | tojson }}</script>
+{% endblock %}
+
+{% block content %}
+<nav class="tools-breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ url_for('index') }}">Home</a><span>/</span><span>Free Resume Tools</span>
+</nav>
+
+<header class="tools-hero has-media">
+    <div>
+        <span class="tools-badge">Free &amp; Pro Suite &middot; Instant Results</span>
+        <h1>ATS Resume Optimization &amp; Career Tools</h1>
+        <p>Check ATS readability, inspect how bots parse your PDF, match missing job keywords, and rewrite weak lines into measurable achievements.</p>
+        <div class="tools-hero-stats">
+            <span class="tools-hero-pill">5 Free Tools (No Login)</span>
+            <span class="tools-hero-pill">3 AI Pro Tools</span>
+            <span class="tools-hero-pill">2 Yearly &amp; Lifetime Exclusives</span>
+        </div>
+    </div>
+    <div class="tools-hero-media">
+        <img src="{{ url_for('static', filename='images/tools/ats-scanner-hero.webp') }}" alt="ATS Resume Analyzer preview showing 96/100 match score" width="1100" height="619" loading="eager">
+    </div>
+</header>
+
+{% include "tools/_tool_subnav.html" %}
+
+<section aria-labelledby="free-tools-heading">
+    <h2 id="free-tools-heading" style="font-size:1.25rem;font-weight:800;margin:0 0 1rem;">Free Career &amp; Resume Tools</h2>
+    <div class="tools-grid">
+        {% for t in tools %}
+        <a href="{{ url_for(t.endpoint) }}" class="tool-card">
+            <div>
+                <div class="tool-card-media">
+                    <img src="{{ url_for('static', filename=t.thumb) }}" alt="{{ t.title }} preview" loading="lazy" decoding="async">
+                </div>
+                <div class="tool-card-top">
+                    <span class="tool-icon">{{ icon(t.icon, 20) }}</span>
+                    <span class="tools-badge" style="margin:0;">{{ t.badge }}</span>
+                </div>
+                <h3>{{ t.title }}</h3>
+                <p>{{ t.short_desc }}</p>
+            </div>
+            <span class="tool-cta">Open Free Tool &rarr;</span>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+
+<section aria-labelledby="pro-tools-heading" style="margin-top:2.25rem;">
+    <h2 id="pro-tools-heading" style="font-size:1.25rem;font-weight:800;margin:0 0 0.4rem;">Pro Career AI Tools (Monthly, Yearly &amp; Lifetime)</h2>
+    <p style="font-size:0.92rem;color:#475569;margin:0 0 1rem;">Included with any active Pro subscription (<a href="{{ url_for('pricing') }}" style="color:#0f766e;font-weight:700;">from &#8377;149/mo</a>). Current status: <strong>{{ user_plan }}</strong>.</p>
+    <div class="tools-grid">
+        {% for p in pro_tools %}
+        <a href="{{ url_for(p.endpoint) }}" class="tool-card">
+            <div>
+                <div class="tool-card-media">
+                    <img src="{{ url_for('static', filename=p.thumb) }}" alt="{{ p.title }} preview" loading="lazy" decoding="async">
+                </div>
+                <div class="tool-card-top">
+                    <span class="tool-icon" style="background:#fef3c7;color:#b45309;">{{ icon(p.icon, 20) }}</span>
+                    <span class="tools-badge pro" style="margin:0;">{{ 'Unlocked' if has_pro else p.badge }}</span>
+                </div>
+                <h3>{{ p.title }}</h3>
+                <p>{{ p.short_desc }}</p>
+            </div>
+            <span class="tool-cta" style="color:#92400e;">{{ 'Open Pro Tool' if has_pro else 'Preview / Unlock Pro' }} &rarr;</span>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+
+<section id="yearly-exclusive" aria-labelledby="yearly-tools-heading" style="margin-top:2.25rem;">
+    <h2 id="yearly-tools-heading" style="font-size:1.25rem;font-weight:800;margin:0 0 0.4rem;">Yearly &amp; Lifetime Exclusive Features (2 Exclusive Tools)</h2>
+    <p style="font-size:0.92rem;color:#475569;margin:0 0 1rem;">Reserved exclusively for <strong>Pro Yearly (&#8377;799)</strong> and <strong>Lifetime Pro (&#8377;1,999)</strong> members &mdash; locked on Free and Monthly plans.</p>
+    <div class="tools-grid" style="grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));">
+        {% for y in yearly_tools %}
+        <a href="{{ url_for(y.endpoint) }}" class="tool-card" style="border-color:#0f766e;">
+            <div>
+                <div class="tool-card-media">
+                    <img src="{{ url_for('static', filename=y.thumb) }}" alt="{{ y.title }} preview" loading="lazy" decoding="async">
+                </div>
+                <div class="tool-card-top">
+                    <span class="tool-icon" style="background:#111827;color:#fde68a;">{{ icon(y.icon, 20) }}</span>
+                    <span class="tools-badge yearly" style="margin:0;">{{ 'Unlocked' if has_yearly else y.badge }}</span>
+                </div>
+                <h3>{{ y.title }}</h3>
+                <p>{{ y.short_desc }}</p>
+            </div>
+            <span class="tool-cta">{{ 'Launch Exclusive Tool' if has_yearly else 'Unlock with Yearly / Lifetime' }} &rarr;</span>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="tools-guide">
+    <h2>How These Free Resume Tools Help You Pass ATS Filters</h2>
+    <p>Over 90% of mid-size and enterprise employers screen applications using Applicant Tracking Systems (ATS) before a hiring manager reads a single line. Even strong candidates get filtered out when a multi-column template breaks PDF reading order, when core headings are missing, or when skills in the job description never appear in plain text on the resume.</p>
+    <h3>1. Start with the PDF-to-ATS Reader and Score Checker</h3>
+    <p>First run your existing file through our <a href="{{ url_for('tool_pdf_reader') }}" style="color:#0f766e;font-weight:600;">PDF to ATS Plain-Text Reader</a> to verify your PDF actually contains selectable, well-ordered text rather than a flat scanned image. Next, inspect your structure with the <a href="{{ url_for('tool_ats_checker') }}" style="color:#0f766e;font-weight:600;">Free ATS Score Checker</a> to confirm phone, email, LinkedIn, standard sections, and measurable numbers are clearly detected.</p>
+    <h3>2. Tailor Keywords &amp; Action Verbs for Every Job</h3>
+    <p>Before submitting, compare your resume text directly against the company's job posting in the <a href="{{ url_for('tool_jd_matcher') }}" style="color:#0f766e;font-weight:600;">Resume vs Job Description Keyword Matcher</a>. Swap passive wording with strong verbs via the <a href="{{ url_for('tool_action_verbs') }}" style="color:#0f766e;font-weight:600;">Action Verb Finder</a>, check scan density in the <a href="{{ url_for('tool_readability_checker') }}" style="color:#0f766e;font-weight:600;">Readability &amp; Length Analyzer</a>, and export a clean single-column PDF in our <a href="{{ url_for('builder') }}" style="color:#0f766e;font-weight:600;">ATS Resume Builder</a>.</p>
+</section>
+{% endblock %}

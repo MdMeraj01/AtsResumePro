@@ -1,0 +1,77 @@
+{% extends "tools/_tool_base.html" %}
+{% block title %}Free Resume vs Job Description Keyword Matcher | ATS Pro{% endblock %}
+{% block meta_desc %}Compare your resume against any job description free online. Spot your match percentage and exact missing skills before submitting applications.{% endblock %}
+{% block og_title %}Resume vs Job Description Keyword Matcher | ATS Resume Pro{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">{{ jsonld_app | tojson }}</script>
+<script type="application/ld+json">{{ jsonld_breadcrumb | tojson }}</script>
+{% endblock %}
+
+{% block content %}
+<nav class="tools-breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ url_for('index') }}">Home</a><span>/</span>
+    <a href="{{ url_for('tools_hub') }}">Free Tools</a><span>/</span>
+    <span>JD Keyword Matcher</span>
+</nav>
+
+{% include "tools/_tool_subnav.html" %}
+
+<header class="tools-hero has-media">
+    <div>
+        <span class="tools-badge">Free Tool &middot; Instant Keyword Scan</span>
+        <h1>Resume vs Job Description Keyword Matcher</h1>
+        <p>Find out how closely your resume matches the recruiter's job description. Spot exact missing technical skills and role terms before submitting your application.</p>
+    </div>
+    <div class="tools-hero-media">
+        <img src="{{ url_for('static', filename='images/tools/jd-match-hero.webp') }}" alt="Job Description to Candidate Resume keyword matching preview" width="1100" height="619" loading="eager">
+    </div>
+</header>
+
+<div id="tool-jd-matcher" class="tool-workspace">
+    <section class="tool-panel" aria-label="Resume and Job Description Input">
+        <h2>1. Paste Your Resume &amp; Target Job Description</h2>
+        <div id="jdDropZone" class="tool-upload-box" role="button" tabindex="0">
+            <input type="file" id="jdPdfFile" accept="application/pdf,.pdf">
+            <div style="font-weight:700;color:#0f766e;">Upload Resume PDF (Optional)</div>
+            <div id="jdUploadStatus" style="font-size:13px;color:#64748b;margin-top:4px;">Or paste resume text directly below</div>
+        </div>
+
+        <label for="jdResumeInput" style="display:block;font-size:13px;font-weight:700;margin-bottom:5px;">Your Resume Text:</label>
+        <textarea id="jdResumeInput" class="tool-textarea" style="min-height:150px;margin-bottom:0.85rem;" placeholder="Paste your resume here..."></textarea>
+
+        <label for="jdDescInput" style="display:block;font-size:13px;font-weight:700;margin-bottom:5px;">Target Job Description:</label>
+        <textarea id="jdDescInput" class="tool-textarea" style="min-height:150px;" placeholder="Paste the full job posting requirements and responsibilities..."></textarea>
+
+        <div id="jdError" class="tool-error" hidden></div>
+        <div class="tool-actions">
+            <button type="button" id="jdMatchBtn" class="tool-btn tool-btn-primary">Compare Keywords Now</button>
+            <button type="button" id="jdSampleBtn" class="tool-btn tool-btn-ghost">Load Sample Resume + JD</button>
+        </div>
+    </section>
+
+    <section class="tool-panel" aria-label="Keyword Match Results">
+        <h2>2. Keyword Match Breakdown</h2>
+        <div id="jdResult" hidden>
+            <div class="score-header">
+                <div id="jdScoreRing" class="score-ring" style="--pct: 0;"><span id="jdScoreNum">0%</span></div>
+                <div>
+                    <div id="jdScoreLabel" style="font-size:1.08rem;font-weight:800;color:#111827;">—</div>
+                    <div id="jdScoreMeta" style="font-size:0.86rem;color:#475569;margin-top:4px;">—</div>
+                </div>
+            </div>
+
+            <div style="margin-bottom:1.15rem;">
+                <h3 style="font-size:0.95rem;font-weight:700;color:#991b1b;margin:0 0 8px;">Missing High-Priority Keywords</h3>
+                <div id="jdMissingChips" class="chip-wrap"></div>
+            </div>
+
+            <div>
+                <h3 style="font-size:0.95rem;font-weight:700;color:#065f46;margin:0 0 8px;">Matched Keywords in Your Resume</h3>
+                <div id="jdMatchedChips" class="chip-wrap"></div>
+            </div>
+        </div>
+        <p style="font-size:0.9rem;color:#64748b;margin:0.85rem 0 0;">Tip: Weave genuine missing keywords naturally into your <strong>Skills</strong> and <strong>Experience bullets</strong> using our <a href="{{ url_for('builder') }}" style="color:#0f766e;font-weight:700;">Resume Builder</a> — avoid hidden keyword stuffing.</p>
+    </section>
+</div>
+{% endblock %}

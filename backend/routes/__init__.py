@@ -9,6 +9,7 @@ from backend.routes.cover_letter_routes import register_cover_letter_routes
 from backend.routes.blog_routes import register_blog_routes
 from backend.routes.payment_routes import register_payment_routes
 from backend.routes.admin_routes import register_admin_routes
+from backend.routes.tools_routes import register_tools_routes
 
 
 def register_routes(app):
@@ -21,3 +22,4 @@ def register_routes(app):
     register_blog_routes(app)
     register_payment_routes(app)
     register_admin_routes(app)
+    register_tools_routes(app)

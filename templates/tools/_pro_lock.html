@@ -1,0 +1,35 @@
+{% if not has_access %}
+<div class="tool-lock-box {{ 'yearly-only' if min_tier == 'yearly_lifetime' else '' }}" role="region" aria-label="Upgrade required notice">
+    <div>
+        <div style="font-weight:800;font-size:1.05rem;color:#111827;">
+            {% if not session.get('user_id') %}
+                Sign in with an Eligible Plan to Run This Tool
+            {% elif min_tier == 'yearly_lifetime' %}
+                Exclusive to Pro Yearly (&#8377;799) &amp; Lifetime Pro (&#8377;1,999)
+            {% else %}
+                Pro Feature &mdash; Included in Monthly (&#8377;149), Yearly &amp; Lifetime Plans
+            {% endif %}
+        </div>
+        <p style="margin:4px 0 0;font-size:0.9rem;color:#475569;">
+            {% if not session.get('user_id') %}
+                Your current status: Guest. Log in or upgrade on Pricing to unlock live AI generation.
+            {% elif min_tier == 'yearly_lifetime' %}
+                Your current plan is <strong>{{ user_plan }}</strong>. This flagship tool is reserved strictly for Yearly &amp; Lifetime members.
+            {% else %}
+                Your current plan is <strong>{{ user_plan }}</strong>. Upgrade to Monthly Pro, Yearly Pro, or Lifetime Pro to unlock unlimited usage.
+            {% endif %}
+        </p>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;flex-shrink:0;">
+        {% if not session.get('user_id') %}
+            <a href="{{ url_for('login_page') }}?next={{ request.path }}" class="tool-btn tool-btn-primary">Log in</a>
+        {% endif %}
+        {% if min_tier == 'yearly_lifetime' %}
+            <a href="/checkout?plan=yearly&cycle=yearly" class="tool-btn tool-btn-primary">Upgrade Yearly &middot; &#8377;799</a>
+            <a href="{{ url_for('pricing') }}#compare" class="tool-btn tool-btn-ghost">Compare Plans</a>
+        {% else %}
+            <a href="{{ url_for('pricing') }}" class="tool-btn tool-btn-primary">Unlock Pro Plans</a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
