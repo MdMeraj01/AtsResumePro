@@ -88,7 +88,10 @@
     {% if not has_interview_access %}
     <section class="py-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
         <div class="rounded-3xl p-8 sm:p-12 border text-center" style="background:#FFFFFF;border-color:#D1FAE5;box-shadow:0 20px 50px rgba(15,118,110,0.08);">
-            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider mb-6" style="background:#ECFDF5;color:#0F766E;border:1px solid #A7F3D0;">
+            <div class="w-36 h-36 sm:w-44 sm:h-44 mx-auto mb-3 flex items-center justify-center tilt-3d-stage">
+                <img src="{{ url_for('static', filename='images/3d/hero-interview.webp') }}" alt="AI Interview Preparation 3D Showcase" width="176" height="176" class="w-full h-full object-contain tilt-3d-target" decoding="async">
+            </div>
+            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider mb-5" style="background:#ECFDF5;color:#0F766E;border:1px solid #A7F3D0;">
                 <i class="fas fa-crown"></i> Subscriber Exclusive Feature
             </span>
             <h1 class="text-3xl sm:text-5xl font-extrabold mb-4" style="color:#111827;">
@@ -144,13 +147,20 @@
     <!-- ========== MAIN CONTENT ========== -->
     <div class="pt-24 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <!-- Header -->
-        <div class="text-center mb-12 fade-in-up">
-            <div class="inline-flex items-center px-4 py-2 rounded-full glass-panel mb-6">
-                <span class="w-2 h-2 rounded-full bg-green-400 mr-2 animate-pulse"></span>
-                <span class="text-sm text-blue-300 font-semibold">🤖 AI-Powered Interview Preparation</span>
+        <div class="grid md:grid-cols-12 gap-8 items-center mb-12 fade-in-up">
+            <div class="md:col-span-7 text-center md:text-left">
+                <div class="inline-flex items-center px-4 py-2 rounded-full glass-panel mb-5">
+                    <span class="w-2 h-2 rounded-full bg-green-400 mr-2 animate-pulse"></span>
+                    <span class="text-sm text-blue-300 font-semibold">AI-Powered Interview Preparation</span>
+                </div>
+                <h1 class="text-4xl md:text-5xl font-bold text-white mb-4">Ace Your Next <span class="gradient-text">Interview</span></h1>
+                <p class="text-xl text-gray-400 max-w-2xl mx-auto md:mx-0">Practice with AI-generated questions tailored to your target role. Get sample answers and personalized feedback.</p>
             </div>
-            <h1 class="text-4xl md:text-5xl font-bold text-white mb-4">Ace Your Next <span class="gradient-text">Interview</span></h1>
-            <p class="text-xl text-gray-400 max-w-2xl mx-auto">Practice with AI-generated questions tailored to your target role. Get sample answers and personalized feedback.</p>
+            <div class="md:col-span-5 flex justify-center md:justify-end">
+                <div class="w-56 h-56 sm:w-64 sm:h-64 rounded-3xl p-4 flex items-center justify-center tilt-3d-stage" style="background:linear-gradient(145deg,#F2FAF7 0%,#E3F3EE 100%);border:1px solid #CCE3DC;box-shadow:0 16px 36px rgba(15,118,110,0.10);">
+                    <img src="{{ url_for('static', filename='images/3d/hero-interview.webp') }}" alt="AI Interview Coach 3D Illustration" width="240" height="240" class="w-full h-full object-contain tilt-3d-target" decoding="async">
+                </div>
+            </div>
         </div>
 
         <!-- Job Details Card -->
@@ -600,5 +610,6 @@
     <script src="{{ url_for('static', filename='js/interview.js') }}"></script>
     {% endif %}
     <script src="{{ url_for('static', filename='js/navbar.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/tilt3d.js') }}"></script>
 </body>
 </html>

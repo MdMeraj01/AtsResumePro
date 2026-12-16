@@ -11,20 +11,26 @@
         * { box-sizing: border-box; }
         body { margin:0; min-height:100vh; display:flex; flex-direction:column; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.6; }
         .err-wrap { flex:1; display:flex; align-items:center; justify-content:center; padding:2rem 1.5rem; }
-        main { width:100%; max-width:34rem; text-align:center; background:var(--card); border:1px solid var(--border); border-radius:1.25rem; padding:2.5rem 1.5rem; }
-        .code { font-size:4.5rem; font-weight:800; color:var(--accent); line-height:1; margin:0 0 .5rem; }
+        main { width:100%; max-width:34rem; text-align:center; background:var(--card); border:1px solid var(--border); border-radius:1.25rem; padding:2rem 1.5rem 2.5rem; box-shadow:0 14px 36px rgba(15,118,110,0.08); }
+        .hero-3d-box { width:210px; height:210px; margin:0 auto .5rem; display:flex; align-items:center; justify-content:center; }
+        .hero-3d-box img { width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 16px 24px rgba(15,118,110,0.16)); }
+        .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
         h1 { margin:0 0 .75rem; font-size:1.6rem; color:var(--strong); }
         main p { margin:0 0 1.5rem; }
         .links { display:flex; flex-wrap:wrap; gap:.75rem; justify-content:center; }
         main a { display:inline-flex; align-items:center; min-height:44px; padding:.55rem 1.2rem; border-radius:.75rem; font-weight:700; text-decoration:none; border:1px solid var(--border); color:var(--strong); }
         main a.primary { background:var(--accent); border-color:transparent; color:#fff; }
         main a:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+        @media (max-width:480px) { .hero-3d-box { width:170px; height:170px; } }
     </style>
 </head>
 <body>
     <div class="err-wrap">
         <main>
-            <p class="code" aria-hidden="true">404</p>
+            <div class="hero-3d-box tilt-3d-stage" aria-hidden="true">
+                <img class="tilt-3d-target" src="{{ url_for('static', filename='images/3d/hero-404.webp') }}" alt="" width="210" height="210" decoding="async">
+            </div>
+            <span class="sr-only">Error 404</span>
             <h1>We couldn't find that page</h1>
             <p>The link may be old, or the article was moved or unpublished. Try one of these instead:</p>
             <div class="links">
@@ -35,5 +41,6 @@
         </main>
     </div>
     {% include 'partials/footer.html' %}
+    <script defer src="{{ url_for('static', filename='js/tilt3d.js') }}"></script>
 </body>
 </html>

@@ -10,171 +10,110 @@
     <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet';document.documentElement.classList.add('fa-ready')">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"></noscript>
     <style>html:not(.fa-ready) i[class*="fa-"]{display:inline-block;width:1em;text-align:center}@font-face{font-family:"Font Awesome 6 Free";font-style:normal;font-weight:900;font-display:swap;src:url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-solid-900.woff2) format("woff2")}@font-face{font-family:"Font Awesome 6 Free";font-style:normal;font-weight:400;font-display:swap;src:url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-regular-400.woff2) format("woff2")}@font-face{font-family:"Font Awesome 6 Brands";font-style:normal;font-weight:400;font-display:swap;src:url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-brands-400.woff2) format("woff2")}</style>
+    <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-        
-        * {
-            font-family: 'Inter', sans-serif;
-        }
-        
-        body {
-            background: linear-gradient(135deg, #020617 0%, #0f172a 100%);
-        }
-        
-        .success-animation {
-            animation: successPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-        
+        * { font-family: 'Inter', sans-serif; }
+        body { background: #FAF9F6; color: #111827; }
+        .success-animation { animation: successPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
         @keyframes successPop {
-            0% { transform: scale(0.8); opacity: 0; }
-            50% { transform: scale(1.1); }
+            0% { transform: scale(0.92); opacity: 0; }
             100% { transform: scale(1); opacity: 1; }
         }
-        
-        .confetti {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-        }
-        
+        .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
         .confetti-piece {
             position: absolute;
-            width: 10px;
-            height: 20px;
-            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-            opacity: 0.6;
-            animation: confettiFall 3s ease-in-out infinite;
+            width: 9px;
+            height: 18px;
+            border-radius: 3px;
+            background: linear-gradient(135deg, #0F766E, #10B981);
+            opacity: 0.55;
+            animation: confettiFall 3.2s ease-in-out infinite;
         }
-        
         @keyframes confettiFall {
-            0% { transform: translateY(-100px) rotate(0deg); opacity: 0; }
-            50% { opacity: 0.8; }
-            100% { transform: translateY(400px) rotate(360deg); opacity: 0; }
+            0% { transform: translateY(-80px) rotate(0deg); opacity: 0; }
+            30% { opacity: 0.7; }
+            100% { transform: translateY(440px) rotate(360deg); opacity: 0; }
         }
-        
-        .glass-card {
-            background: rgba(15, 23, 42, 0.7);
-            backdrop-filter: blur(16px) saturate(180%);
-            border: 1px solid rgba(56, 189, 248, 0.1);
+        .hero-3d-success {
+            width: 168px;
+            height: 168px;
+            margin: 0 auto 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
-        
-        .floating {
-            animation: floating 3s ease-in-out infinite;
+        .hero-3d-success img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 18px 28px rgba(15, 118, 110, 0.20));
         }
-        
-        @keyframes floating {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-10px); }
+        @media (max-width: 480px) {
+            .hero-3d-success { width: 138px; height: 138px; }
         }
     </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between relative overflow-x-hidden">
-    <div class="flex-1 flex items-center justify-center p-4 w-full relative">
-    
-    <!-- Animated Confetti -->
-    <div class="confetti">
-        <div class="confetti-piece" style="left: 10%; animation-delay: 0s;"></div>
-        <div class="confetti-piece" style="left: 20%; animation-delay: 0.5s; background: linear-gradient(135deg, #10b981, #34d399);"></div>
-        <div class="confetti-piece" style="left: 30%; animation-delay: 1s;"></div>
-        <div class="confetti-piece" style="left: 40%; animation-delay: 1.5s; background: linear-gradient(135deg, #f59e0b, #fbbf24);"></div>
-        <div class="confetti-piece" style="left: 50%; animation-delay: 2s;"></div>
-        <div class="confetti-piece" style="left: 60%; animation-delay: 2.5s; background: linear-gradient(135deg, #10b981, #34d399);"></div>
-        <div class="confetti-piece" style="left: 70%; animation-delay: 3s;"></div>
-        <div class="confetti-piece" style="left: 80%; animation-delay: 3.5s;"></div>
-        <div class="confetti-piece" style="left: 90%; animation-delay: 4s;"></div>
-    </div>
-    
-    <!-- Background Glow -->
-    <div class="fixed inset-0 overflow-hidden pointer-events-none">
-        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-emerald-500/20 rounded-full blur-3xl animate-pulse"></div>
-        <div class="absolute bottom-0 right-0 w-80 h-80 bg-blue-500/20 rounded-full blur-3xl"></div>
-        <div class="absolute top-0 left-0 w-80 h-80 bg-purple-500/20 rounded-full blur-3xl"></div>
-    </div>
+    <div class="flex-1 flex items-center justify-center p-4 sm:p-6 w-full relative">
+        <div class="confetti" aria-hidden="true">
+            <div class="confetti-piece" style="left: 12%; animation-delay: 0s;"></div>
+            <div class="confetti-piece" style="left: 24%; animation-delay: 0.6s; background: linear-gradient(135deg, #10b981, #34d399);"></div>
+            <div class="confetti-piece" style="left: 38%; animation-delay: 1.2s; background: linear-gradient(135deg, #f59e0b, #fbbf24);"></div>
+            <div class="confetti-piece" style="left: 58%; animation-delay: 1.8s; background: linear-gradient(135deg, #0F766E, #10B981);"></div>
+            <div class="confetti-piece" style="left: 74%; animation-delay: 2.4s; background: linear-gradient(135deg, #f59e0b, #fbbf24);"></div>
+            <div class="confetti-piece" style="left: 88%; animation-delay: 3.0s;"></div>
+        </div>
 
-    <!-- Success Card -->
-    <div class="max-w-lg w-full glass-card p-8 sm:p-12 rounded-[2.5rem] shadow-2xl text-center relative z-10 border border-slate-700/50 success-animation">
-        
-        <!-- Decorative Icons -->
-        <div class="absolute -top-4 -right-4 w-20 h-20 bg-gradient-to-br from-emerald-500/10 to-green-500/10 rounded-full blur-2xl"></div>
-        <div class="absolute -bottom-4 -left-4 w-20 h-20 bg-gradient-to-br from-blue-500/10 to-purple-500/10 rounded-full blur-2xl"></div>
-        
-        <!-- Success Icon -->
-        <div class="relative mb-8 floating">
-            <div class="w-28 h-28 mx-auto bg-gradient-to-tr from-emerald-400 via-green-500 to-emerald-600 rounded-full flex items-center justify-center shadow-2xl shadow-emerald-500/40">
-                <div class="absolute inset-0 rounded-full bg-white/20 animate-ping"></div>
-                <i class="fas fa-check-circle text-6xl text-white drop-shadow-2xl"></i>
+        <div class="max-w-lg w-full bg-white p-8 sm:p-10 rounded-3xl shadow-xl text-center relative z-10 border border-slate-200 success-animation">
+            <div class="hero-3d-success tilt-3d-stage" aria-hidden="true">
+                <img class="tilt-3d-target" src="{{ url_for('static', filename='images/3d/hero-success.webp') }}" alt="Payment Verified" width="168" height="168" decoding="async">
             </div>
-            <div class="absolute -bottom-2 left-1/2 -translate-x-1/2 w-20 h-1 bg-gradient-to-r from-transparent via-emerald-400 to-transparent rounded-full blur"></div>
-        </div>
-        
-        <!-- Success Message -->
-        <h1 class="text-4xl sm:text-5xl font-black mb-3 text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-green-500 to-emerald-600">
-            Success!
-        </h1>
-        <p class="text-slate-400 text-lg mb-3 font-medium">Payment Completed Successfully</p>
-        <p class="text-slate-500 text-sm mb-8 max-w-sm mx-auto">Your premium plan has been activated. Get ready to create ATS-optimized resumes that stand out!</p>
-        
-        <!-- Transaction Details -->
-        <div class="bg-slate-800/60 rounded-2xl p-6 mb-8 border border-slate-700/50 backdrop-blur-sm">
-            <p class="text-xs text-slate-500 mb-2 uppercase tracking-wider font-semibold flex items-center justify-center">
-                <i class="fas fa-receipt mr-2 text-emerald-400"></i>
-                Transaction Reference
-            </p>
-            <p class="text-sm sm:text-base font-mono bg-slate-900/80 px-4 py-3 rounded-xl text-emerald-400 border border-slate-700 break-all">
-                {{ tx_id or 'ATSPRO_' + range(100000, 999999)|random|string }}
-            </p>
-            
-            <!-- Quick Stats -->
-            <div class="grid grid-cols-2 gap-3 mt-4">
-                <div class="bg-slate-900/60 p-3 rounded-xl">
-                    <p class="text-xs text-slate-500">Amount Paid</p>
-                    <p class="text-lg font-bold text-white">₹{{ amount or '4,999' }}</p>
-                </div>
-                <div class="bg-slate-900/60 p-3 rounded-xl">
-                    <p class="text-xs text-slate-500">Valid Until</p>
-                    <p class="text-lg font-bold text-white">{{ (now + months(12))|date("d M Y") if now else "Dec 2025" }}</p>
+
+            <h1 class="text-3xl sm:text-4xl font-extrabold mb-2 text-slate-900">Payment Successful!</h1>
+            <p class="text-teal-700 text-base font-semibold mb-2">Your plan has been activated</p>
+            <p class="text-slate-500 text-sm mb-6 max-w-sm mx-auto">Get ready to create ATS-optimized resumes and cover letters that stand out.</p>
+
+            <div class="bg-emerald-50/60 rounded-2xl p-5 mb-6 border border-emerald-200/80">
+                <p class="text-xs text-slate-500 mb-2 uppercase tracking-wider font-semibold flex items-center justify-center">
+                    <i class="fas fa-receipt mr-2 text-teal-700"></i>
+                    Transaction Reference
+                </p>
+                <p class="text-sm sm:text-base font-mono bg-white px-4 py-2.5 rounded-xl text-teal-800 border border-emerald-200 break-all font-bold">
+                    {{ tx_id or 'ATSPRO_' + range(100000, 999999)|random|string }}
+                </p>
+
+                <div class="grid grid-cols-2 gap-3 mt-4">
+                    <div class="bg-white p-3 rounded-xl border border-slate-200">
+                        <p class="text-xs text-slate-500">Amount Paid</p>
+                        <p class="text-lg font-bold text-slate-900">&#8377;{{ amount or '4,999' }}</p>
+                    </div>
+                    <div class="bg-white p-3 rounded-xl border border-slate-200">
+                        <p class="text-xs text-slate-500">Valid Until</p>
+                        <p class="text-lg font-bold text-slate-900">{{ (now + months(12))|date("d M Y") if now else "Active" }}</p>
+                    </div>
                 </div>
             </div>
-        </div>
-        
-        <!-- Action Buttons -->
-        <div class="space-y-3">
-            <a href="{{ url_for('user_dashboard') }}" class="w-full flex items-center justify-center py-5 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:via-indigo-500 hover:to-purple-500 rounded-xl font-bold text-white shadow-lg shadow-blue-600/30 hover:shadow-blue-600/50 transition-all transform hover:-translate-y-1 group text-lg">
-                <span>Go to Dashboard</span>
-                <i class="fas fa-arrow-right ml-3 group-hover:translate-x-1 transition-transform"></i>
-            </a>
-            
-            <a href="{{ url_for('templates') }}" class="w-full flex items-center justify-center py-4 bg-slate-800/80 hover:bg-slate-800 rounded-xl font-medium text-slate-300 border border-slate-700/50 transition-all group">
-                <i class="fas fa-file-alt mr-2 group-hover:text-blue-400 transition-colors"></i>
-                <span>Browse Resume Templates</span>
-            </a>
-        </div>
-        
-        <!-- Auto-redirect Notice -->
-        <div class="mt-8 flex items-center justify-center gap-3 text-sm">
-            <div class="flex items-center gap-2 text-slate-500 bg-slate-800/30 px-4 py-2 rounded-full border border-slate-700/50">
-                <i class="fas fa-circle-notch fa-spin text-blue-400"></i>
-                <span>Redirecting to dashboard in <span id="countdown" class="font-mono text-white">5</span>s</span>
+
+            <div class="space-y-3">
+                <a href="{{ url_for('user_dashboard') }}" class="w-full flex items-center justify-center py-4 bg-teal-700 hover:bg-teal-800 rounded-xl font-bold text-white shadow-md transition-all text-base">
+                    <span>Go to Dashboard</span>
+                    <i class="fas fa-arrow-right ml-3"></i>
+                </a>
+
+                <a href="{{ url_for('templates_section') }}" class="w-full flex items-center justify-center py-3.5 bg-slate-50 hover:bg-emerald-50 rounded-xl font-semibold text-slate-800 border border-slate-200 transition-all">
+                    <i class="fas fa-file-alt mr-2 text-teal-700"></i>
+                    <span>Browse Resume Templates</span>
+                </a>
+            </div>
+
+            <div class="mt-6 flex items-center justify-center text-sm">
+                <div class="flex items-center gap-2 text-slate-600 bg-slate-100 px-4 py-2 rounded-full border border-slate-200">
+                    <i class="fas fa-circle-notch fa-spin text-teal-700"></i>
+                    <span>Redirecting to dashboard in <span id="countdown" class="font-mono font-bold text-slate-900">5</span>s</span>
+                </div>
             </div>
         </div>
-        
-        <!-- Share/Social Proof -->
-        <div class="mt-6 pt-6 border-t border-slate-800">
-            <p class="text-xs text-slate-600 mb-3">Share your success</p>
-            <div class="flex justify-center gap-3">
-                <button class="w-10 h-10 bg-slate-800 rounded-xl hover:bg-slate-700 transition-colors border border-slate-700">
-                    <i class="fab fa-linkedin-in text-slate-400"></i>
-                </button>
-                <button class="w-10 h-10 bg-slate-800 rounded-xl hover:bg-slate-700 transition-colors border border-slate-700">
-                    <i class="fab fa-twitter text-slate-400"></i>
-                </button>
-                <button class="w-10 h-10 bg-slate-800 rounded-xl hover:bg-slate-700 transition-colors border border-slate-700">
-                    <i class="fab fa-whatsapp text-slate-400"></i>
-                </button>
-            </div>
-        </div>
-    </div>
     </div>
 
     <div class="w-full relative z-10">
@@ -182,30 +121,20 @@
     </div>
 
     <script>
-        // Countdown Timer
         let seconds = 5;
         const countdownEl = document.getElementById('countdown');
-        
         const interval = setInterval(() => {
             seconds--;
             if (countdownEl) countdownEl.textContent = seconds;
-            
             if (seconds <= 0) {
                 clearInterval(interval);
                 window.location.href = "{{ url_for('user_dashboard') }}";
             }
         }, 1000);
-        
-        // Optional: Add confetti effect on load
-        window.addEventListener('load', function() {
-            // You can add confetti library here if desired
-            console.log('Payment success page loaded');
-        });
-        
-        // Helper function for date (if needed in template)
         function months(n) {
             return n * 30 * 24 * 60 * 60 * 1000;
         }
     </script>
+    <script defer src="{{ url_for('static', filename='js/tilt3d.js') }}"></script>
 </body>
 </html>

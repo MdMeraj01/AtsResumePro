@@ -29,9 +29,9 @@
 
     <div class="w-full max-w-md p-8 bg-white rounded-2xl border border-black/[0.08] relative">
 
-        <div class="text-center mb-7">
-            <div class="w-11 h-11 mx-auto bg-[#0F766E] rounded-xl flex items-center justify-center mb-4">
-                <i class="fas fa-shield-alt text-white text-lg"></i>
+        <div class="text-center mb-6">
+            <div class="w-24 h-24 mx-auto mb-2 flex items-center justify-center tilt-3d-stage">
+                <img src="{{ url_for('static', filename='images/3d/hero-admin-shield.webp') }}" alt="Admin Security Shield" width="96" height="96" class="w-full h-full object-contain tilt-3d-target drop-shadow-md" decoding="async">
             </div>
             <h1 class="text-2xl font-medium text-neutral-900">Admin Console</h1>
             <p class="text-neutral-500 mt-1 text-sm">ATS Resume Pro operators only</p>
@@ -139,5 +139,6 @@
         loginForm.addEventListener('submit', handleAdminLogin);
     }
 </script>
+<script defer src="{{ url_for('static', filename='js/tilt3d.js') }}"></script>
 </body>
 </html>

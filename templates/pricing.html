@@ -72,10 +72,8 @@
                     <a class="btn btn-secondary" href="#templates">Single templates</a>
                 </div>
             </div>
-            <div class="g-fan" aria-hidden="true">
-                {% for img in fan_previews[:3] %}
-                <img class="f{{ loop.index }}" src="{{ img }}" alt="ATS resume template preview {{ loop.index }}" width="480" height="679">
-                {% endfor %}
+            <div class="pr-3d-hero tilt-3d-stage" aria-hidden="true">
+                <img class="tilt-3d-target" src="{{ url_for('static', filename='images/3d/hero-pricing-pro.webp') }}" alt="ATS Pro VIP Pass 3D" width="280" height="280" decoding="async">
             </div>
         </section>
 
@@ -310,6 +308,7 @@
     <script defer src="{{ url_for('static', filename='js/navbar.js') }}"></script>
     <script defer src="{{ url_for('static', filename='js/notify.js') }}"></script>
     <script defer src="{{ url_for('static', filename='js/pricing.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/tilt3d.js') }}"></script>
 </body>
 
 </html>
