@@ -67,7 +67,7 @@ SITE_CSP = (
 SENSITIVE_HTML_PREFIXES = ("/dashboard", "/checkout", "/login", "/furqan", "/admin", "/interview-prep")
 MAINT_ALLOWED_PREFIXES = ("/static/", "/furqan", "/admin", "/api/admin/")
 NOINDEX_PREFIXES = (
-    "/login", "/logout", "/auth/", "/callback/", "/dashboard", "/checkout", "/api/",
+    "/login", "/logout", "/auth/", "/callback/", "/dashboard", "/checkout", "/payment/", "/api/",
     "/furqan", "/admin", "/careers", "/press",
 )
 

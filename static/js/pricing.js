@@ -87,7 +87,7 @@
               }).then(function (v) {
                 if (!v.ok || !v.j.success) throw new Error(v.j.message || "Verification failed.");
                 say(v.j.message || "Top-up added!", "success");
-                setTimeout(function () { window.location.reload(); }, 900);
+                window.location.href = v.j.redirect_url || ("/payment/success?tx=" + encodeURIComponent(res.razorpay_payment_id || ""));
               }).catch(function (err) { say(err.message, "error"); });
             }
           });
@@ -150,10 +150,7 @@
               }).then(function (v) {
                 if (!v.ok || !v.j.success) throw new Error(v.j.message || "Payment verification failed.");
                 say("Template unlocked forever!", "success");
-                var tag = document.createElement("span");
-                tag.className = "owned-tag";
-                tag.textContent = "Owned";
-                btn.replaceWith(tag);
+                window.location.href = v.j.redirect_url || ("/payment/success?tx=" + encodeURIComponent(res.razorpay_payment_id || ""));
               }).catch(function (err) { say(err.message, "error"); });
             }
           });

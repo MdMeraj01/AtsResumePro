@@ -2,7 +2,7 @@
 
 import base64
 import csv
-from datetime import datetime
+from datetime import datetime, timedelta
 import hashlib
 import hmac
 from html import escape as html_escape
@@ -436,6 +436,10 @@ def register_payment_routes(app):
                 return jsonify({'success': False, 'message': 'Payment amount mismatch.'}), 400
 
             ok_entity, err_msg = validate_payment_entity(payment, order_id, expected_paise, require_captured=False)
+            if not ok_entity and str(payment.get('status') or '').strip().lower() == 'created':
+                time.sleep(1.2)
+                payment = razorpay_client.payment.fetch(payment_id)
+                ok_entity, err_msg = validate_payment_entity(payment, order_id, expected_paise, require_captured=False)
             if not ok_entity:
                 return jsonify({'success': False, 'message': err_msg}), 400
 
@@ -445,6 +449,8 @@ def register_payment_routes(app):
                 templates_cache.clear()
             return jsonify({
                 'success': True,
+                'payment_id': payment_id,
+                'redirect_url': url_for('payment_success', tx=payment_id),
                 'message': f'Template Unlocked for {plan_type}!' if newly_done else 'Payment already processed.'
             })
         except Exception as e:
@@ -600,6 +606,10 @@ def register_payment_routes(app):
                 return jsonify({'success': False, 'message': 'Payment amount/order mismatch.'}), 400
 
             ok_entity, err_msg = validate_payment_entity(payment, order_id, int(expected_amount * 100), require_captured=False)
+            if not ok_entity and str(payment.get('status') or '').strip().lower() == 'created':
+                time.sleep(1.2)
+                payment = razorpay_client.payment.fetch(payment_id)
+                ok_entity, err_msg = validate_payment_entity(payment, order_id, int(expected_amount * 100), require_captured=False)
             if not ok_entity:
                 return jsonify({'success': False, 'message': err_msg}), 400
 
@@ -610,6 +620,8 @@ def register_payment_routes(app):
                 _invalidate_user_ent_cache(user_id)
             return jsonify({
                 'success': True,
+                'payment_id': payment_id,
+                'redirect_url': url_for('payment_success', tx=payment_id),
                 'message': 'Payment Verified & Plan Activated!' if newly_done else 'Payment already processed.'
             })
 
@@ -828,6 +840,10 @@ def register_payment_routes(app):
             if str(order.get('currency') or '').upper() != 'INR' or int(order.get('amount', 0)) != expected_paise:
                 return jsonify({'success': False, 'message': 'Payment amount mismatch.'}), 400
             ok_entity, err_msg = validate_payment_entity(payment, order_id, expected_paise, require_captured=False)
+            if not ok_entity and str(payment.get('status') or '').strip().lower() == 'created':
+                time.sleep(1.2)
+                payment = razorpay_client.payment.fetch(payment_id)
+                ok_entity, err_msg = validate_payment_entity(payment, order_id, expected_paise, require_captured=False)
             if not ok_entity:
                 return jsonify({'success': False, 'message': err_msg}), 400
 
@@ -838,6 +854,8 @@ def register_payment_routes(app):
                 _invalidate_user_ent_cache(user_id)
             return jsonify({
                 'success': True,
+                'payment_id': payment_id,
+                'redirect_url': url_for('payment_success', tx=payment_id),
                 'message': f"{pack['title']} added to your account!" if newly_done else 'Payment already processed.',
             })
         except Exception as exc:
@@ -850,6 +868,108 @@ def register_payment_routes(app):
                 cursor.close()
             if conn:
                 conn.close()
+
+    @app.route('/payment/success')
+    def payment_success():
+        if 'user_id' not in session:
+            return redirect(url_for('login_page', next=request.full_path.rstrip('?')))
+
+        uid = session['user_id']
+        tx_param = str(request.args.get('tx') or '').strip()
+        tx_row = None
+
+        if payments_sandbox_enabled() and tx_param:
+            demo_match = find_demo_order(uid, tx_param)
+            if demo_match:
+                tx_row = demo_match
+
+        if not tx_row:
+            conn = None
+            cursor = None
+            try:
+                conn = get_db_connection()
+                cursor = get_safe_cursor(conn)
+                if tx_param:
+                    cursor.execute(
+                        """
+                        SELECT id, plan_name, amount, transaction_id, created_at
+                        FROM transactions
+                        WHERE user_id = %s AND transaction_id = %s
+                        ORDER BY id DESC LIMIT 1
+                        """,
+                        (uid, tx_param),
+                    )
+                else:
+                    cursor.execute(
+                        """
+                        SELECT id, plan_name, amount, transaction_id, created_at
+                        FROM transactions
+                        WHERE user_id = %s
+                        ORDER BY id DESC LIMIT 1
+                        """,
+                        (uid,),
+                    )
+                tx_row = cursor.fetchone()
+            except Exception as exc:
+                print(f"Payment success lookup warning: {exc}")
+            finally:
+                if cursor:
+                    cursor.close()
+                if conn:
+                    conn.close()
+
+        tx_id_display = tx_param or 'Verified'
+        amount_display = 'Paid'
+        plan_label = 'ATS Pro Plan'
+        valid_until_label = 'Active'
+        receipt_url = ''
+
+        if tx_row:
+            if isinstance(tx_row, dict):
+                db_id = tx_row.get('id')
+                plan_raw = str(tx_row.get('plan_name') or 'ATS Pro').strip()
+                amt_raw = tx_row.get('amount')
+                tx_id_display = str(tx_row.get('transaction_id') or tx_param or db_id or 'Verified')
+                created_dt = tx_row.get('created_at')
+            else:
+                db_id, plan_raw, amt_raw, tx_num, created_dt = tx_row
+                plan_raw = str(plan_raw or 'ATS Pro').strip()
+                tx_id_display = str(tx_num or tx_param or db_id or 'Verified')
+
+            plan_label = plan_raw
+            try:
+                amt_f = float(amt_raw or 0)
+                amount_display = str(int(round(amt_f))) if abs(amt_f - round(amt_f)) < 0.01 else f"{amt_f:.2f}"
+            except (TypeError, ValueError):
+                amount_display = str(amt_raw or '')
+
+            low_plan = plan_raw.lower()
+            base_dt = created_dt if isinstance(created_dt, datetime) else datetime.now()
+            if low_plan == 'monthly':
+                valid_until_label = (base_dt + timedelta(days=30)).strftime('%d %b %Y').lstrip('0')
+            elif low_plan == 'yearly':
+                valid_until_label = (base_dt + timedelta(days=365)).strftime('%d %b %Y').lstrip('0')
+            elif low_plan == 'lifetime':
+                valid_until_label = 'Lifetime'
+            elif low_plan.startswith('top-up:'):
+                valid_until_label = 'Never Expires'
+            elif low_plan.startswith('template'):
+                valid_until_label = 'Unlocked'
+
+            if db_id:
+                try:
+                    receipt_url = url_for('dashboard_receipt', tx_id=db_id)
+                except Exception:
+                    receipt_url = ''
+
+        return render_template(
+            'payment/success.html',
+            tx_id=tx_id_display,
+            amount=amount_display,
+            plan_label=plan_label,
+            valid_until_label=valid_until_label,
+            receipt_url=receipt_url,
+        )
 
 
     @app.route('/api/reviews/submit', methods=['POST'])

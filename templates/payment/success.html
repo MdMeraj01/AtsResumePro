@@ -71,7 +71,7 @@
             </div>
 
             <h1 class="text-3xl sm:text-4xl font-extrabold mb-2 text-slate-900">Payment Successful!</h1>
-            <p class="text-teal-700 text-base font-semibold mb-2">Your plan has been activated</p>
+            <p class="text-teal-700 text-base font-semibold mb-2">{{ plan_label or 'Plan Activated' }}</p>
             <p class="text-slate-500 text-sm mb-6 max-w-sm mx-auto">Get ready to create ATS-optimized resumes and cover letters that stand out.</p>
 
             <div class="bg-emerald-50/60 rounded-2xl p-5 mb-6 border border-emerald-200/80">
@@ -80,17 +80,17 @@
                     Transaction Reference
                 </p>
                 <p class="text-sm sm:text-base font-mono bg-white px-4 py-2.5 rounded-xl text-teal-800 border border-emerald-200 break-all font-bold">
-                    {{ tx_id or 'ATSPRO_' + range(100000, 999999)|random|string }}
+                    {{ tx_id or 'Verified' }}
                 </p>
 
                 <div class="grid grid-cols-2 gap-3 mt-4">
                     <div class="bg-white p-3 rounded-xl border border-slate-200">
                         <p class="text-xs text-slate-500">Amount Paid</p>
-                        <p class="text-lg font-bold text-slate-900">&#8377;{{ amount or '4,999' }}</p>
+                        <p class="text-lg font-bold text-slate-900">{% if amount and amount != 'Paid' %}&#8377;{{ amount }}{% else %}Paid{% endif %}</p>
                     </div>
                     <div class="bg-white p-3 rounded-xl border border-slate-200">
-                        <p class="text-xs text-slate-500">Valid Until</p>
-                        <p class="text-lg font-bold text-slate-900">{{ (now + months(12))|date("d M Y") if now else "Active" }}</p>
+                        <p class="text-xs text-slate-500">Status / Validity</p>
+                        <p class="text-lg font-bold text-slate-900">{{ valid_until_label or 'Active' }}</p>
                     </div>
                 </div>
             </div>
@@ -101,6 +101,13 @@
                     <i class="fas fa-arrow-right ml-3"></i>
                 </a>
 
+                {% if receipt_url %}
+                <a href="{{ receipt_url }}" class="w-full flex items-center justify-center py-3.5 bg-emerald-50 hover:bg-emerald-100 rounded-xl font-semibold text-teal-800 border border-emerald-200 transition-all">
+                    <i class="fas fa-file-invoice mr-2 text-teal-700"></i>
+                    <span>Download Payment Receipt (PDF)</span>
+                </a>
+                {% endif %}
+
                 <a href="{{ url_for('templates_section') }}" class="w-full flex items-center justify-center py-3.5 bg-slate-50 hover:bg-emerald-50 rounded-xl font-semibold text-slate-800 border border-slate-200 transition-all">
                     <i class="fas fa-file-alt mr-2 text-teal-700"></i>
                     <span>Browse Resume Templates</span>
@@ -110,7 +117,7 @@
             <div class="mt-6 flex items-center justify-center text-sm">
                 <div class="flex items-center gap-2 text-slate-600 bg-slate-100 px-4 py-2 rounded-full border border-slate-200">
                     <i class="fas fa-circle-notch fa-spin text-teal-700"></i>
-                    <span>Redirecting to dashboard in <span id="countdown" class="font-mono font-bold text-slate-900">5</span>s</span>
+                    <span>Redirecting to dashboard in <span id="countdown" class="font-mono font-bold text-slate-900">8</span>s</span>
                 </div>
             </div>
         </div>
@@ -121,7 +128,7 @@
     </div>
 
     <script>
-        let seconds = 5;
+        let seconds = 8;
         const countdownEl = document.getElementById('countdown');
         const interval = setInterval(() => {
             seconds--;
@@ -131,9 +138,6 @@
                 window.location.href = "{{ url_for('user_dashboard') }}";
             }
         }, 1000);
-        function months(n) {
-            return n * 30 * 24 * 60 * 60 * 1000;
-        }
     </script>
     <script defer src="{{ url_for('static', filename='js/tilt3d.js') }}"></script>
 </body>

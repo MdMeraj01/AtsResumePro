@@ -315,25 +315,31 @@ window.initiateTemplateCheckout = async function(planType) {
             "order_id": orderData.order_id,
             "handler": async function (response) {
                 showLoader();
-                const verifyRes = await fetch('/api/verify-template-payment', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        razorpay_order_id: response.razorpay_order_id,
-                        razorpay_payment_id: response.razorpay_payment_id,
-                        razorpay_signature: response.razorpay_signature,
-                        template_name: selectedTemplateForBuy,
-                        plan_type: planType
-                    })
-                });
+                try {
+                    const verifyRes = await fetch('/api/verify-template-payment', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            razorpay_order_id: response.razorpay_order_id,
+                            razorpay_payment_id: response.razorpay_payment_id,
+                            razorpay_signature: response.razorpay_signature,
+                            template_name: selectedTemplateForBuy,
+                            plan_type: planType
+                        })
+                    });
 
-                const verifyData = await verifyRes.json();
-                if (verifyData.success) {
-                    alert("🎉 Payment Successful! Template is now unlocked.");
-                    location.reload();
-                } else {
+                    const verifyData = await verifyRes.json().catch(() => ({}));
+                    if (verifyRes.ok && verifyData.success) {
+                        window.location.href = verifyData.redirect_url || ('/payment/success?tx=' + encodeURIComponent(response.razorpay_payment_id || ''));
+                    } else {
+                        hideLoader();
+                        alert("❌ Verification Failed: " + (verifyData.message || 'Please check Dashboard > Billing.'));
+                    }
+                } catch (verifyErr) {
                     hideLoader();
-                    alert("❌ Verification Failed: " + verifyData.message);
+                    console.error(verifyErr);
+                    alert("⚠️ Network error verifying payment. Please check Dashboard > Billing.");
                 }
             },
             "theme": { "color": "#4f46e5" }
