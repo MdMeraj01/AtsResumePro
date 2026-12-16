@@ -350,12 +350,14 @@ def register_main_routes(app):
     def refund_policy():
         return render_template('support/refund_policy.html')
 
+    @app.route('/refund')
+    def refund_redirect():
+        return redirect(url_for('refund_policy'), code=301)
 
     @app.route('/press')
     def press():
         # File location: templates/company/press.html
         return render_template('company/press.html')
-
 
     @app.route('/help-center')
     @guest_cached
@@ -363,13 +365,15 @@ def register_main_routes(app):
         # File location: templates/support/help_center.html
         return render_template('support/help_center.html')
 
-
     @app.route('/privacy-policy')
     @guest_cached
     def privacy_policy():
         # File location: templates/support/privacy_policy.html
         return render_template('support/privacy_policy.html')
 
+    @app.route('/privacy')
+    def privacy_redirect():
+        return redirect(url_for('privacy_policy'), code=301)
 
     @app.route('/terms-of-service')
     @guest_cached
@@ -377,10 +381,26 @@ def register_main_routes(app):
         # File location: templates/support/terms_of_service.html
         return render_template('support/terms_of_service.html')
 
-
     @app.route('/terms')
     def terms():
         return redirect(url_for('terms_of_service'), code=301)
+
+    @app.route('/api/cookie-consent', methods=['POST'])
+    def api_cookie_consent():
+        data = request.get_json(silent=True) or {}
+        choice = str(data.get('choice') or '').strip().lower()
+        if choice not in ('accepted', 'essential'):
+            return jsonify({'success': False, 'message': 'Invalid consent choice'}), 400
+        resp = jsonify({'success': True, 'choice': choice})
+        resp.set_cookie(
+            'ats_cookie_consent',
+            choice,
+            max_age=60 * 60 * 24 * 180,
+            samesite='Lax',
+            secure=bool(current_app.config.get('SESSION_COOKIE_SECURE')),
+            httponly=False,
+        )
+        return resp
 
 
     @app.route('/resume_templates/<path:filename>')
