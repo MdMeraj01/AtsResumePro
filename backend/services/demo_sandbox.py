@@ -63,15 +63,17 @@ def _get_state(user_id, create=False):
     return state
 
 
-def _append_order(state, user_id, item_label, amount, payment_id):
+def _append_order(state, user_id, item_label, amount, payment_id, currency="INR"):
     tx_id = int(state.get("next_tx_id") or (DEMO_TX_ID_BASE + 1))
     state["next_tx_id"] = tx_id + 1
     now = datetime.now()
+    cur = "USD" if str(currency or "INR").strip().upper() == "USD" else "INR"
     order = {
         "id": tx_id,
         "user_id": int(user_id) if str(user_id).isdigit() else user_id,
         "plan_name": item_label,
         "amount": float(amount or 0),
+        "currency": cur,
         "transaction_id": payment_id,
         "payment_method": "Demo Sandbox",
         "status": "Success",
@@ -89,7 +91,7 @@ def _append_order(state, user_id, item_label, amount, payment_id):
     return order
 
 
-def record_demo_subscription(user_id, plan_name, cycle, amount, payment_id):
+def record_demo_subscription(user_id, plan_name, cycle, amount, payment_id, currency="INR"):
     plan_cap = canonical_plan_name(plan_name, cycle)
     credits = PLAN_AI_CREDITS.get(plan_cap)
     if credits is None:
@@ -99,20 +101,20 @@ def record_demo_subscription(user_id, plan_name, cycle, amount, payment_id):
     state["ai_credits"] = int(credits)
     state["resume_limit"] = 9999
     session["plan_type"] = plan_cap
-    return _append_order(state, user_id, plan_cap, amount, payment_id)
+    return _append_order(state, user_id, plan_cap, amount, payment_id, currency=currency)
 
 
-def record_demo_pack(user_id, pack_id, amount, payment_id):
+def record_demo_pack(user_id, pack_id, amount, payment_id, currency="INR"):
     pack = TOPUP_PACKS.get(str(pack_id or "").strip().lower())
     if not pack:
         raise ValueError("Invalid top-up pack")
     state = _get_state(user_id, create=True)
     state["extra_ai"] = int(state.get("extra_ai") or 0) + int(pack.get("ai") or 0)
     state["extra_downloads"] = int(state.get("extra_downloads") or 0) + int(pack.get("downloads") or 0)
-    return _append_order(state, user_id, f"Top-Up: {pack['title']}", amount, payment_id)
+    return _append_order(state, user_id, f"Top-Up: {pack['title']}", amount, payment_id, currency=currency)
 
 
-def record_demo_template(user_id, template_name, plan_type, amount, payment_id):
+def record_demo_template(user_id, template_name, plan_type, amount, payment_id, currency="INR"):
     t_norm = str(template_name or "").strip().lower()
     access = str(plan_type or "single").strip().lower()
     state = _get_state(user_id, create=True)
@@ -125,7 +127,7 @@ def record_demo_template(user_id, template_name, plan_type, amount, payment_id):
         })
     state["templates"] = tpls
     label = f"Template ({access.title()}): {t_norm.title()}"
-    return _append_order(state, user_id, label, amount, payment_id)
+    return _append_order(state, user_id, label, amount, payment_id, currency=currency)
 
 
 def apply_demo_user_overlay(user_id, plan_type, ai_credits=None, resume_limit=None):
@@ -246,6 +248,7 @@ def dispatch_demo_receipt_email(get_db_fn, get_cursor_fn, user_id, tx_row):
             tx_row["transaction_id"],
             background=True,
             payment_method="Demo Sandbox",
+            currency=tx_row.get("currency", "INR"),
         )
     except Exception as exc:
         log.warning("Demo receipt email skipped cleanly: %s", exc)

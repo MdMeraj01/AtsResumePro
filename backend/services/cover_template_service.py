@@ -9,7 +9,7 @@ from backend.services.template_service import _ID, _merge
 from backend.pdf.fonts import BY_ID as FONT_BY_ID
 
 DEFAULT_SPEC = {
-    "premium": False, "price": 0,
+    "premium": False, "price": 0, "price_usd": 0,
     "page_bg": None,
     "stripe": None,   # {"color": "accent", "width": pt}: a slim bar down the left edge
     "header": {"align": "left", "band": None, "band_ink": "white", "name_size": 22, "name_case": "none",
@@ -72,12 +72,24 @@ def _ids():
 
 
 def list_templates():
+    from backend.services.razorpay_security import inr_to_default_usd
     specs = all_specs()
-    return [{"id": i, "name": specs[i]["name"], "description": specs[i]["description"], "preview": specs[i]["preview"],
-             "layout": "letter", "premium": bool(specs[i]["premium"]), "price": int(specs[i]["price"])} for i in _ids()]
+    return [{
+        "id": i, "name": specs[i]["name"], "description": specs[i]["description"],
+        "preview": specs[i]["preview"], "layout": "letter",
+        "premium": bool(specs[i]["premium"]),
+        "price": int(specs[i]["price"]),
+        "price_usd": inr_to_default_usd(specs[i]["price"], specs[i].get("price_usd")),
+    } for i in _ids()]
 
 
 def browser_specs():
+    from backend.services.razorpay_security import inr_to_default_usd
     specs = all_specs()
     keys = ("id", "name", "description", "premium", "price", "page_bg", "stripe", "header", "body", "subject", "date_align", "gap", "defaults")
-    return [{k: specs[i][k] for k in keys} for i in _ids()]
+    out = []
+    for i in _ids():
+        d = {k: specs[i][k] for k in keys}
+        d["price_usd"] = inr_to_default_usd(specs[i]["price"], specs[i].get("price_usd"))
+        out.append(d)
+    return out

@@ -61,7 +61,7 @@
                                 <tr>
                                     <th scope="row" data-label="Order">#{{ o.id }}</th>
                                     <td data-label="Item">{{ o.plan_name }}</td>
-                                    <td data-label="Amount">&#8377;{{ o.amount }}</td>
+                                    <td data-label="Amount">{{ o.currency_sym | default('&#8377;') }}{{ o.amount_fmt | default(o.amount) }}{% if o.currency == 'USD' %} <small class="muted">USD</small>{% endif %}</td>
                                     <td data-label="Status"><span class="status {{ 'paid' if o.status in ('Success', 'paid') else 'pending' }}">{{ o.status }}</span></td>
                                     <td data-label="Date">{{ o.created_at }}</td>
                                     <td class="act" data-label="Receipt">

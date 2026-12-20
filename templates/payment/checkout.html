@@ -39,7 +39,13 @@
         
         <div class="lg:col-span-2 order-1 lg:order-2">
             <div class="glass-panel p-6 sm:p-8 rounded-3xl sticky top-6 shadow-2xl">
-                <h3 class="text-xl font-bold mb-6 text-white border-b border-slate-800 pb-4">Order Summary</h3>
+                <div class="flex items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-800">
+                    <h3 class="text-xl font-bold text-white">Order Summary</h3>
+                    <div class="inline-flex rounded-lg border border-slate-700 p-0.5 bg-slate-900/60 text-xs font-bold" role="group" aria-label="Checkout currency">
+                        <a href="/checkout?plan={{ plan }}&cycle={{ cycle }}&currency=INR" onclick="try{localStorage.setItem('ats_currency','INR')}catch(_){}" class="px-2.5 py-1 rounded-md {{ 'bg-teal-700 text-white' if currency != 'USD' else 'text-slate-400' }}">&#8377; INR</a>
+                        <a href="/checkout?plan={{ plan }}&cycle={{ cycle }}&currency=USD" onclick="try{localStorage.setItem('ats_currency','USD')}catch(_){}" class="px-2.5 py-1 rounded-md {{ 'bg-teal-700 text-white' if currency == 'USD' else 'text-slate-400' }}">$ USD</a>
+                    </div>
+                </div>
                 
                 <div class="flex items-center gap-5 mb-8">
                     <div class="w-16 h-16 bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl flex items-center justify-center text-3xl shadow-lg shadow-emerald-600/20">
@@ -47,24 +53,24 @@
                     </div>
                     <div>
                         <h4 class="font-bold text-xl text-white capitalize">{{ plan_title or (plan ~ ' Plan') }}</h4>
-                        <p class="text-blue-400 text-sm font-medium mt-1 capitalize">{{ cycle|replace('_', ' ') }} · {{ plan_ai|default(150) }} AI Credits</p>
+                        <p class="text-blue-400 text-sm font-medium mt-1 capitalize">{{ cycle|replace('_', ' ') }} · {{ plan_ai|default(150) }} AI Credits · {{ currency }}</p>
                     </div>
                 </div>
 
                 <div class="space-y-4 border-t border-slate-800 pt-6 mb-6">
                     <div class="flex justify-between text-slate-400 font-medium">
                         <span>Subtotal</span>
-                        <span>₹{{ amount }}</span>
+                        <span>{{ currency_sym }}{{ amount }}</span>
                     </div>
                     <div class="flex justify-between items-center text-slate-400 font-medium">
-                        <span>Taxes & Fees</span>
+                        <span>Taxes &amp; Fees</span>
                         <span class="text-emerald-400 bg-emerald-400/10 px-2 py-1 rounded text-xs font-bold tracking-wide">INCLUDED</span>
                     </div>
                 </div>
 
                 <div class="flex justify-between items-center text-2xl font-black border-t border-slate-800 pt-6 mb-8 text-white">
-                    <span>Total</span>
-                    <span class="text-blue-400">₹{{ amount }}</span>
+                    <span>Total ({{ currency }})</span>
+                    <span class="text-blue-400">{{ currency_sym }}{{ amount }}</span>
                 </div>
 
                 <div class="bg-slate-900/50 rounded-2xl p-5 text-sm space-y-3 border border-slate-800">
@@ -124,7 +130,7 @@
 
                 <button onclick="payNow()" id="payBtn" class="w-full mt-10 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold py-5 rounded-2xl shadow-[0_10px_20px_rgba(79,70,229,0.2)] hover:shadow-[0_15px_30px_rgba(79,70,229,0.3)] transition-all flex items-center justify-center gap-3 text-xl transform active:scale-[0.98]">
                     <i class="fas {{ 'fa-flask' if sandbox else 'fa-lock' }} text-base opacity-80"></i>
-                    <span>{% if sandbox %}Complete Demo Payment (₹{{ amount }}){% else %}Pay ₹{{ amount }} Securely{% endif %}</span>
+                    <span>{% if sandbox %}Complete Demo Payment ({{ currency_sym }}{{ amount }}){% else %}Pay {{ currency_sym }}{{ amount }} Securely{% endif %}</span>
                     <i class="fas fa-arrow-right opacity-80"></i>
                 </button>
                 
@@ -153,11 +159,13 @@
                 // 1. Fetch Order ID from Backend
                 const res = await fetch('/api/create-razorpay-order', {
                     method: 'POST',
+                    credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ 
                         amount: {{ amount }},
                         plan: '{{ plan }}',
-                        cycle: '{{ cycle }}'
+                        cycle: '{{ cycle }}',
+                        currency: '{{ currency }}'
                     })
                 });
 
@@ -171,6 +179,7 @@
                     btn.innerHTML = '<i class="fas fa-flask fa-spin text-xl"></i> <span>Simulating Demo Payment...</span>';
                     const demoRes = await fetch('/api/verify-razorpay-payment', {
                         method: 'POST',
+                        credentials: 'same-origin',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             demo: true,
@@ -178,6 +187,7 @@
                             razorpay_payment_id: 'demo_pay_' + Date.now(),
                             plan: '{{ plan }}',
                             cycle: '{{ cycle }}',
+                            currency: '{{ currency }}',
                             amount: orderData.amount
                         })
                     });
@@ -193,17 +203,15 @@
                     return;
                 }
 
-                // 2. Setup Razorpay Options (With Custom QR/UPI Focus)
                 const options = {
                     "key": orderData.key_id, 
                     "amount": orderData.amount, 
-                    "currency": orderData.currency,
+                    "currency": orderData.currency || '{{ currency }}',
                     "name": "ATS Resume Pro",
-                    "description": "Upgrade to {{ plan | title }} Plan",
+                    "description": "Upgrade to {{ plan | title }} Plan ({{ currency }})",
                     "image": "/static/images/favicon.png",
                     "order_id": orderData.order_id,
-                    
-                    // 👇 MAGIC CODE FOR PROFESSIONAL QR / UPI DESIGN 👇
+                    {% if currency != 'USD' %}
                     "config": {
                         "display": {
                             "blocks": {
@@ -228,7 +236,7 @@
                             }
                         }
                     },
-                    // 👆 MAGIC CODE ENDS 👆
+                    {% endif %}
 
                     "handler": async function (response) {
                         btn.innerHTML = '<i class="fas fa-circle-notch fa-spin text-xl"></i> <span>Verifying Payment...</span>';

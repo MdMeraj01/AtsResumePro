@@ -32,14 +32,15 @@ def _fmt_date(val):
     return dt.strftime("%d %b %Y").lstrip("0")
 
 
-def _fmt_inr(rupees):
+def _fmt_money(amount, currency="INR"):
+    sym = "$" if str(currency or "INR").strip().upper() == "USD" else "\u20b9"
     try:
-        amt = float(rupees or 0)
+        amt = float(amount or 0)
     except (TypeError, ValueError):
         amt = 0.0
     if abs(amt - round(amt)) < 0.005:
-        return "\u20b9{:,}".format(int(round(amt)))
-    return "\u20b9{:,.2f}".format(amt)
+        return f"{sym}{int(round(amt)):,}"
+    return f"{sym}{amt:,.2f}"
 
 
 def receipt_number(tx_row):
@@ -113,7 +114,7 @@ def receipt_data_for_tx(tx_row, buyer_row):
         "buyer": {"name": buyer_name, "email": buyer_email},
         "title": plan_name,
         "lines": lines,
-        "amount_text": _fmt_inr(tx_row.get("amount")),
+        "amount_text": _fmt_money(tx_row.get("amount"), tx_row.get("currency") or "INR"),
         "order_id": tx_row.get("id") or 0,
         "provider_label": method,
         "payment_id": tx_row.get("transaction_id") or "",
@@ -145,7 +146,7 @@ def _dispatch_brevo_email(payload):
     return False
 
 
-def send_receipt_after_fulfill(cursor, user_id, tx_id, plan_name, amount, payment_id, background=True, payment_method="Razorpay"):
+def send_receipt_after_fulfill(cursor, user_id, tx_id, plan_name, amount, payment_id, background=True, payment_method="Razorpay", currency="INR"):
     """Render receipt PDF and send payment confirmation + attached PDF via Brevo."""
     if not os.getenv("BREVO_API_KEY"):
         return False
@@ -166,6 +167,7 @@ def send_receipt_after_fulfill(cursor, user_id, tx_id, plan_name, amount, paymen
             "id": tx_id_int,
             "plan_name": plan_name,
             "amount": amount,
+            "currency": str(currency or "INR").strip().upper(),
             "transaction_id": payment_id,
             "payment_method": payment_method,
             "raw_created_at": datetime.now(),

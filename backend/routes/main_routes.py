@@ -180,9 +180,12 @@ from backend.services.razorpay_security import (
     TOPUP_PACKS,
     canonical_plan_name,
     expected_plan_amount_rupees,
+    format_amount_value,
     fulfill_pack_payment,
     fulfill_subscription_payment,
     fulfill_template_payment,
+    get_effective_plan_catalog,
+    get_effective_topup_packs,
     is_pro_plan,
     validate_payment_entity,
     verify_payment_signature_strict,
@@ -227,7 +230,13 @@ def register_main_routes(app):
         is_pro_user = False
         premium_templates = []
         live_purchases = {}
+        raw_rid = (request.args.get('id') or request.args.get('resume_id') or '').strip()
         rid = request.args.get('id', type=int) or request.args.get('resume_id', type=int)
+        if raw_rid:
+            if not user_id:
+                return redirect(url_for('login_page'))
+            if not rid or rid <= 0:
+                return redirect(url_for('builder'))
         tpl = normalize_template_name(request.args.get('template'), default='')
 
         need_prem_db = templates_cache.peek('premium_names') is None
@@ -236,22 +245,37 @@ def register_main_routes(app):
 
         conn = None
         cursor = None
+        not_owned = False
         try:
-            if need_prem_db or need_comm_db or need_user_db:
+            if need_prem_db or need_comm_db or need_user_db or rid:
                 conn = get_db_connection()
                 cursor = get_safe_cursor(conn)
 
-            premium_templates = _cached_premium_names(cursor)
-            if user_id:
-                _plan, is_pro_user, user_unlocked = _effective_user_entitlements(user_id, existing_cursor=cursor)
+            if rid:
+                cursor.execute(
+                    "SELECT id FROM saved_resumes WHERE id = %s AND user_id = %s LIMIT 1",
+                    (rid, user_id),
+                )
+                if not cursor.fetchone():
+                    not_owned = True
 
-            live_purchases = _get_live_template_purchases(user_id, existing_cursor=cursor)
+            if not not_owned:
+                premium_templates = _cached_premium_names(cursor)
+                if user_id:
+                    _plan, is_pro_user, user_unlocked = _effective_user_entitlements(user_id, existing_cursor=cursor)
+
+                live_purchases = _get_live_template_purchases(user_id, existing_cursor=cursor)
 
         except Exception as e:
             print(f"Builder route warning: {e}")
+            if rid:
+                not_owned = True
         finally:
             if cursor: cursor.close()
             if conn: conn.close()
+
+        if not_owned:
+            return redirect(url_for('builder'))
 
         specs_map = all_specs()
         initial_template = tpl if tpl in specs_map else ''
@@ -318,13 +342,19 @@ def register_main_routes(app):
     @guest_cached
     def pricing():
         resume_tpls, cover_tpls, fan_previews = _pricing_catalog_data()
-        saving = PLAN_CATALOG['monthly']['price'] * 12 - PLAN_CATALOG['yearly']['price']
+        eff_plans = get_effective_plan_catalog()
+        eff_packs = get_effective_topup_packs()
+        saving = eff_plans['monthly']['price'] * 12 - eff_plans['yearly']['price']
+        saving_usd = max(0, round(eff_plans['monthly']['price_usd'] * 12 - eff_plans['yearly']['price_usd'], 2))
+        monthly_usd_eq = round(eff_plans['yearly']['price_usd'] / 12.0, 2)
         return render_template(
             'pricing.html',
-            plans=PLAN_CATALOG,
-            packs=TOPUP_PACKS,
+            plans=eff_plans,
+            packs=eff_packs,
             free=FREE_ALLOWANCE,
             saving=saving,
+            saving_usd=format_amount_value(saving_usd),
+            monthly_usd_eq=format_amount_value(monthly_usd_eq),
             resume_tpls=resume_tpls,
             cover_tpls=cover_tpls,
             fan_previews=fan_previews,

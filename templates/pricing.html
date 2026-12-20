@@ -89,15 +89,23 @@
 
         <!-- Free + 3 Paid Plans -->
         <section class="pr-section" id="plans" aria-labelledby="plans-h">
-            <h2 id="plans-h" class="pr-h">Choose a plan</h2>
-            <p class="pr-sub">Every account starts on Free. Paid plans are prepaid — no auto-renewal surprises.</p>
+            <div class="pr-plans-top">
+                <div>
+                    <h2 id="plans-h" class="pr-h">Choose a plan</h2>
+                    <p class="pr-sub">Every account starts on Free. Paid plans are prepaid &mdash; no auto-renewal surprises.</p>
+                </div>
+                <div class="pr-curr-switch" role="group" aria-label="Select currency">
+                    <button type="button" class="pr-curr-btn active" data-curr="INR">&#8377; INR</button>
+                    <button type="button" class="pr-curr-btn" data-curr="USD">$ USD</button>
+                </div>
+            </div>
 
             <div class="pr-plans">
                 <!-- FREE -->
                 <article class="pr-card">
                     <h3>Free</h3>
                     <p class="pr-tag-sub">Try everything before you upgrade</p>
-                    <p class="pr-price"><strong>&#8377;0</strong><span>forever</span></p>
+                    <p class="pr-price"><strong class="curr-val" data-inr="&#8377;0" data-usd="$0">&#8377;0</strong><span>forever</span></p>
                     <p class="pr-note">No card required to start</p>
                     <ul class="pr-list">
                         <li>{{ icon("check", 18) }}<span><strong>{{ free.ai }} AI Credits:</strong> Try AI resume &amp; cover letter drafting</span></li>
@@ -115,11 +123,11 @@
                     {% endif %}
                 </article>
 
-                <!-- PRO MONTHLY 149 -->
+                <!-- PRO MONTHLY 149 / $3 -->
                 <article class="pr-card">
                     <h3>Pro Monthly</h3>
                     <p class="pr-tag-sub">Best for active 30-day job search</p>
-                    <p class="pr-price"><strong>&#8377;149</strong><span>for 30 days</span></p>
+                    <p class="pr-price"><strong class="curr-val" data-inr="&#8377;149" data-usd="${{ plans.monthly.price_usd|int if plans.monthly.price_usd == (plans.monthly.price_usd|int) else plans.monthly.price_usd }}">&#8377;149</strong><span>for 30 days</span></p>
                     <p class="pr-note">Prepaid 30 days · Renew only if needed</p>
                     <ul class="pr-list">
                         <li>{{ icon("check", 18) }}<span><strong>ATS Friendly &amp; Optimized:</strong> Formatted to pass ATS &amp; HRMS filters</span></li>
@@ -133,16 +141,16 @@
                         <li>{{ icon("check", 18) }}<span><strong>30-Day Support &amp; Privacy:</strong> Secure storage &amp; email help</span></li>
                         <li>{{ icon("lock", 18) }}<span><strong>Yearly/Lifetime Exclusives:</strong> Upgrade to Yearly for AI Resume Tailor &amp; Salary Coach</span></li>
                     </ul>
-                    <a href="/checkout?plan=monthly&cycle=monthly" data-plan="monthly" data-cycle="monthly" class="btn btn-secondary buy-plan-btn">Get Monthly &middot; &#8377;149</a>
+                    <a href="/checkout?plan=monthly&cycle=monthly" data-plan="monthly" data-cycle="monthly" class="btn btn-secondary buy-plan-btn curr-val" data-inr="Get Monthly &middot; &#8377;149" data-usd="Get Monthly &middot; ${{ plans.monthly.price_usd|int if plans.monthly.price_usd == (plans.monthly.price_usd|int) else plans.monthly.price_usd }}">Get Monthly &middot; &#8377;149</a>
                 </article>
 
-                <!-- PRO YEARLY 799 -->
+                <!-- PRO YEARLY 799 / $12 -->
                 <article class="pr-card featured">
-                    <p class="pr-flag">Best Value &middot; Save &#8377;{{ saving }}</p>
+                    <p class="pr-flag curr-val" data-inr="Best Value &middot; Save &#8377;{{ saving }}" data-usd="Best Value &middot; Save ${{ saving_usd }}">Best Value &middot; Save &#8377;{{ saving }}</p>
                     <h3>Pro Yearly</h3>
                     <p class="pr-tag-sub">Full-year career toolkit</p>
-                    <p class="pr-price"><strong>&#8377;799</strong><span>for 365 days</span></p>
-                    <p class="pr-note">Just &#8377;{{ (plans.yearly.price / 12)|round|int }}/month · Save &#8377;{{ saving }} vs Monthly</p>
+                    <p class="pr-price"><strong class="curr-val" data-inr="&#8377;799" data-usd="${{ plans.yearly.price_usd|int if plans.yearly.price_usd == (plans.yearly.price_usd|int) else plans.yearly.price_usd }}">&#8377;799</strong><span>for 365 days</span></p>
+                    <p class="pr-note curr-val" data-inr="Just &#8377;{{ (plans.yearly.price / 12)|round|int }}/month &middot; Save &#8377;{{ saving }} vs Monthly" data-usd="Just ${{ monthly_usd_eq }}/month &middot; Save ${{ saving_usd }} vs Monthly">Just &#8377;{{ (plans.yearly.price / 12)|round|int }}/month &middot; Save &#8377;{{ saving }} vs Monthly</p>
                     <ul class="pr-list">
                         <li>{{ icon("check", 18) }}<span><strong>ATS Friendly &amp; Optimized:</strong> Formatted to pass both ATS &amp; HRMS</span></li>
                         <li>{{ icon("check", 18) }}<span><strong>Unlimited PDF, Word &amp; Text:</strong> Download whenever you need for 1 year</span></li>
@@ -156,15 +164,15 @@
                         <li>{{ icon("check", 18) }}<span><strong>Instant Updates &amp; Builder Access:</strong> Update anytime during your year</span></li>
                         <li>{{ icon("check", 18) }}<span><strong>Social Sharing &amp; Privacy:</strong> Share on LinkedIn with full privacy control</span></li>
                     </ul>
-                    <a href="/checkout?plan=yearly&cycle=yearly" data-plan="yearly" data-cycle="yearly" class="btn btn-primary buy-plan-btn">Get Yearly &middot; &#8377;799</a>
+                    <a href="/checkout?plan=yearly&cycle=yearly" data-plan="yearly" data-cycle="yearly" class="btn btn-primary buy-plan-btn curr-val" data-inr="Get Yearly &middot; &#8377;799" data-usd="Get Yearly &middot; ${{ plans.yearly.price_usd|int if plans.yearly.price_usd == (plans.yearly.price_usd|int) else plans.yearly.price_usd }}">Get Yearly &middot; &#8377;799</a>
                 </article>
 
-                <!-- LIFETIME PRO 1999 (ALL 12 FEATURES) -->
+                <!-- LIFETIME PRO 1999 / $29 -->
                 <article class="pr-card lifetime">
                     <p class="pr-flag gold">All-In-One Forever</p>
                     <h3>Lifetime Pro</h3>
                     <p class="pr-tag-sub">Pay once — keep every feature for life</p>
-                    <p class="pr-price"><strong>&#8377;1,999</strong><span>one-time</span></p>
+                    <p class="pr-price"><strong class="curr-val" data-inr="&#8377;1,999" data-usd="${{ plans.lifetime.price_usd|int if plans.lifetime.price_usd == (plans.lifetime.price_usd|int) else plans.lifetime.price_usd }}">&#8377;1,999</strong><span>one-time</span></p>
                     <p class="pr-note">Zero renewals · All future templates free</p>
                     <ul class="pr-list">
                         <li>{{ icon("check", 18) }}<span><strong>ATS Friendly &amp; Optimized:</strong> Tailored to pass both ATS &amp; HRMS</span></li>
@@ -182,7 +190,7 @@
                         <li>{{ icon("check", 18) }}<span><strong>All Free + Pro + Yearly-Exclusive Tools Forever:</strong> Bullet Rewriter, LinkedIn Optimizer, HR Emails, <strong>AI Resume Tailor</strong> &amp; <strong>Salary Negotiation Coach</strong></span></li>
                         <li>{{ icon("check", 18) }}<span><strong>Privacy Protection:</strong> Full download control &amp; email alerts</span></li>
                     </ul>
-                    <a href="/checkout?plan=lifetime&cycle=one_time" data-plan="lifetime" data-cycle="one_time" class="btn btn-gold buy-plan-btn">Get Lifetime &middot; &#8377;1,999</a>
+                    <a href="/checkout?plan=lifetime&cycle=one_time" data-plan="lifetime" data-cycle="one_time" class="btn btn-gold buy-plan-btn curr-val" data-inr="Get Lifetime &middot; &#8377;1,999" data-usd="Get Lifetime &middot; ${{ plans.lifetime.price_usd|int if plans.lifetime.price_usd == (plans.lifetime.price_usd|int) else plans.lifetime.price_usd }}">Get Lifetime &middot; &#8377;1,999</a>
                 </article>
             </div>
         </section>
@@ -190,16 +198,16 @@
         <!-- Comparison Table -->
         <section class="pr-section tint" id="compare" aria-labelledby="cmp-h">
             <h2 id="cmp-h" class="pr-h">Compare plans</h2>
-            <p class="pr-sub">Clear breakdown across Free, Monthly (&#8377;149), Yearly (&#8377;799), and Lifetime (&#8377;1,999).</p>
+            <p class="pr-sub curr-val" data-inr="Clear breakdown across Free, Monthly (&#8377;149), Yearly (&#8377;799), and Lifetime (&#8377;1,999)." data-usd="Clear breakdown across Free, Monthly (${{ plans.monthly.price_usd|int if plans.monthly.price_usd == (plans.monthly.price_usd|int) else plans.monthly.price_usd }}), Yearly (${{ plans.yearly.price_usd|int if plans.yearly.price_usd == (plans.yearly.price_usd|int) else plans.yearly.price_usd }}), and Lifetime (${{ plans.lifetime.price_usd|int if plans.lifetime.price_usd == (plans.lifetime.price_usd|int) else plans.lifetime.price_usd }}).">Clear breakdown across Free, Monthly (&#8377;149), Yearly (&#8377;799), and Lifetime (&#8377;1,999).</p>
             <div class="pr-table-wrap">
                 <table class="pr-table">
                     <thead>
                         <tr>
                             <th scope="col">Feature</th>
-                            <th scope="col">Free (&#8377;0)</th>
-                            <th scope="col">Monthly (&#8377;149)</th>
-                            <th scope="col" class="col-hl">Yearly (&#8377;799)</th>
-                            <th scope="col" class="col-hl">Lifetime (&#8377;1,999)</th>
+                            <th scope="col" class="curr-val" data-inr="Free (&#8377;0)" data-usd="Free ($0)">Free (&#8377;0)</th>
+                            <th scope="col" class="curr-val" data-inr="Monthly (&#8377;149)" data-usd="Monthly (${{ plans.monthly.price_usd|int if plans.monthly.price_usd == (plans.monthly.price_usd|int) else plans.monthly.price_usd }})">Monthly (&#8377;149)</th>
+                            <th scope="col" class="col-hl curr-val" data-inr="Yearly (&#8377;799)" data-usd="Yearly (${{ plans.yearly.price_usd|int if plans.yearly.price_usd == (plans.yearly.price_usd|int) else plans.yearly.price_usd }})">Yearly (&#8377;799)</th>
+                            <th scope="col" class="col-hl curr-val" data-inr="Lifetime (&#8377;1,999)" data-usd="Lifetime (${{ plans.lifetime.price_usd|int if plans.lifetime.price_usd == (plans.lifetime.price_usd|int) else plans.lifetime.price_usd }})">Lifetime (&#8377;1,999)</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -229,12 +237,13 @@
             <p class="pr-sub">Top-ups never expire and work on the Free plan too. Pay only when you need extra AI credits or downloads.</p>
             <div class="pr-packs">
                 {% for p in packs.values() %}
+                {% set p_usd = p.price_usd|int if p.price_usd == (p.price_usd|int) else p.price_usd %}
                 <article class="pr-pack">
                     <span class="pr-pack-ic">{{ icon("zap" if p.kind == "ai" else "download", 22) }}</span>
                     <h3>{{ p.title }}</h3>
                     <p class="pr-pack-desc">{{ 'Use for resume & cover AI writing' if p.kind == 'ai' else 'Valid for PDF, Word & Text exports' }}</p>
-                    <p class="pr-price small"><strong>&#8377;{{ p.price }}</strong></p>
-                    <button type="button" class="btn btn-secondary buy-pack-btn" data-pack="{{ p.id }}" data-price="{{ p.price }}" data-title="{{ p.title }}">Buy now</button>
+                    <p class="pr-price small"><strong class="curr-val" data-inr="&#8377;{{ p.price }}" data-usd="${{ p_usd }}">&#8377;{{ p.price }}</strong></p>
+                    <button type="button" class="btn btn-secondary buy-pack-btn" data-pack="{{ p.id }}" data-price="{{ p.price }}" data-price-usd="{{ p_usd }}" data-title="{{ p.title }}">Buy now</button>
                 </article>
                 {% endfor %}
             </div>
@@ -248,17 +257,18 @@
             <h3 class="pr-h3">Resume templates</h3>
             <ul class="pr-tpls">
                 {% for t in resume_tpls %}
+                {% set t_usd = t.price_usd|int if t.price_usd == (t.price_usd|int) else t.price_usd %}
                 <li class="pr-tpl">
                     <div class="pr-tpl-thumb">
                         {% if t.preview_url %}<img src="{{ t.preview_url }}" alt="{{ t.name }} resume template" loading="lazy">{% endif %}
                     </div>
                     <div class="pr-tpl-info">
                         <h4>{{ t.name }}</h4>
-                        <p class="pr-price small"><strong>&#8377;{{ t.price }}</strong></p>
+                        <p class="pr-price small"><strong class="curr-val" data-inr="&#8377;{{ t.price }}" data-usd="${{ t_usd }}">&#8377;{{ t.price }}</strong></p>
                         {% if pro or t.id in own.resume %}
                         <span class="owned-tag">{{ 'Included in Plan' if pro else 'Owned' }}</span>
                         {% else %}
-                        <button type="button" class="btn btn-secondary buy-tpl-btn" data-tpl="{{ t.id }}" data-kind="resume" data-price="{{ t.price }}" data-name="{{ t.name }}">Buy &#8377;{{ t.price }}</button>
+                        <button type="button" class="btn btn-secondary buy-tpl-btn curr-val" data-tpl="{{ t.id }}" data-kind="resume" data-price="{{ t.price }}" data-price-usd="{{ t_usd }}" data-name="{{ t.name }}" data-inr="Buy &#8377;{{ t.price }}" data-usd="Buy ${{ t_usd }}">Buy &#8377;{{ t.price }}</button>
                         {% endif %}
                     </div>
                 </li>
@@ -268,17 +278,18 @@
             <h3 class="pr-h3">Cover letter templates</h3>
             <ul class="pr-tpls">
                 {% for t in cover_tpls %}
+                {% set c_usd = t.price_usd|int if t.price_usd == (t.price_usd|int) else t.price_usd %}
                 <li class="pr-tpl">
                     <div class="pr-tpl-thumb">
                         {% if t.preview_url %}<img src="{{ t.preview_url }}" alt="{{ t.name }} cover letter template" loading="lazy">{% endif %}
                     </div>
                     <div class="pr-tpl-info">
                         <h4>{{ t.name }}</h4>
-                        <p class="pr-price small"><strong>&#8377;{{ t.price }}</strong></p>
+                        <p class="pr-price small"><strong class="curr-val" data-inr="&#8377;{{ t.price }}" data-usd="${{ c_usd }}">&#8377;{{ t.price }}</strong></p>
                         {% if pro or t.id in own.cover %}
                         <span class="owned-tag">{{ 'Included in Plan' if pro else 'Owned' }}</span>
                         {% else %}
-                        <button type="button" class="btn btn-secondary buy-tpl-btn" data-tpl="{{ t.id }}" data-kind="cover" data-price="{{ t.price }}" data-name="{{ t.name }}">Buy &#8377;{{ t.price }}</button>
+                        <button type="button" class="btn btn-secondary buy-tpl-btn curr-val" data-tpl="{{ t.id }}" data-kind="cover" data-price="{{ t.price }}" data-price-usd="{{ c_usd }}" data-name="{{ t.name }}" data-inr="Buy &#8377;{{ t.price }}" data-usd="Buy ${{ c_usd }}">Buy &#8377;{{ t.price }}</button>
                         {% endif %}
                     </div>
                 </li>

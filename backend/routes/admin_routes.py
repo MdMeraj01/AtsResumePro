@@ -77,6 +77,7 @@ from backend.database.connection import (
     cached_premium_names as _cached_premium_names,
     cached_template_rows as _cached_template_rows,
     ensure_cover_letters_table,
+    ensure_currency_columns,
     ensure_default_template_row,
     get_db_connection,
     get_safe_cursor,
@@ -174,15 +175,19 @@ from backend.services.entitlement_service import (
 )
 from backend.services.export_service import render_docx, render_txt
 from backend.services.razorpay_security import (
+    DEFAULT_USD_SETTINGS,
     FREE_ALLOWANCE,
     PLAN_CATALOG,
     PLAN_PRICES,
     TOPUP_PACKS,
     canonical_plan_name,
     expected_plan_amount_rupees,
+    format_amount_value,
     fulfill_pack_payment,
     fulfill_subscription_payment,
     fulfill_template_payment,
+    inr_to_default_usd,
+    invalidate_usd_pricing_cache,
     is_pro_plan,
     validate_payment_entity,
     verify_payment_signature_strict,
@@ -465,8 +470,12 @@ def register_admin_routes(app):
          all_users = raw_users
         
         # 3. Fetch ALL Templates
+        ensure_currency_columns(cursor, conn)
         cursor.execute("SELECT * FROM templates ORDER BY downloads DESC, created_at DESC")
         all_templates = cursor.fetchall()
+        for t in all_templates:
+            u_val = inr_to_default_usd(t.get('price'), t.get('price_usd'))
+            t['price_usd_disp'] = format_amount_value(u_val)
         
         # 4. Fetch TOP 3 Templates for Analytics (Most Used)
         cursor.execute("SELECT * FROM templates ORDER BY downloads DESC LIMIT 3")
@@ -496,11 +505,11 @@ def register_admin_routes(app):
         
        # 6. 🟢 NEW: FETCH ALL TRANSACTIONS (Payments) - CRASH PROOF
         try:
-            # Assuming your time column is named 'created_at' 
             cursor.execute("""
                 SELECT t.transaction_id, 
                        t.transaction_id as razorpay_order_id, 
-                       t.amount, 
+                       t.amount,
+                       COALESCE(t.currency, 'INR') as currency,
                        t.status, 
                        t.created_at as timestamp, 
                        u.full_name, 
@@ -512,16 +521,21 @@ def register_admin_routes(app):
             """)
             all_transactions = cursor.fetchall()
         except Exception as e:
-            # Agar column name galat hua, toh page crash nahi hoga!
             print(f"⚠️ Transaction fetch warning: {e}")
             all_transactions = []
         
-        # 7. 🟢 NEW: REVENUE & PREMIUM TEMPLATES STATS (FIXED: Counting actual purchases)
+        # 7. 🟢 NEW: REVENUE & PREMIUM TEMPLATES STATS (INR + USD Breakdown)
+        total_revenue = 0
+        total_revenue_usd = 0
         try:
-            # 7A: Total Revenue (Sirf Success wale payments ka sum)
-            cursor.execute("SELECT SUM(amount) as total FROM transactions WHERE status = 'Success'")
-            rev_data = cursor.fetchone()
-            total_revenue = rev_data['total'] if rev_data and rev_data['total'] else 0
+            cursor.execute("SELECT COALESCE(currency, 'INR') as cur, SUM(amount) as total FROM transactions WHERE status = 'Success' GROUP BY COALESCE(currency, 'INR')")
+            for rev_row in (cursor.fetchall() or []):
+                cur_k = str((rev_row['cur'] if isinstance(rev_row, dict) else rev_row[0]) or 'INR').upper()
+                amt_v = float((rev_row['total'] if isinstance(rev_row, dict) else rev_row[1]) or 0)
+                if cur_k == 'USD':
+                    total_revenue_usd = format_amount_value(amt_v)
+                else:
+                    total_revenue = format_amount_value(amt_v)
 
             # 7B: Top Selling Premium Templates (Asli Sales user_purchases se)
             cursor.execute("""
@@ -544,7 +558,7 @@ def register_admin_routes(app):
 
         except Exception as e:
             print(f"⚠️ Revenue fetch warning: {e}")
-            total_revenue, total_premium_sales, top_premium = 0, 0, []
+            total_revenue, total_revenue_usd, total_premium_sales, top_premium = 0, 0, 0, []
             
         conn.close()
 
@@ -567,6 +581,7 @@ def register_admin_routes(app):
                                support_tickets=support_tickets,
                                all_transactions=all_transactions,
                                total_revenue=total_revenue,
+                               total_revenue_usd=total_revenue_usd,
                                total_premium_sales=total_premium_sales,
                                top_premium=top_premium)# <-- 🟢 Pass variable to HTML
 
@@ -605,10 +620,22 @@ def register_admin_routes(app):
         
         conn = get_db_connection()
         cursor = conn.cursor()
-        cursor.execute("SELECT * FROM system_settings")
-        settings = {row['setting_key']: row['setting_value'] for row in cursor.fetchall()}
-        conn.close()
-        
+        try:
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS system_settings (
+                    setting_key VARCHAR(100) PRIMARY KEY,
+                    setting_value TEXT
+                )
+            """)
+            cursor.execute("SELECT * FROM system_settings")
+            settings = {row['setting_key']: row['setting_value'] for row in cursor.fetchall()}
+        except Exception:
+            settings = {}
+        finally:
+            conn.close()
+        for k, v in DEFAULT_USD_SETTINGS.items():
+            if not settings.get(k):
+                settings[k] = format_amount_value(v)
         return jsonify(settings)
 
 
@@ -637,6 +664,9 @@ def register_admin_routes(app):
                 """, (key, str(value), str(value)))
                 
             conn.commit()
+            if any(str(k).startswith('usd_') for k in data.keys()):
+                invalidate_usd_pricing_cache()
+                page_cache.clear()
             if 'maintenance_mode' in data:
                 is_maint = str(data['maintenance_mode']).strip().lower() in ('true', '1', 'yes', 'on')
                 set_maintenance_cache(is_maint)
@@ -842,6 +872,13 @@ def register_admin_routes(app):
                 price_val = max(0, int(float(request.form.get('price') or 0)))
             except (TypeError, ValueError):
                 price_val = 0
+            try:
+                raw_usd = request.form.get('price_usd')
+                price_usd_val = max(0.0, round(float(raw_usd), 2)) if raw_usd not in (None, '') else 0.0
+            except (TypeError, ValueError):
+                price_usd_val = 0.0
+            if price_usd_val == 0.0 and is_premium and price_val > 0:
+                price_usd_val = inr_to_default_usd(price_val)
             position = request.form.get('position')
             
             json_spec = (request.form.get('json_spec') or request.form.get('spec_json') or '').strip()
@@ -881,6 +918,7 @@ def register_admin_routes(app):
                 spec_obj['description'] = description
             spec_obj['premium'] = bool(is_premium)
             spec_obj['price'] = int(price_val)
+            spec_obj['price_usd'] = float(price_usd_val)
             if raw_img_url.startswith(('http://', 'https://')):
                 spec_obj['preview'] = raw_img_url
             elif not spec_obj.get('preview') and raw_img_url:
@@ -892,6 +930,7 @@ def register_admin_routes(app):
             conn = get_db_connection()
             cursor = get_safe_cursor(conn)
             try:
+                ensure_currency_columns(cursor, conn)
                 sort_order = 0
                 if position == 'start':
                     cursor.execute("SELECT MAX(sort_order) as max_val FROM templates")
@@ -901,10 +940,10 @@ def register_admin_routes(app):
 
                 insert_sql = """
                     INSERT INTO templates
-                    (name, display_name, category, description, image_file, badge, is_premium, price, sort_order)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    (name, display_name, category, description, image_file, badge, is_premium, price, price_usd, sort_order)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """
-                insert_vals = (name, display_name or name.title(), category, description, image_url, badge, is_premium, price_val, sort_order)
+                insert_vals = (name, display_name or name.title(), category, description, image_url, badge, is_premium, price_val, price_usd_val, sort_order)
                 try:
                     cursor.execute(insert_sql, insert_vals)
                 except pymysql.err.DataError as data_err:
@@ -961,6 +1000,7 @@ def register_admin_routes(app):
                     'badge': row.get('badge') or '',
                     'is_premium': bool(row.get('is_premium')),
                     'price': int(float(row.get('price') or 0)),
+                    'price_usd': inr_to_default_usd(row.get('price'), row.get('price_usd')),
                 },
                 'json_spec': json_spec_str,
             })
@@ -988,6 +1028,10 @@ def register_admin_routes(app):
             price_val = max(0, int(float(data.get('price') if data.get('price') is not None else 0)))
         except (TypeError, ValueError):
             price_val = None
+        try:
+            price_usd_val = max(0.0, round(float(data.get('price_usd')), 2)) if data.get('price_usd') not in (None, '') else None
+        except (TypeError, ValueError):
+            price_usd_val = None
         raw_img_url = str(data.get('image_url') or '').strip()
         if ('127.0.0.1' in raw_img_url or 'localhost' in raw_img_url) and '/static/images/template-previews/' in raw_img_url:
             raw_img_url = raw_img_url.split('/static/images/template-previews/', 1)[1].lstrip('/')
@@ -1007,7 +1051,8 @@ def register_admin_routes(app):
         conn = get_db_connection()
         cursor = get_safe_cursor(conn)
         try:
-            cursor.execute("SELECT name, display_name, category, description, image_file, price FROM templates WHERE id = %s LIMIT 1", (tpl_id,))
+            ensure_currency_columns(cursor, conn)
+            cursor.execute("SELECT name, display_name, category, description, image_file, price, price_usd FROM templates WHERE id = %s LIMIT 1", (tpl_id,))
             existing = cursor.fetchone()
             if not existing:
                 return jsonify({'success': False, 'message': 'Template not found.'}), 404
@@ -1018,6 +1063,9 @@ def register_admin_routes(app):
             final_desc = description if 'description' in data else (existing.get('description') or '')
             final_img = raw_img_url if 'image_url' in data and raw_img_url else (existing.get('image_file') or f"{tpl_name}.png")
             final_price = price_val if price_val is not None else int(float(existing.get('price') or 0))
+            final_price_usd = price_usd_val if price_usd_val is not None else inr_to_default_usd(final_price, existing.get('price_usd'))
+            if final_price_usd == 0.0 and is_premium and final_price > 0:
+                final_price_usd = inr_to_default_usd(final_price)
 
             update_sql = """
                 UPDATE templates
@@ -1027,10 +1075,11 @@ def register_admin_routes(app):
                     image_file=%s,
                     is_premium=%s,
                     price=%s,
+                    price_usd=%s,
                     badge=%s
                 WHERE id=%s
             """
-            update_vals = (final_display, final_category, final_desc, final_img, is_premium, final_price, badge, tpl_id)
+            update_vals = (final_display, final_category, final_desc, final_img, is_premium, final_price, final_price_usd, badge, tpl_id)
             try:
                 cursor.execute(update_sql, update_vals)
             except pymysql.err.DataError as data_err:
@@ -1055,6 +1104,7 @@ def register_admin_routes(app):
                     spec_obj['description'] = final_desc
                     spec_obj['premium'] = bool(is_premium)
                     spec_obj['price'] = int(final_price)
+                    spec_obj['price_usd'] = float(final_price_usd)
                     if str(final_img).startswith(('http://', 'https://')):
                         spec_obj['preview'] = final_img
                     with open(json_path, 'w', encoding='utf-8') as f:

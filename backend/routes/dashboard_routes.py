@@ -386,8 +386,11 @@ def _build_dashboard_context(user_id):
         # Billing orders / transactions
         orders = []
         try:
+            from backend.database.connection import ensure_currency_columns
+            from backend.services.razorpay_security import currency_symbol, format_amount_value, normalize_currency
+            ensure_currency_columns(cursor, conn)
             cursor.execute("""
-                SELECT id, plan_name, amount, transaction_id, payment_method, status,
+                SELECT id, plan_name, amount, COALESCE(currency, 'INR') as currency, transaction_id, payment_method, status,
                        created_at as raw_created_at,
                        DATE_FORMAT(DATE_ADD(created_at, INTERVAL 330 MINUTE), '%%d %%b %%Y, %%h:%%i %%p') as created_at
                 FROM transactions
@@ -400,12 +403,24 @@ def _build_dashboard_context(user_id):
                 row = dict(o) if isinstance(o, dict) else o
                 if isinstance(row, dict):
                     st_low = str(row.get('status') or '').strip().lower()
+                    cur_code = normalize_currency(row.get('currency') or 'INR')
+                    row['currency'] = cur_code
+                    row['currency_sym'] = currency_symbol(cur_code)
+                    row['amount_fmt'] = format_amount_value(row.get('amount'))
                     row['receipt_no'] = receipt_number(row) if st_low in ('success', 'paid') else None
                 orders.append(row)
         except Exception as tx_err:
             print(f"Transactions fetch warning: {tx_err}")
         if payments_sandbox_enabled():
-            orders = demo_orders_for_user(user_id) + list(orders)
+            from backend.services.razorpay_security import currency_symbol, format_amount_value, normalize_currency
+            demo_orders = []
+            for d_row in demo_orders_for_user(user_id):
+                d_cur = normalize_currency(d_row.get('currency') or 'INR')
+                d_row['currency'] = d_cur
+                d_row['currency_sym'] = currency_symbol(d_cur)
+                d_row['amount_fmt'] = format_amount_value(d_row.get('amount'))
+                demo_orders.append(d_row)
+            orders = demo_orders + list(orders)
 
         referral_count = 0
         try:
@@ -646,9 +661,11 @@ def register_dashboard_routes(app):
         try:
             tx = find_demo_order(uid, tx_id) if payments_sandbox_enabled() else None
             if not tx:
+                from backend.database.connection import ensure_currency_columns
+                ensure_currency_columns(cursor, conn)
                 cursor.execute(
                     """
-                    SELECT id, user_id, plan_name, amount, transaction_id, payment_method, status,
+                    SELECT id, user_id, plan_name, amount, COALESCE(currency, 'INR') as currency, transaction_id, payment_method, status,
                            created_at as raw_created_at
                     FROM transactions
                     WHERE id = %s AND user_id = %s

@@ -14,6 +14,8 @@ _default_template_ensured = False
 _default_template_lock = threading.Lock()
 _cover_table_ensured = False
 _cover_table_lock = threading.Lock()
+_currency_cols_ensured = False
+_currency_cols_lock = threading.Lock()
 
 
 def _new_db_connection():
@@ -124,6 +126,31 @@ def ensure_cover_letters_table(cursor, conn=None):
         if conn:
             conn.commit()
         _cover_table_ensured = True
+
+
+def ensure_currency_columns(cursor, conn=None):
+    """Add price_usd to templates and currency to transactions once per boot."""
+    global _currency_cols_ensured
+    if _currency_cols_ensured:
+        return
+    with _currency_cols_lock:
+        if _currency_cols_ensured:
+            return
+        stmts = [
+            "ALTER TABLE templates ADD COLUMN price_usd DECIMAL(10,2) NULL DEFAULT NULL",
+            "ALTER TABLE transactions ADD COLUMN currency VARCHAR(8) NOT NULL DEFAULT 'INR'",
+        ]
+        for sql in stmts:
+            try:
+                cursor.execute(sql)
+                if conn:
+                    conn.commit()
+            except Exception as exc:
+                # 1060 = Duplicate column name (already migrated)
+                code = getattr(exc, "args", [None])[0]
+                if code != 1060 and "Duplicate column" not in str(exc):
+                    print(f"ensure_currency_columns warning: {exc}")
+        _currency_cols_ensured = True
 
 
 def cached_template_rows(cursor):

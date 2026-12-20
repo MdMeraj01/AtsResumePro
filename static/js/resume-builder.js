@@ -258,12 +258,28 @@
     return { pro: false, resume: [] };
   })();
   function unlocked(spec) { return !spec.premium || ENT.pro || ENT.resume.indexOf(spec.id) > -1; }
+  function getPrefCurrency() {
+    try { return (localStorage.getItem("ats_currency") || "INR").toUpperCase() === "USD" ? "USD" : "INR"; } catch (_) { return "INR"; }
+  }
+  function specMoneyText(spec) {
+    var cur = getPrefCurrency();
+    if (cur === "USD") {
+      var u = Number(spec.price_usd || 0);
+      if (!(u > 0)) {
+        var inr = Number(spec.price || 0);
+        u = inr <= 49 ? 1 : (inr <= 99 ? 2 : (inr <= 199 ? 3 : Math.max(1, Math.round(inr / 55))));
+      }
+      return "$" + (Number.isInteger(u) ? u : u.toFixed(2).replace(/\.00$/, ""));
+    }
+    return "\u20b9" + spec.price;
+  }
   function renderPremium() {
     var spec = ATS.specOf(state.design.template), note = $("#premium-note");
     note.hidden = unlocked(spec);
     if (note.hidden) return;
-    $("#premium-text").textContent = "Premium template. Try it free here. To download with it, buy it for \u20b9" + spec.price + " or get Pro.";
-    var b = $("#premium-buy"); b.textContent = "Buy for \u20b9" + spec.price; b.dataset.tid = spec.id; b.dataset.pid = "tpl-resume-" + spec.id;
+    var pText = specMoneyText(spec);
+    $("#premium-text").textContent = "Premium template. Try it free here. To download with it, buy it for " + pText + " or get Pro.";
+    var b = $("#premium-buy"); b.textContent = "Buy for " + pText; b.dataset.tid = spec.id; b.dataset.pid = "tpl-resume-" + spec.id;
   }
   function loadRazorpayScript() {
     if (window.Razorpay) return Promise.resolve();
@@ -276,8 +292,9 @@
   $("#premium-buy").addEventListener("click", function () {
     if (D.user !== "1") { window.location.href = D.loginUrl; return; }
     var tid = this.dataset.tid || state.design.template;
+    var payCur = getPrefCurrency();
     var busyToast = ATS.toast({ text: "Starting checkout for " + tid + "...", type: "info", timeout: 0 });
-    ATS.api.post("/api/create-template-order", { template_name: tid, plan_type: "single" })
+    ATS.api.post("/api/create-template-order", { template_name: tid, plan_type: "single", currency: payCur })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         if (!x.ok || !x.j.success) throw new Error(x.j.message || x.j.error || "Could not start template checkout.");
@@ -287,6 +304,7 @@
             razorpay_order_id: x.j.order_id,
             razorpay_payment_id: "demo_pay_" + Date.now(),
             template_name: tid,
+            currency: x.j.currency || payCur,
             plan_type: "single"
           }).then(function (r) { return r.json(); }).then(function (v) {
             busyToast.dismiss();
@@ -344,7 +362,7 @@
         p.innerHTML = ATS.renderResume(Object.assign({}, ATS.SAMPLE, { design: d }), t);
         ATS.applyDesign(p, d, t);
         p.style.transform = "scale(" + (80 / ATS.PAGE_W) + ")";
-        if (!unlocked(t)) { var tag = document.createElement("span"); tag.className = "thumb-tag"; tag.textContent = "\u20b9" + t.price; $(".thumb-box", b).appendChild(tag); }
+        if (!unlocked(t)) { var tag = document.createElement("span"); tag.className = "thumb-tag"; tag.textContent = specMoneyText(t); $(".thumb-box", b).appendChild(tag); }
       });
       thumbsBuilt = true;
     }
@@ -701,6 +719,10 @@
       var rawData = j && (j.data || (j.resume && j.resume.resume_data));
       if (rawData && j.resume && j.resume.template_name && (!rawData.design || !rawData.design.template)) {
         rawData.design = Object.assign({}, rawData.design || {}, { template: j.resume.template_name });
+      }
+      if (!rawData) {
+        resumeId = null;
+        try { history.replaceState(null, "", window.location.pathname); } catch (e) {}
       }
       start(rawData);
       if (!rawData) say("We could not open that saved resume.", null, "error");

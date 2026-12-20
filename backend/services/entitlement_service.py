@@ -58,7 +58,7 @@ from backend.extensions import templates_cache, user_ent_cache
 from backend.security.auth_helpers import is_pro_reward_active
 from backend.services.cover_template_service import all_specs as cover_all_specs, list_templates as cover_list_templates
 from backend.services.demo_sandbox import apply_demo_user_overlay, demo_unlocked_template_names, payments_sandbox_enabled
-from backend.services.razorpay_security import is_pro_plan
+from backend.services.razorpay_security import inr_to_default_usd, is_pro_plan
 from backend.services.template_service import all_specs, list_templates as resume_list_templates
 from backend.utils.media_helpers import template_image_src
 
@@ -184,6 +184,8 @@ def _load_enriched_templates(user_id=None, existing_cursor=None):
         img = t.get('image_file')
         t['image_src'] = template_image_src(img, thumb=False)
         t['thumb_src'] = template_image_src(img, thumb=True)
+        t['price'] = int(float(t.get('price') or 0))
+        t['price_usd'] = inr_to_default_usd(t.get('price'), t.get('price_usd'))
         t['user_has_access'] = bool(
             not t['is_premium']
             or str(t['name'] or '').strip().lower() in purchased_templates
@@ -328,6 +330,15 @@ def _pricing_catalog_data():
                 resume_items[tid]['premium'] = bool(row.get('is_premium'))
                 if row.get('price') is not None:
                     resume_items[tid]['price'] = int(float(row['price']))
+                if row.get('price_usd') is not None:
+                    try:
+                        resume_items[tid]['price_usd'] = float(row['price_usd'])
+                    except (TypeError, ValueError):
+                        pass
+                resume_items[tid]['price_usd'] = inr_to_default_usd(
+                    resume_items[tid].get('price'),
+                    resume_items[tid].get('price_usd'),
+                )
                 if row.get('image_file'):
                     resume_items[tid]['image_file'] = row['image_file']
                 if row.get('display_name'):
@@ -343,6 +354,7 @@ def _pricing_catalog_data():
     resume_tpls = []
     for t in resume_items.values():
         if t.get('premium') and int(t.get('price') or 0) > 0:
+            t['price_usd'] = inr_to_default_usd(t.get('price'), t.get('price_usd'))
             img_url = template_image_src(t.get('image_file')) if t.get('image_file') else url_for('static', filename=t.get('preview') or f"images/template-previews/{t['id']}.webp")
             t['preview_url'] = img_url
             resume_tpls.append(t)
@@ -350,6 +362,7 @@ def _pricing_catalog_data():
     cover_tpls = []
     for t in cover_list_templates():
         if t.get('premium') and int(t.get('price') or 0) > 0:
+            t['price_usd'] = inr_to_default_usd(t.get('price'), t.get('price_usd'))
             t['preview_url'] = url_for('static', filename=t['preview']) if t.get('preview') else ''
             cover_tpls.append(t)
 
@@ -480,8 +493,9 @@ def _check_cover_template_access(conn, tid):
         cursor.close()
 
 
-def _resolve_template_pricing(cursor, template_name, kind=''):
-    """Authoritative server-side price lookup for both resume and cover letter templates."""
+def _resolve_template_pricing(cursor, template_name, kind='', currency='INR'):
+    """Authoritative server-side price lookup (INR or USD) for both resume and cover letter templates."""
+    cur = 'USD' if str(currency or 'INR').strip().upper() == 'USD' else 'INR'
     raw = normalize_template_name(template_name, default='')
     if not raw:
         return '', None, False
@@ -490,14 +504,32 @@ def _resolve_template_pricing(cursor, template_name, kind=''):
         spec = cover_all_specs().get(base_id)
         if not spec:
             return raw, None, False
-        return f"cover:{base_id}", float(spec.get('price') or 0), bool(spec.get('premium'))
-    cursor.execute("SELECT price, is_premium FROM templates WHERE LOWER(name) = %s LIMIT 1", (raw,))
-    row = cursor.fetchone()
+        inr_p = float(spec.get('price') or 0)
+        final_p = inr_to_default_usd(inr_p, spec.get('price_usd')) if cur == 'USD' else inr_p
+        return f"cover:{base_id}", final_p, bool(spec.get('premium'))
+    try:
+        cursor.execute("SELECT price, price_usd, is_premium FROM templates WHERE LOWER(name) = %s LIMIT 1", (raw,))
+        row = cursor.fetchone()
+    except Exception:
+        cursor.execute("SELECT price, is_premium FROM templates WHERE LOWER(name) = %s LIMIT 1", (raw,))
+        row = cursor.fetchone()
     if row:
-        price = float(row['price'] if isinstance(row, dict) else row[0] or 0)
-        is_prem = bool(row.get('is_premium') if isinstance(row, dict) else row[1])
-        return raw, price, is_prem
+        inr_p = float((row.get('price') if isinstance(row, dict) else row[0]) or 0)
+        if isinstance(row, dict):
+            usd_raw = row.get('price_usd')
+            is_prem = bool(row.get('is_premium'))
+        elif len(row) >= 3:
+            usd_raw = row[1]
+            is_prem = bool(row[2])
+        else:
+            usd_raw = None
+            is_prem = bool(row[1])
+        spec = all_specs().get(raw) or {}
+        final_p = inr_to_default_usd(inr_p, usd_raw if usd_raw is not None else spec.get('price_usd')) if cur == 'USD' else inr_p
+        return raw, final_p, is_prem
     spec = all_specs().get(raw)
     if not spec:
         return raw, None, False
-    return raw, float(spec.get('price') or 0), bool(spec.get('premium'))
+    inr_p = float(spec.get('price') or 0)
+    final_p = inr_to_default_usd(inr_p, spec.get('price_usd')) if cur == 'USD' else inr_p
+    return raw, final_p, bool(spec.get('premium'))

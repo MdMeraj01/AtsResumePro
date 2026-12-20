@@ -100,7 +100,8 @@
                             {% if ent.pro or t.id in ent.cover %}
                             <span class="g-tag ok">Unlocked</span>
                             {% else %}
-                            <span class="g-tag">Premium &middot; &#8377;{{ t.price }}</span>
+                            {% set c_usd = t.price_usd|int if t.price_usd == (t.price_usd|int) else t.price_usd %}
+                            <span class="g-tag">Premium &middot; &#8377;{{ t.price }} / ${{ c_usd }}</span>
                             {% endif %}
                         {% else %}
                         <span class="g-tag free">Free</span>

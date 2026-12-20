@@ -439,7 +439,15 @@
     ATS.api.get(D.loadUrl + D.letterId).then(function (r) {
       if (r.status === 401) { window.location.href = D.loginUrl; return null; }
       return r.ok ? r.json() : null;
-    }).then(function (j) { start(j && j.data); if (!j) say("We could not open that saved letter.", null, "error"); });
+    }).then(function (j) {
+      var rawData = j && j.data;
+      if (!rawData) {
+        letterId = null;
+        try { history.replaceState(null, "", window.location.pathname); } catch (e) {}
+      }
+      start(rawData);
+      if (!j) say("We could not open that saved letter.", null, "error");
+    });
   } else {
     var draft = null;
     try { draft = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}

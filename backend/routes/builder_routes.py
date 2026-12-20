@@ -396,6 +396,12 @@ def register_builder_routes(app):
         
         try:
             if resume_id:
+                cursor.execute(
+                    "SELECT id FROM saved_resumes WHERE id = %s AND user_id = %s LIMIT 1",
+                    (resume_id, session['user_id']),
+                )
+                if not cursor.fetchone():
+                    return jsonify({'success': False, 'message': 'Saved resume not found.'}), 404
                 # Update Existing (No Count Increase)
                 cursor.execute("""
                     UPDATE saved_resumes 
@@ -428,22 +434,23 @@ def register_builder_routes(app):
 
     @app.route('/api/get-resume/<int:resume_id>')
     def get_resume(resume_id):
-        # Security: User sirf apna ya Admin kisi ka bhi dekh sake
-        if 'user_id' not in session and 'admin_id' not in session:
+        # Security: strictly require an authenticated user and verify ownership
+        user_id = session.get('user_id')
+        if not user_id:
             return jsonify({'error': 'Unauthorized'}), 401
 
         conn = get_db_connection()
-        cursor = conn.cursor()
-        
-        # Check ownership if not admin
-        if 'admin_id' in session:
-            cursor.execute("SELECT * FROM saved_resumes WHERE id = %s", (resume_id,))
-        else:
-            cursor.execute("SELECT * FROM saved_resumes WHERE id = %s AND user_id = %s", (resume_id, session['user_id']))
-        
-        resume = cursor.fetchone()
-        conn.close()
-        
+        cursor = get_safe_cursor(conn)
+        try:
+            cursor.execute(
+                "SELECT * FROM saved_resumes WHERE id = %s AND user_id = %s LIMIT 1",
+                (resume_id, user_id),
+            )
+            resume = cursor.fetchone()
+        finally:
+            cursor.close()
+            conn.close()
+
         if resume:
             # JSON string ko wapas Object banao
             if isinstance(resume['resume_data'], str):

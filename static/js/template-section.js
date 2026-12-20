@@ -26,6 +26,44 @@ if (typeof window.loadScriptOnce !== 'function') {
 
 let TEMPLATES = [];
 let selectedTemplateForBuy = "";
+let CURRENT_CURRENCY = "INR";
+try {
+    const sc = (localStorage.getItem("ats_currency") || "INR").toUpperCase();
+    if (sc === "USD" || sc === "INR") CURRENT_CURRENCY = sc;
+} catch (_) {}
+
+function getTemplatePriceForCurrency(t, cur) {
+    if (cur === "USD") {
+        const u = parseFloat(t && t.price_usd);
+        if (u > 0) return Number.isInteger(u) ? u : Number(u.toFixed(2));
+        const inr = parseFloat((t && t.price) || 0);
+        if (inr <= 0) return 0;
+        if (inr <= 49) return 1;
+        if (inr <= 99) return 2;
+        if (inr <= 199) return 3;
+        return Math.max(1, Math.round(inr / 55));
+    }
+    return parseFloat((t && t.price) || 0);
+}
+
+function formatTplPrice(val, cur) {
+    const sym = cur === "USD" ? "$" : "₹";
+    return sym + (Number.isInteger(val) ? String(val) : Number(val).toFixed(2).replace(/\.00$/, ""));
+}
+
+window.setTemplatesCurrency = function (cur) {
+    CURRENT_CURRENCY = cur === "USD" ? "USD" : "INR";
+    try { localStorage.setItem("ats_currency", CURRENT_CURRENCY); } catch (_) {}
+    const inrBtn = document.getElementById("tplCurrInr");
+    const usdBtn = document.getElementById("tplCurrUsd");
+    if (inrBtn && usdBtn) {
+        inrBtn.className = "px-3.5 py-2 rounded-lg text-xs font-bold transition-all " + (CURRENT_CURRENCY === "INR" ? "bg-teal-700 text-white" : "text-slate-600");
+        usdBtn.className = "px-3.5 py-2 rounded-lg text-xs font-bold transition-all " + (CURRENT_CURRENCY === "USD" ? "bg-teal-700 text-white" : "text-slate-600");
+    }
+    if (Array.isArray(TEMPLATES) && TEMPLATES.length > 0) {
+        renderTemplatesGrid(TEMPLATES);
+    }
+};
 
 // 1. Single Unified Initialization & Fetch
 document.addEventListener('DOMContentLoaded', async function() {
@@ -40,8 +78,10 @@ document.addEventListener('DOMContentLoaded', async function() {
     initBottomNav();
 
     try {
+        window.setTemplatesCurrency(CURRENT_CURRENCY);
         if (Array.isArray(window.__INITIAL_TEMPLATES__) && window.__INITIAL_TEMPLATES__.length > 0) {
             TEMPLATES = window.__INITIAL_TEMPLATES__;
+            if (CURRENT_CURRENCY === 'USD') renderTemplatesGrid(TEMPLATES);
         } else {
             const res = await fetch('/api/templates');
             const data = await res.json();
@@ -99,11 +139,14 @@ function renderTemplatesGrid(templates) {
             ? `<div class="badge-solid absolute top-3 left-3 bg-emerald-600 text-white text-[11px] font-bold px-3 py-1 rounded-full shadow-lg z-10">${String(t.badge).replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>`
             : '';
 
+        const displayAmt = getTemplatePriceForCurrency(t, CURRENT_CURRENCY);
+        const displayAmtStr = formatTplPrice(displayAmt, CURRENT_CURRENCY);
+
         if (t.is_premium) {
             if (t.user_has_access) {
                 badgeHTML = `<div class="absolute top-3 right-3 bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-bold px-3 py-1 rounded-full shadow-lg z-10"><i class="fas fa-check" aria-hidden="true"></i> Owned</div>`;
             } else {
-                badgeHTML = `<div class="absolute top-3 right-3 bg-amber-300 text-gray-900 text-[11px] font-bold px-3 py-1 rounded-full shadow-lg z-10"><i class="fas fa-crown" aria-hidden="true"></i> ₹${t.price}</div>`;
+                badgeHTML = `<div class="absolute top-3 right-3 bg-amber-300 text-gray-900 text-[11px] font-bold px-3 py-1 rounded-full shadow-lg z-10"><i class="fas fa-crown" aria-hidden="true"></i> ${displayAmtStr}</div>`;
             }
         } else {
             badgeHTML = `<div class="badge-solid absolute top-3 right-3 bg-teal-700 text-white text-[11px] font-bold px-3 py-1 rounded-full shadow-lg z-10">Free</div>`;
@@ -117,9 +160,9 @@ function renderTemplatesGrid(templates) {
                 </a>`;
         } else {
             buttonHTML = `
-                <button type="button" onclick="window.buySingleTemplate('${t.name}', ${t.price}, this)" 
+                <button type="button" onclick="window.buySingleTemplate('${t.name}', ${t.price}, this, ${t.price_usd || 0})" 
                         class="px-5 py-2.5 rounded-full font-bold shadow-lg transform hover:scale-105 transition-all flex items-center gap-2 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-sm badge-solid">
-                    <i class="fas fa-lock" aria-hidden="true"></i> <span>Unlock ₹${t.price}</span>
+                    <i class="fas fa-lock" aria-hidden="true"></i> <span>Unlock ${displayAmtStr}</span>
                 </button>`;
         }
 
@@ -245,18 +288,19 @@ window.resetFilters = function() {
 };
 
 // 4. Razorpay Purchase Logic
-window.buySingleTemplate = function(templateName, price, buttonElement) {
+window.buySingleTemplate = function(templateName, price, buttonElement, priceUsd) {
     selectedTemplateForBuy = templateName;
-    const basePrice = parseFloat(price);
-    const lifetimePrice = basePrice * 3;
-    const fakeStrikePrice = lifetimePrice * 2;
+    const matched = (TEMPLATES || []).find(function (x) { return x.name === templateName; }) || { price: price, price_usd: priceUsd };
+    const basePrice = getTemplatePriceForCurrency(matched, CURRENT_CURRENCY);
+    const lifetimePrice = Number((basePrice * 3).toFixed(2));
+    const fakeStrikePrice = Number((lifetimePrice * 2).toFixed(2));
 
     const nameEl = document.getElementById('pricingTemplateName');
-    if (nameEl) nameEl.innerText = "Selected Template: " + templateName.toUpperCase();
+    if (nameEl) nameEl.innerText = "Selected Template: " + templateName.toUpperCase() + " (" + CURRENT_CURRENCY + ")";
 
-    if (document.getElementById('singlePriceDisplay')) document.getElementById('singlePriceDisplay').innerText = "₹" + basePrice;
-    if (document.getElementById('lifetimePriceDisplay')) document.getElementById('lifetimePriceDisplay').innerText = "₹" + lifetimePrice;
-    if (document.getElementById('lifetimeStrikePrice')) document.getElementById('lifetimeStrikePrice').innerText = "₹" + fakeStrikePrice;
+    if (document.getElementById('singlePriceDisplay')) document.getElementById('singlePriceDisplay').innerText = formatTplPrice(basePrice, CURRENT_CURRENCY);
+    if (document.getElementById('lifetimePriceDisplay')) document.getElementById('lifetimePriceDisplay').innerText = formatTplPrice(lifetimePrice, CURRENT_CURRENCY);
+    if (document.getElementById('lifetimeStrikePrice')) document.getElementById('lifetimeStrikePrice').innerText = formatTplPrice(fakeStrikePrice, CURRENT_CURRENCY);
 
     document.getElementById('pricingModal')?.classList.remove('hidden');
 };
@@ -264,14 +308,17 @@ window.buySingleTemplate = function(templateName, price, buttonElement) {
 window.initiateTemplateCheckout = async function(planType) {
     document.getElementById('pricingModal')?.classList.add('hidden');
     showLoader();
+    const payCurrency = CURRENT_CURRENCY;
 
     try {
         const res = await fetch('/api/create-template-order', {
             method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 template_name: selectedTemplateForBuy,
-                plan_type: planType
+                plan_type: planType,
+                currency: payCurrency
             })
         });
 
@@ -285,12 +332,14 @@ window.initiateTemplateCheckout = async function(planType) {
         if (orderData.demo) {
             const verifyRes = await fetch('/api/verify-template-payment', {
                 method: 'POST',
+                credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     demo: true,
                     razorpay_order_id: orderData.order_id,
                     razorpay_payment_id: 'demo_pay_' + Date.now(),
                     template_name: selectedTemplateForBuy,
+                    currency: orderData.currency || payCurrency,
                     plan_type: planType
                 })
             });
@@ -308,7 +357,7 @@ window.initiateTemplateCheckout = async function(planType) {
         const options = {
             "key": orderData.key_id,
             "amount": orderData.amount,
-            "currency": orderData.currency,
+            "currency": orderData.currency || payCurrency,
             "name": "ATS Resume Pro",
             "description": planType === 'lifetime' ? "Lifetime Access" : "Single Export",
             "image": "/static/images/favicon.png",

@@ -185,7 +185,16 @@ def register_middleware(app):
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         if request.is_secure or request.headers.get("X-Forwarded-Proto", "").lower() == "https":
             response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
-        if response.mimetype == "text/html" and request.path.startswith(config.SENSITIVE_HTML_PREFIXES):
+        if response.mimetype == "text/html" and (
+            request.path.startswith(config.SENSITIVE_HTML_PREFIXES)
+            or session.get("user_id")
+            or session.get("admin_id")
+            or "resume_id" in request.args
+            or "letter_id" in request.args
+            or "id" in request.args
+        ):
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+        elif request.path.startswith(("/api/get-resume", "/api/cover-letter/load")):
             response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
         return response
 

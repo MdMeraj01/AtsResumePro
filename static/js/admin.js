@@ -615,7 +615,7 @@ async function openUserDetail(userId) {
                             <h5 class="text-sm font-medium text-neutral-900">${adminEscape(doc.title)}</h5>
                             <p class="text-xs text-neutral-500 mt-0.5 font-mono">${adminEscape(doc.template_name)} &middot; ${doc.updated_at}</p>
                         </div>
-                        <a href="/builder?resume_id=${doc.id}" target="_blank" class="px-3 py-1.5 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white font-medium text-xs">Open in builder</a>
+                        <span class="px-2.5 py-1 rounded-lg bg-white text-neutral-600 border border-black/[0.08] font-mono text-xs">Draft #${doc.id}</span>
                     </div>
                 `).join('');
             } else {
@@ -756,6 +756,8 @@ async function handleAddTemplate(e) {
         formData.append('is_premium', document.getElementById('newTempPremium').checked);
         const newPriceEl = document.getElementById('newTempPrice');
         formData.append('price', newPriceEl ? (newPriceEl.value || '0') : '0');
+        const newPriceUsdEl = document.getElementById('newTempPriceUsd');
+        formData.append('price_usd', newPriceUsdEl ? (newPriceUsdEl.value || '0') : '0');
         const jsonSpecEl = document.getElementById('newTempJsonSpec');
         const jsonSpecVal = jsonSpecEl ? jsonSpecEl.value.trim() : '';
         if (jsonSpecVal) {
@@ -813,6 +815,8 @@ async function openEditTemplateModal(id) {
         document.getElementById('editTempCat').value = (t.category || 'professional').toLowerCase();
         document.getElementById('editTempImageUrl').value = t.image_file || '';
         document.getElementById('editTempPrice').value = Number(t.price || 0);
+        const editUsdEl = document.getElementById('editTempPriceUsd');
+        if (editUsdEl) editUsdEl.value = Number(t.price_usd || 0);
         document.getElementById('editTempDesc').value = t.description || '';
         document.getElementById('editTempPremium').checked = Boolean(t.is_premium);
         const badgeVal = t.badge || '';
@@ -850,6 +854,7 @@ async function handleEditTemplate(e) {
             category: document.getElementById('editTempCat').value,
             image_url: document.getElementById('editTempImageUrl').value.trim(),
             price: Number(document.getElementById('editTempPrice').value || 0),
+            price_usd: Number(document.getElementById('editTempPriceUsd')?.value || 0),
             description: document.getElementById('editTempDesc').value.trim(),
             is_premium: document.getElementById('editTempPremium').checked,
             badge: document.getElementById('editTempBadge').value.trim(),
@@ -1222,6 +1227,10 @@ async function loadSettings() {
         document.getElementById('google_client_id').value = settings.google_client_id || '';
         document.getElementById('linkedin_client_id').value = settings.linkedin_client_id || '';
         document.getElementById('google_analytics_id').value = settings.google_analytics_id || '';
+        ['usd_plan_monthly','usd_plan_yearly','usd_plan_lifetime','usd_pack_ai_25','usd_pack_ai_100','usd_pack_dl_resume_10','usd_pack_dl_cover_10'].forEach((k) => {
+            const el = document.getElementById(k);
+            if (el && settings[k] !== undefined) el.value = settings[k];
+        });
 
     } catch (error) {
         console.error("Error loading settings:", error);        
@@ -1248,6 +1257,10 @@ async function saveSettings() {
         linkedin_client_id: document.getElementById('linkedin_client_id').value,
         google_analytics_id: document.getElementById('google_analytics_id').value
     };
+    ['usd_plan_monthly','usd_plan_yearly','usd_plan_lifetime','usd_pack_ai_25','usd_pack_ai_100','usd_pack_dl_resume_10','usd_pack_dl_cover_10'].forEach((k) => {
+        const el = document.getElementById(k);
+        if (el && el.value !== '') data[k] = el.value;
+    });
 
     try {
         const res = await fetch('/api/admin/update-settings', {

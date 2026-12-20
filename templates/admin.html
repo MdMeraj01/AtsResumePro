@@ -710,7 +710,7 @@
                         {% endif %}
                         {% if t.is_premium %}
                         <div class="absolute top-3 right-3 bg-neutral-900 text-white text-xs font-medium px-2.5 py-0.5 rounded-md z-10 tabular-nums">
-                            Premium &middot; ₹{{ t.price | default(0) }}
+                            Premium &middot; ₹{{ t.price | default(0) }} / ${{ t.price_usd_disp | default(1) }}
                         </div>
                         {% endif %}
 
@@ -767,7 +767,8 @@
                     <div class="bg-white rounded-xl p-6 border border-black/[0.08]">
                         <p class="text-xs text-neutral-500 mb-2">Total revenue</p>
                         <p class="text-3xl font-medium text-[#0F766E] tabular-nums">₹{{ total_revenue }}</p>
-                        <p class="text-xs text-neutral-500 mt-2">Verified successful charges</p>
+                        <p class="text-sm font-semibold text-neutral-800 mt-1 tabular-nums">+ ${{ total_revenue_usd | default(0) }} USD</p>
+                        <p class="text-xs text-neutral-500 mt-1.5">Verified INR &amp; International USD charges</p>
                     </div>
 
                     <div class="bg-white rounded-xl p-6 border border-black/[0.08]">
@@ -824,7 +825,7 @@
                                         <div class="text-xs text-neutral-500 font-mono">TXN {{ txn.transaction_id }}</div>
                                     </td>
                                     <td class="px-6 py-3.5 whitespace-nowrap text-right">
-                                        <div class="text-sm font-medium text-neutral-900 tabular-nums">₹{{ txn.amount }}</div>
+                                        <div class="text-sm font-medium text-neutral-900 tabular-nums">{{ '$' if txn.currency == 'USD' else '₹' }}{{ txn.amount }} <span class="text-[11px] font-mono text-neutral-500">{{ txn.currency or 'INR' }}</span></div>
                                     </td>
                                     <td class="px-6 py-3.5 whitespace-nowrap">
                                         <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-medium rounded-md 
@@ -944,8 +945,13 @@
                                 <span class="text-sm text-neutral-800">Premium template</span>
                             </label>
                             <div class="flex items-center gap-2">
-                                <label for="newTempPrice" class="text-xs font-medium text-neutral-600">Price (₹)</label>
+                                <label for="newTempPrice" class="text-xs font-medium text-neutral-600">Price (₹ INR)</label>
                                 <input type="number" id="newTempPrice" name="price" min="0" step="1" value="0" placeholder="0"
+                                    class="w-28 bg-white text-neutral-900 rounded-lg px-3 py-2 border border-black/[0.14] text-sm tabular-nums">
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <label for="newTempPriceUsd" class="text-xs font-medium text-neutral-600">Price ($ USD)</label>
+                                <input type="number" id="newTempPriceUsd" name="price_usd" min="0" step="0.01" value="0" placeholder="Auto"
                                     class="w-28 bg-white text-neutral-900 rounded-lg px-3 py-2 border border-black/[0.14] text-sm tabular-nums">
                             </div>
                         </div>
@@ -998,15 +1004,20 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                             <div class="md:col-span-2">
                                 <label class="block text-xs font-medium text-neutral-600 mb-1">Preview image URL</label>
                                 <input type="text" id="editTempImageUrl" placeholder="https://res.cloudinary.com/..."
                                     class="w-full bg-white text-neutral-900 rounded-lg px-3 py-2 border border-black/[0.14] text-sm font-mono">
                             </div>
                             <div>
-                                <label class="block text-xs font-medium text-neutral-600 mb-1">Price (₹)</label>
+                                <label class="block text-xs font-medium text-neutral-600 mb-1">Price (₹ INR)</label>
                                 <input type="number" id="editTempPrice" min="0" step="1" value="0"
+                                    class="w-full bg-white text-neutral-900 rounded-lg px-3 py-2 text-sm border border-black/[0.14] tabular-nums">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-neutral-600 mb-1">Price ($ USD)</label>
+                                <input type="number" id="editTempPriceUsd" min="0" step="0.01" value="0"
                                     class="w-full bg-white text-neutral-900 rounded-lg px-3 py-2 text-sm border border-black/[0.14] tabular-nums">
                             </div>
                         </div>
@@ -1684,6 +1695,53 @@
                                 <label class="block text-xs font-medium text-neutral-600 mb-1.5">Google Analytics ID</label>
                                 <input type="text" id="google_analytics_id" placeholder="G-XXXXXXXXXX"
                                     class="w-full px-3.5 py-2 rounded-lg bg-white border border-black/[0.14] text-neutral-900 font-mono text-sm">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-span-1 lg:col-span-2 bg-white rounded-xl p-6 border border-black/[0.08]">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                            <div>
+                                <h3 class="text-base font-medium text-neutral-900">International USD ($) Pricing</h3>
+                                <p class="text-xs text-neutral-500 mt-0.5">Live USD amounts charged on Razorpay when visitors choose $ USD (minimum $1)</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-md text-xs font-mono bg-emerald-50 text-[#0F766E] border border-emerald-200">USD Global</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-neutral-600 mb-1.5">Monthly ($)</label>
+                                <input type="number" id="usd_plan_monthly" min="1" step="0.01" placeholder="3"
+                                    class="w-full px-3 py-2 rounded-lg bg-white border border-black/[0.14] text-neutral-900 text-sm tabular-nums">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-neutral-600 mb-1.5">Yearly ($)</label>
+                                <input type="number" id="usd_plan_yearly" min="1" step="0.01" placeholder="12"
+                                    class="w-full px-3 py-2 rounded-lg bg-white border border-black/[0.14] text-neutral-900 text-sm tabular-nums">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-neutral-600 mb-1.5">Lifetime ($)</label>
+                                <input type="number" id="usd_plan_lifetime" min="1" step="0.01" placeholder="29"
+                                    class="w-full px-3 py-2 rounded-lg bg-white border border-black/[0.14] text-neutral-900 text-sm tabular-nums">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-neutral-600 mb-1.5">25 AI Credits ($)</label>
+                                <input type="number" id="usd_pack_ai_25" min="1" step="0.01" placeholder="1"
+                                    class="w-full px-3 py-2 rounded-lg bg-white border border-black/[0.14] text-neutral-900 text-sm tabular-nums">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-neutral-600 mb-1.5">100 AI Credits ($)</label>
+                                <input type="number" id="usd_pack_ai_100" min="1" step="0.01" placeholder="3"
+                                    class="w-full px-3 py-2 rounded-lg bg-white border border-black/[0.14] text-neutral-900 text-sm tabular-nums">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-neutral-600 mb-1.5">10 Resume DL ($)</label>
+                                <input type="number" id="usd_pack_dl_resume_10" min="1" step="0.01" placeholder="1"
+                                    class="w-full px-3 py-2 rounded-lg bg-white border border-black/[0.14] text-neutral-900 text-sm tabular-nums">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-neutral-600 mb-1.5">10 Cover DL ($)</label>
+                                <input type="number" id="usd_pack_dl_cover_10" min="1" step="0.01" placeholder="1"
+                                    class="w-full px-3 py-2 rounded-lg bg-white border border-black/[0.14] text-neutral-900 text-sm tabular-nums">
                             </div>
                         </div>
                     </div>

@@ -200,9 +200,35 @@ def register_cover_letter_routes(app):
     @app.route('/cover-letter')
     @guest_cached
     def cover_letter_builder():
-        lid = request.args.get('id', type=int)
-        if lid and not session.get('user_id'):
-            return redirect(url_for('login_page', next=request.full_path.rstrip('?')))
+        user_id = session.get('user_id')
+        raw_lid = (request.args.get('id') or request.args.get('letter_id') or '').strip()
+        lid = request.args.get('id', type=int) or request.args.get('letter_id', type=int)
+        if raw_lid:
+            if not user_id:
+                return redirect(url_for('login_page'))
+            if not lid or lid <= 0:
+                return redirect(url_for('cover_letter_builder'))
+            conn = None
+            cursor = None
+            not_owned = False
+            try:
+                conn = get_db_connection()
+                cursor = get_safe_cursor(conn)
+                ensure_cover_letters_table(cursor, conn)
+                cursor.execute(
+                    "SELECT id FROM saved_cover_letters WHERE id = %s AND user_id = %s LIMIT 1",
+                    (lid, user_id),
+                )
+                if not cursor.fetchone():
+                    not_owned = True
+            except Exception as exc:
+                print(f"Cover letter ownership check warning: {exc}")
+                not_owned = True
+            finally:
+                if cursor: cursor.close()
+                if conn: conn.close()
+            if not_owned:
+                return redirect(url_for('cover_letter_builder'))
         tpl = normalize_template_name(request.args.get('template'), default='')
         specs_map = cover_all_specs()
         return render_template(

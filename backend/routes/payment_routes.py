@@ -77,6 +77,7 @@ from backend.database.connection import (
     cached_premium_names as _cached_premium_names,
     cached_template_rows as _cached_template_rows,
     ensure_cover_letters_table,
+    ensure_currency_columns,
     ensure_default_template_row,
     get_db_connection,
     get_safe_cursor,
@@ -179,11 +180,18 @@ from backend.services.razorpay_security import (
     PLAN_PRICES,
     TOPUP_PACKS,
     canonical_plan_name,
+    currency_symbol,
+    expected_pack_amount,
+    expected_plan_amount,
     expected_plan_amount_rupees,
+    format_amount_value,
     fulfill_pack_payment,
     fulfill_subscription_payment,
     fulfill_template_payment,
+    get_effective_plan_catalog,
+    get_effective_topup_packs,
     is_pro_plan,
+    normalize_currency,
     validate_payment_entity,
     verify_payment_signature_strict,
     verify_webhook_signature_strict,
@@ -273,14 +281,15 @@ def register_payment_routes(app):
             data = request.get_json(silent=True) or {}
             kind = str(data.get('kind', '') or '').strip().lower()
             plan_type = str(data.get('plan_type', '')).strip().lower() # 'single' or 'lifetime'
+            currency = normalize_currency(data.get('currency') or 'INR')
             if plan_type not in ('single', 'lifetime'):
                 return jsonify({'success': False, 'message': 'Invalid template or purchase type.'}), 400
         
             conn = get_db_connection()
             cursor = get_safe_cursor(conn)
             try:
-                # 1. Server-side authoritative price lookup (resume or cover letter template)
-                stored_name, base_price, is_premium = _resolve_template_pricing(cursor, data.get('template_name'), kind=kind)
+                # 1. Server-side authoritative price lookup (INR or USD)
+                stored_name, base_price, is_premium = _resolve_template_pricing(cursor, data.get('template_name'), kind=kind, currency=currency)
                 if not stored_name or base_price is None:
                     return jsonify({'success': False, 'message': 'Template not found'}), 404
                 if not is_premium:
@@ -289,15 +298,15 @@ def register_payment_routes(app):
                     return jsonify({'success': False, 'message': 'Invalid template price configured.'}), 400
                 
                 final_price = base_price if plan_type == 'single' else (base_price * 3)
-                amount_paise = int(round(final_price * 100)) # Razorpay needs paise
+                amount_minor = int(round(final_price * 100)) # Razorpay needs paise (INR) or cents (USD)
 
                 if payments_sandbox_enabled():
                     return jsonify({
                         'success': True,
                         'demo': True,
                         'order_id': f"demo_tpl_{session['user_id']}_{secrets.token_hex(4)}",
-                        'amount': amount_paise,
-                        'currency': 'INR',
+                        'amount': amount_minor,
+                        'currency': currency,
                         'plan_type': plan_type,
                         'template_name': stored_name,
                         'kind': kind,
@@ -306,13 +315,14 @@ def register_payment_routes(app):
                 receipt_id = f"tpl_{session['user_id']}_{secrets.token_hex(4)}"
                 
                 order_data = {
-                    "amount": amount_paise,
-                    "currency": "INR",
+                    "amount": amount_minor,
+                    "currency": currency,
                     "receipt": receipt_id,
                     "notes": {
                         "template": stored_name, 
                         "user": str(session['user_id']),
-                        "access_type": plan_type
+                        "access_type": plan_type,
+                        "currency": currency
                     }
                 }
                 
@@ -323,7 +333,7 @@ def register_payment_routes(app):
                     'success': True, 
                     'order_id': order['id'], 
                     'amount': order['amount'], 
-                    'currency': order.get('currency', 'INR'),
+                    'currency': order.get('currency', currency),
                     'key_id': RAZORPAY_KEY_ID,
                     'plan_type': plan_type
                 })
@@ -357,6 +367,7 @@ def register_payment_routes(app):
 
             if payments_sandbox_enabled() and (data.get('demo') or order_id.startswith('demo_tpl_')):
                 plan_type = str(data.get('plan_type') or 'single').strip().lower()
+                currency = normalize_currency(data.get('currency') or 'INR')
                 if plan_type not in ('single', 'lifetime'):
                     return jsonify({'success': False, 'message': 'Invalid demo template order.'}), 400
                 kind = str(data.get('kind', '') or '').strip().lower()
@@ -369,7 +380,7 @@ def register_payment_routes(app):
                     try:
                         conn = get_db_connection()
                         cursor = get_safe_cursor(conn)
-                        resolved_name, resolved_price, _ = _resolve_template_pricing(cursor, raw_tpl, kind=kind)
+                        resolved_name, resolved_price, _ = _resolve_template_pricing(cursor, raw_tpl, kind=kind, currency=currency)
                         if resolved_name:
                             stored_name = resolved_name
                         if resolved_price:
@@ -390,6 +401,7 @@ def register_payment_routes(app):
                     plan_type,
                     final_price,
                     payment_id or f"demo_pay_{secrets.token_hex(4)}",
+                    currency=currency,
                 )
                 dispatch_demo_receipt_email(get_db_connection, get_safe_cursor, session['user_id'], demo_tx)
                 return jsonify({
@@ -400,7 +412,7 @@ def register_payment_routes(app):
                     'receipt_no': demo_tx['receipt_no'],
                     'receipt_url': url_for('dashboard_receipt', tx_id=demo_tx['id']),
                     'redirect_url': '/dashboard/billing',
-                    'message': f'Demo Template Unlocked ({plan_type}) & Receipt Ready! (Not saved to Admin/DB)',
+                    'message': f'Demo Template Unlocked ({plan_type}, {currency}) & Receipt Ready! (Not saved to Admin/DB)',
                 })
 
             if not razorpay_client or not RAZORPAY_KEY_SECRET:
@@ -417,6 +429,7 @@ def register_payment_routes(app):
             notes = order.get('notes') or {}
             template_name = normalize_template_name(notes.get('template'), default='')
             plan_type = str(notes.get('access_type', '')).strip().lower()
+            order_currency = normalize_currency(order.get('currency') or notes.get('currency') or 'INR')
 
             if str(notes.get('user')) != str(user_id):
                 return jsonify({'success': False, 'message': 'Payment order does not belong to this account.'}), 403
@@ -425,25 +438,25 @@ def register_payment_routes(app):
 
             conn = get_db_connection()
             cursor = get_safe_cursor(conn)
-            stored_name, base_price, _is_prem = _resolve_template_pricing(cursor, template_name)
+            stored_name, base_price, _is_prem = _resolve_template_pricing(cursor, template_name, currency=order_currency)
             if not stored_name or base_price is None:
                 return jsonify({'success': False, 'message': 'Template not found.'}), 404
 
             final_price = base_price if plan_type == 'single' else base_price * 3
-            expected_paise = int(round(final_price * 100))
+            expected_minor = int(round(final_price * 100))
 
-            if str(order.get('currency') or '').upper() != 'INR' or int(order.get('amount', 0)) != expected_paise:
+            if str(order.get('currency') or '').upper() != order_currency or int(order.get('amount', 0)) != expected_minor:
                 return jsonify({'success': False, 'message': 'Payment amount mismatch.'}), 400
 
-            ok_entity, err_msg = validate_payment_entity(payment, order_id, expected_paise, require_captured=False)
+            ok_entity, err_msg = validate_payment_entity(payment, order_id, expected_minor, require_captured=False, expected_currency=order_currency)
             if not ok_entity and str(payment.get('status') or '').strip().lower() == 'created':
                 time.sleep(1.2)
                 payment = razorpay_client.payment.fetch(payment_id)
-                ok_entity, err_msg = validate_payment_entity(payment, order_id, expected_paise, require_captured=False)
+                ok_entity, err_msg = validate_payment_entity(payment, order_id, expected_minor, require_captured=False, expected_currency=order_currency)
             if not ok_entity:
                 return jsonify({'success': False, 'message': err_msg}), 400
 
-            newly_done = fulfill_template_payment(conn, cursor, user_id, stored_name, plan_type, final_price, payment_id)
+            newly_done = fulfill_template_payment(conn, cursor, user_id, stored_name, plan_type, final_price, payment_id, currency=order_currency)
             if newly_done:
                 _invalidate_user_ent_cache(user_id)
                 templates_cache.clear()
@@ -473,17 +486,23 @@ def register_payment_routes(app):
         plan = str(request.args.get('plan') or 'monthly').strip().lower()
         default_cycle = 'one_time' if plan == 'lifetime' else ('yearly' if plan in ('yearly', 'pro_yearly') else 'monthly')
         cycle = str(request.args.get('cycle') or default_cycle).strip().lower()
-        amount = expected_plan_amount_rupees(plan, cycle)
+        currency = normalize_currency(request.args.get('currency') or 'INR')
+        amount = expected_plan_amount(plan, cycle, currency=currency)
         if not amount:
             return redirect(url_for('pricing'))
 
         db_plan = canonical_plan_name(plan, cycle)
-        meta = PLAN_CATALOG.get(db_plan.lower(), {'title': f'{db_plan} Plan', 'short': cycle.replace('_', ' '), 'ai': 150})
+        cat = get_effective_plan_catalog()
+        meta = cat.get(db_plan.lower(), {'title': f'{db_plan} Plan', 'short': cycle.replace('_', ' '), 'ai': 150, 'price': expected_plan_amount_rupees(plan, cycle), 'price_usd': amount})
         return render_template(
             'payment/checkout.html',
             plan=plan,
             cycle=cycle,
-            amount=amount,
+            currency=currency,
+            currency_sym=currency_symbol(currency),
+            amount=format_amount_value(amount),
+            amount_inr=format_amount_value(expected_plan_amount(plan, cycle, currency='INR')),
+            amount_usd=format_amount_value(expected_plan_amount(plan, cycle, currency='USD')),
             plan_title=meta['title'],
             plan_short=meta['short'],
             plan_ai=meta['ai'],
@@ -511,17 +530,19 @@ def register_payment_routes(app):
             data = request.get_json(silent=True) or {}
             plan = str(data.get('plan', 'Premium')).strip().lower()
             cycle = str(data.get('cycle', 'monthly')).strip().lower()
-            amount = expected_plan_amount_rupees(plan, cycle)
+            currency = normalize_currency(data.get('currency') or 'INR')
+            amount = expected_plan_amount(plan, cycle, currency=currency)
             if amount is None:
                 return jsonify({'success': False, 'message': 'Invalid plan or billing cycle.'}), 400
 
+            minor_amount = int(round(float(amount) * 100))
             if payments_sandbox_enabled():
                 return jsonify({
                     'success': True,
                     'demo': True,
                     'order_id': f"demo_order_{session['user_id']}_{secrets.token_hex(4)}",
-                    'amount': int(amount * 100),
-                    'currency': 'INR',
+                    'amount': minor_amount,
+                    'currency': currency,
                     'plan': plan,
                     'cycle': cycle,
                 })
@@ -530,15 +551,15 @@ def register_payment_routes(app):
                 return jsonify({'success': False, 'message': 'Payment service is not configured.'}), 503
 
             order_data = {
-                'amount': int(amount * 100),
-                'currency': 'INR',
+                'amount': minor_amount,
+                'currency': currency,
                 'receipt': f"receipt_{session['user_id']}_{secrets.token_hex(6)}",
-                'notes': {'plan': plan, 'cycle': cycle, 'user_id': str(session['user_id'])}
+                'notes': {'plan': plan, 'cycle': cycle, 'currency': currency, 'user_id': str(session['user_id'])}
             }
             order = razorpay_client.order.create(data=order_data)
             return jsonify({
                 'success': True, 'order_id': order['id'], 'amount': order['amount'],
-                'currency': order['currency'], 'key_id': RAZORPAY_KEY_ID,
+                'currency': order.get('currency', currency), 'key_id': RAZORPAY_KEY_ID,
                 'plan': plan, 'cycle': cycle
             })
         except Exception as e:
@@ -562,7 +583,8 @@ def register_payment_routes(app):
             if payments_sandbox_enabled() and (data.get('demo') or order_id.startswith('demo_order_')):
                 plan_name = str(data.get('plan') or 'monthly').strip().lower()
                 cycle = str(data.get('cycle') or ('one_time' if plan_name == 'lifetime' else plan_name)).strip().lower()
-                expected_amount = expected_plan_amount_rupees(plan_name, cycle)
+                currency = normalize_currency(data.get('currency') or 'INR')
+                expected_amount = expected_plan_amount(plan_name, cycle, currency=currency)
                 if expected_amount is None:
                     return jsonify({'success': False, 'message': 'Invalid demo plan.'}), 400
                 demo_tx = record_demo_subscription(
@@ -571,6 +593,7 @@ def register_payment_routes(app):
                     cycle,
                     expected_amount,
                     payment_id or f"demo_pay_{secrets.token_hex(4)}",
+                    currency=currency,
                 )
                 dispatch_demo_receipt_email(get_db_connection, get_safe_cursor, session['user_id'], demo_tx)
                 return jsonify({
@@ -579,10 +602,11 @@ def register_payment_routes(app):
                     'saved_to_db': False,
                     'saved_to_admin': False,
                     'plan_type': demo_tx['plan_name'],
+                    'currency': currency,
                     'receipt_no': demo_tx['receipt_no'],
                     'receipt_url': url_for('dashboard_receipt', tx_id=demo_tx['id']),
                     'redirect_url': '/dashboard/billing',
-                    'message': f"Demo Plan Activated ({demo_tx['plan_name']}) & Receipt Ready! (Not saved to Admin/DB)",
+                    'message': f"Demo Plan Activated ({demo_tx['plan_name']}, {currency}) & Receipt Ready! (Not saved to Admin/DB)",
                 })
 
             if not razorpay_client or not RAZORPAY_KEY_SECRET:
@@ -601,21 +625,23 @@ def register_payment_routes(app):
 
             plan_name = str(notes.get('plan', '')).strip().lower()
             cycle = str(notes.get('cycle', 'monthly')).strip().lower()
-            expected_amount = expected_plan_amount_rupees(plan_name, cycle)
-            if expected_amount is None or str(order.get('currency') or '').upper() != 'INR' or int(order.get('amount', 0)) != int(expected_amount * 100):
+            order_currency = normalize_currency(order.get('currency') or notes.get('currency') or 'INR')
+            expected_amount = expected_plan_amount(plan_name, cycle, currency=order_currency)
+            expected_minor = int(round(float(expected_amount) * 100)) if expected_amount is not None else -1
+            if expected_amount is None or str(order.get('currency') or '').upper() != order_currency or int(order.get('amount', 0)) != expected_minor:
                 return jsonify({'success': False, 'message': 'Payment amount/order mismatch.'}), 400
 
-            ok_entity, err_msg = validate_payment_entity(payment, order_id, int(expected_amount * 100), require_captured=False)
+            ok_entity, err_msg = validate_payment_entity(payment, order_id, expected_minor, require_captured=False, expected_currency=order_currency)
             if not ok_entity and str(payment.get('status') or '').strip().lower() == 'created':
                 time.sleep(1.2)
                 payment = razorpay_client.payment.fetch(payment_id)
-                ok_entity, err_msg = validate_payment_entity(payment, order_id, int(expected_amount * 100), require_captured=False)
+                ok_entity, err_msg = validate_payment_entity(payment, order_id, expected_minor, require_captured=False, expected_currency=order_currency)
             if not ok_entity:
                 return jsonify({'success': False, 'message': err_msg}), 400
 
             conn = get_db_connection()
             cursor = get_safe_cursor(conn)
-            newly_done = fulfill_subscription_payment(conn, cursor, user_id, plan_name, cycle, expected_amount, payment_id)
+            newly_done = fulfill_subscription_payment(conn, cursor, user_id, plan_name, cycle, expected_amount, payment_id, currency=order_currency)
             if newly_done:
                 _invalidate_user_ent_cache(user_id)
             return jsonify({
@@ -671,6 +697,7 @@ def register_payment_routes(app):
         try:
             order = razorpay_client.order.fetch(order_id) if razorpay_client else order_entity
             notes = (order or {}).get('notes') or (payment_entity.get('notes') or {})
+            order_currency = normalize_currency((order or {}).get('currency') or payment_entity.get('currency') or notes.get('currency') or 'INR')
             require_cap = (event_name == 'payment.captured')
 
             # Case 1: Subscription Plan purchase (notes.plan + notes.user_id)
@@ -678,16 +705,16 @@ def register_payment_routes(app):
                 user_id = int(notes['user_id'])
                 plan_name = str(notes['plan']).strip().lower()
                 cycle = str(notes.get('cycle', 'monthly')).strip().lower()
-                expected_amount = expected_plan_amount_rupees(plan_name, cycle)
+                expected_amount = expected_plan_amount(plan_name, cycle, currency=order_currency)
                 if expected_amount is None:
                     return '', 200
-                expected_paise = int(expected_amount * 100)
-                ok_entity, _ = validate_payment_entity(payment_entity, order_id, expected_paise, require_captured=require_cap)
+                expected_minor = int(round(float(expected_amount) * 100))
+                ok_entity, _ = validate_payment_entity(payment_entity, order_id, expected_minor, require_captured=require_cap, expected_currency=order_currency)
                 if not ok_entity:
                     return '', 200
                 conn = get_db_connection()
                 cursor = get_safe_cursor(conn)
-                fulfill_subscription_payment(conn, cursor, user_id, plan_name, cycle, expected_amount, payment_id)
+                fulfill_subscription_payment(conn, cursor, user_id, plan_name, cycle, expected_amount, payment_id, currency=order_currency)
                 _invalidate_user_ent_cache(user_id)
 
             # Case 2: Single / Lifetime Template purchase (notes.template + notes.access_type + notes.user)
@@ -699,15 +726,15 @@ def register_payment_routes(app):
                     return '', 200
                 conn = get_db_connection()
                 cursor = get_safe_cursor(conn)
-                stored_name, base_price, _is_prem = _resolve_template_pricing(cursor, template_name)
+                stored_name, base_price, _is_prem = _resolve_template_pricing(cursor, template_name, currency=order_currency)
                 if not stored_name or base_price is None:
                     return '', 200
                 final_price = base_price if plan_type == 'single' else base_price * 3
-                expected_paise = int(round(final_price * 100))
-                ok_entity, _ = validate_payment_entity(payment_entity, order_id, expected_paise, require_captured=require_cap)
+                expected_minor = int(round(final_price * 100))
+                ok_entity, _ = validate_payment_entity(payment_entity, order_id, expected_minor, require_captured=require_cap, expected_currency=order_currency)
                 if not ok_entity:
                     return '', 200
-                fulfill_template_payment(conn, cursor, user_id, stored_name, plan_type, final_price, payment_id)
+                fulfill_template_payment(conn, cursor, user_id, stored_name, plan_type, final_price, payment_id, currency=order_currency)
                 _invalidate_user_ent_cache(user_id)
                 templates_cache.clear()
 
@@ -715,16 +742,16 @@ def register_payment_routes(app):
             elif notes.get('pack') and notes.get('user_id'):
                 user_id = int(notes['user_id'])
                 pack_id = str(notes['pack']).strip().lower()
-                pack = TOPUP_PACKS.get(pack_id)
-                if not pack:
+                pack_amount = expected_pack_amount(pack_id, currency=order_currency)
+                if pack_amount is None:
                     return '', 200
-                expected_paise = int(round(pack['price'] * 100))
-                ok_entity, _ = validate_payment_entity(payment_entity, order_id, expected_paise, require_captured=require_cap)
+                expected_minor = int(round(float(pack_amount) * 100))
+                ok_entity, _ = validate_payment_entity(payment_entity, order_id, expected_minor, require_captured=require_cap, expected_currency=order_currency)
                 if not ok_entity:
                     return '', 200
                 conn = get_db_connection()
                 cursor = get_safe_cursor(conn)
-                fulfill_pack_payment(conn, cursor, user_id, pack_id, pack['price'], payment_id)
+                fulfill_pack_payment(conn, cursor, user_id, pack_id, pack_amount, payment_id, currency=order_currency)
                 _invalidate_user_ent_cache(user_id)
         except Exception as e:
             if conn:
@@ -748,27 +775,30 @@ def register_payment_routes(app):
         try:
             data = request.get_json(silent=True) or {}
             pack_id = str(data.get('pack_id') or '').strip().lower()
-            pack = TOPUP_PACKS.get(pack_id)
+            currency = normalize_currency(data.get('currency') or 'INR')
+            packs = get_effective_topup_packs()
+            pack = packs.get(pack_id)
             if not pack:
                 return jsonify({'success': False, 'message': 'Invalid top-up pack.'}), 400
-            amount_paise = int(round(pack['price'] * 100))
+            pack_amount = pack['price_usd'] if currency == 'USD' else pack['price']
+            amount_minor = int(round(float(pack_amount) * 100))
             if payments_sandbox_enabled():
                 return jsonify({
                     'success': True,
                     'demo': True,
                     'order_id': f"demo_pack_{session['user_id']}_{secrets.token_hex(4)}",
-                    'amount': amount_paise,
-                    'currency': 'INR',
+                    'amount': amount_minor,
+                    'currency': currency,
                     'pack_id': pack_id,
                     'title': pack['title'],
                 })
             if not razorpay_client:
                 return jsonify({'success': False, 'message': 'Payment service is not configured.'}), 503
             order = razorpay_client.order.create(data={
-                'amount': amount_paise,
-                'currency': 'INR',
+                'amount': amount_minor,
+                'currency': currency,
                 'receipt': f"pack_{session['user_id']}_{secrets.token_hex(4)}",
-                'notes': {'pack': pack_id, 'user_id': str(session['user_id'])},
+                'notes': {'pack': pack_id, 'currency': currency, 'user_id': str(session['user_id'])},
             })
             return jsonify({
                 'success': True,
@@ -798,14 +828,18 @@ def register_payment_routes(app):
 
             if payments_sandbox_enabled() and (data.get('demo') or order_id.startswith('demo_pack_')):
                 pack_id = str(data.get('pack_id') or '').strip().lower()
-                pack = TOPUP_PACKS.get(pack_id)
+                currency = normalize_currency(data.get('currency') or 'INR')
+                packs = get_effective_topup_packs()
+                pack = packs.get(pack_id)
                 if not pack:
                     return jsonify({'success': False, 'message': 'Invalid demo top-up order.'}), 400
+                pack_amount = pack['price_usd'] if currency == 'USD' else pack['price']
                 demo_tx = record_demo_pack(
                     session['user_id'],
                     pack_id,
-                    pack['price'],
+                    pack_amount,
                     payment_id or f"demo_pay_{secrets.token_hex(4)}",
+                    currency=currency,
                 )
                 dispatch_demo_receipt_email(get_db_connection, get_safe_cursor, session['user_id'], demo_tx)
                 return jsonify({
@@ -816,7 +850,7 @@ def register_payment_routes(app):
                     'receipt_no': demo_tx['receipt_no'],
                     'receipt_url': url_for('dashboard_receipt', tx_id=demo_tx['id']),
                     'redirect_url': '/dashboard/billing',
-                    'message': f"Demo Top-Up Added ({pack['title']}) & Receipt Ready! (Not saved to Admin/DB)",
+                    'message': f"Demo Top-Up Added ({pack['title']}, {currency}) & Receipt Ready! (Not saved to Admin/DB)",
                 })
 
             if not razorpay_client or not RAZORPAY_KEY_SECRET:
@@ -833,23 +867,26 @@ def register_payment_routes(app):
             if str(notes.get('user_id')) != str(user_id):
                 return jsonify({'success': False, 'message': 'Payment order does not belong to this account.'}), 403
             pack_id = str(notes.get('pack') or '').strip().lower()
-            pack = TOPUP_PACKS.get(pack_id)
+            order_currency = normalize_currency(order.get('currency') or notes.get('currency') or 'INR')
+            packs = get_effective_topup_packs()
+            pack = packs.get(pack_id)
             if not pack:
                 return jsonify({'success': False, 'message': 'Invalid top-up order.'}), 400
-            expected_paise = int(round(pack['price'] * 100))
-            if str(order.get('currency') or '').upper() != 'INR' or int(order.get('amount', 0)) != expected_paise:
+            pack_amount = pack['price_usd'] if order_currency == 'USD' else pack['price']
+            expected_minor = int(round(float(pack_amount) * 100))
+            if str(order.get('currency') or '').upper() != order_currency or int(order.get('amount', 0)) != expected_minor:
                 return jsonify({'success': False, 'message': 'Payment amount mismatch.'}), 400
-            ok_entity, err_msg = validate_payment_entity(payment, order_id, expected_paise, require_captured=False)
+            ok_entity, err_msg = validate_payment_entity(payment, order_id, expected_minor, require_captured=False, expected_currency=order_currency)
             if not ok_entity and str(payment.get('status') or '').strip().lower() == 'created':
                 time.sleep(1.2)
                 payment = razorpay_client.payment.fetch(payment_id)
-                ok_entity, err_msg = validate_payment_entity(payment, order_id, expected_paise, require_captured=False)
+                ok_entity, err_msg = validate_payment_entity(payment, order_id, expected_minor, require_captured=False, expected_currency=order_currency)
             if not ok_entity:
                 return jsonify({'success': False, 'message': err_msg}), 400
 
             conn = get_db_connection()
             cursor = get_safe_cursor(conn)
-            newly_done = fulfill_pack_payment(conn, cursor, user_id, pack_id, pack['price'], payment_id)
+            newly_done = fulfill_pack_payment(conn, cursor, user_id, pack_id, pack_amount, payment_id, currency=order_currency)
             if newly_done:
                 _invalidate_user_ent_cache(user_id)
             return jsonify({
@@ -889,10 +926,11 @@ def register_payment_routes(app):
             try:
                 conn = get_db_connection()
                 cursor = get_safe_cursor(conn)
+                ensure_currency_columns(cursor, conn)
                 if tx_param:
                     cursor.execute(
                         """
-                        SELECT id, plan_name, amount, transaction_id, created_at
+                        SELECT id, plan_name, amount, currency, transaction_id, created_at
                         FROM transactions
                         WHERE user_id = %s AND transaction_id = %s
                         ORDER BY id DESC LIMIT 1
@@ -902,7 +940,7 @@ def register_payment_routes(app):
                 else:
                     cursor.execute(
                         """
-                        SELECT id, plan_name, amount, transaction_id, created_at
+                        SELECT id, plan_name, amount, currency, transaction_id, created_at
                         FROM transactions
                         WHERE user_id = %s
                         ORDER BY id DESC LIMIT 1
@@ -920,6 +958,7 @@ def register_payment_routes(app):
 
         tx_id_display = tx_param or 'Verified'
         amount_display = 'Paid'
+        tx_currency = 'INR'
         plan_label = 'ATS Pro Plan'
         valid_until_label = 'Active'
         receipt_url = ''
@@ -929,19 +968,17 @@ def register_payment_routes(app):
                 db_id = tx_row.get('id')
                 plan_raw = str(tx_row.get('plan_name') or 'ATS Pro').strip()
                 amt_raw = tx_row.get('amount')
+                tx_currency = normalize_currency(tx_row.get('currency') or 'INR')
                 tx_id_display = str(tx_row.get('transaction_id') or tx_param or db_id or 'Verified')
                 created_dt = tx_row.get('created_at')
             else:
-                db_id, plan_raw, amt_raw, tx_num, created_dt = tx_row
+                db_id, plan_raw, amt_raw, tx_cur_raw, tx_num, created_dt = tx_row
                 plan_raw = str(plan_raw or 'ATS Pro').strip()
+                tx_currency = normalize_currency(tx_cur_raw or 'INR')
                 tx_id_display = str(tx_num or tx_param or db_id or 'Verified')
 
             plan_label = plan_raw
-            try:
-                amt_f = float(amt_raw or 0)
-                amount_display = str(int(round(amt_f))) if abs(amt_f - round(amt_f)) < 0.01 else f"{amt_f:.2f}"
-            except (TypeError, ValueError):
-                amount_display = str(amt_raw or '')
+            amount_display = format_amount_value(amt_raw)
 
             low_plan = plan_raw.lower()
             base_dt = created_dt if isinstance(created_dt, datetime) else datetime.now()
@@ -966,6 +1003,8 @@ def register_payment_routes(app):
             'payment/success.html',
             tx_id=tx_id_display,
             amount=amount_display,
+            currency=tx_currency,
+            currency_sym=currency_symbol(tx_currency),
             plan_label=plan_label,
             valid_until_label=valid_until_label,
             receipt_url=receipt_url,

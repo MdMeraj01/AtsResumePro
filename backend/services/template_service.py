@@ -13,7 +13,7 @@ DEFAULT_SPEC = {
     "layout": {"type": "single", "side": "left", "width": 0.3, "sidebar_bg": "white", "sidebar_ink": "ink",
                "main_bg": None, "main_ink": "ink", "sidebar_sections": []},
     "page_bg": None,
-    "premium": False, "price": 0,
+    "premium": False, "price": 0, "price_usd": 0,
     "photo": None,  # {"shape": "circle"|"square", "size": pt or "fill", "where": "sidebar-top"|"header-left"|"header-right"}
     "header": {"align": "center", "band": None, "band_ink": "white", "name_size": 22, "name_case": "none",
                "name_weight": "bold", "name_color": "ink", "title_case": "none", "title_color": "muted",
@@ -88,10 +88,16 @@ def get_spec(template_id):
 
 
 def list_templates(query=None):
+    from backend.services.razorpay_security import inr_to_default_usd
     specs = all_specs()
     ids = [i for i in ORDER if i in specs] + sorted(i for i in specs if i not in ORDER)
-    items = [{"slug": i, "id": i, "name": specs[i]["name"], "description": specs[i]["description"],
-              "preview": specs[i]["preview"], "layout": specs[i]["layout"]["type"], "photo": bool(specs[i]["photo"]), "premium": bool(specs[i]["premium"]), "price": int(specs[i]["price"])} for i in ids]
+    items = [{
+        "slug": i, "id": i, "name": specs[i]["name"], "description": specs[i]["description"],
+        "preview": specs[i]["preview"], "layout": specs[i]["layout"]["type"],
+        "photo": bool(specs[i]["photo"]), "premium": bool(specs[i]["premium"]),
+        "price": int(specs[i]["price"]),
+        "price_usd": inr_to_default_usd(specs[i]["price"], specs[i].get("price_usd")),
+    } for i in ids]
     if query:
         q = query.strip().lower()
         items = [t for t in items if q in t["name"].lower() or q in t["description"].lower() or q in t["layout"]]
@@ -100,7 +106,13 @@ def list_templates(query=None):
 
 def browser_specs():
     """What the browser needs to draw each template, in gallery order."""
+    from backend.services.razorpay_security import inr_to_default_usd
     specs = all_specs()
     ids = [i for i in ORDER if i in specs] + sorted(i for i in specs if i not in ORDER)
     keys = ("id", "name", "description", "layout", "page_bg", "photo", "premium", "price", "header", "section", "entry", "skills", "body", "gap", "defaults")
-    return [{k: specs[i][k] for k in keys} for i in ids]
+    out = []
+    for i in ids:
+        d = {k: specs[i][k] for k in keys}
+        d["price_usd"] = inr_to_default_usd(specs[i]["price"], specs[i].get("price_usd"))
+        out.append(d)
+    return out

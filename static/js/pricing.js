@@ -1,8 +1,42 @@
-// Pricing page interactions: Plan checkout links, Razorpay Top-up packs & Single template unlocks.
+// Pricing page interactions: INR/USD currency switcher, plan checkouts, Razorpay Top-ups & Single template unlocks.
 (function () {
   var body = document.body;
   var loggedIn = body.dataset.user === "1";
   var loginUrl = body.dataset.loginUrl || "/login?next=/pricing";
+  var currentCurrency = "INR";
+  try {
+    var savedCur = (localStorage.getItem("ats_currency") || "INR").toUpperCase();
+    if (savedCur === "USD" || savedCur === "INR") currentCurrency = savedCur;
+  } catch (_) {}
+
+  function applyCurrency(cur) {
+    currentCurrency = cur === "USD" ? "USD" : "INR";
+    try { localStorage.setItem("ats_currency", currentCurrency); } catch (_) {}
+
+    document.querySelectorAll(".pr-curr-btn").forEach(function (btn) {
+      btn.classList.toggle("active", btn.dataset.curr === currentCurrency);
+    });
+
+    document.querySelectorAll(".curr-val").forEach(function (el) {
+      var val = currentCurrency === "USD" ? el.dataset.usd : el.dataset.inr;
+      if (val) el.textContent = val;
+    });
+
+    document.querySelectorAll(".buy-plan-btn").forEach(function (btn) {
+      var plan = btn.dataset.plan;
+      var cycle = btn.dataset.cycle;
+      if (plan && cycle) {
+        btn.setAttribute("href", "/checkout?plan=" + encodeURIComponent(plan) + "&cycle=" + encodeURIComponent(cycle) + "&currency=" + currentCurrency);
+      }
+    });
+  }
+
+  document.querySelectorAll(".pr-curr-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      applyCurrency(btn.dataset.curr);
+    });
+  });
+  applyCurrency(currentCurrency);
 
   function say(text, type) {
     if (window.ATS && ATS.toast) ATS.toast({ text: text, type: type || "info" });
@@ -48,10 +82,11 @@
       var packId = btn.dataset.pack;
       var title = btn.dataset.title || "Top-Up Pack";
       var oldText = btn.textContent;
+      var payCur = currentCurrency;
       btn.disabled = true;
       btn.textContent = "Starting...";
 
-      postJSON("/api/create-pack-order", { pack_id: packId })
+      postJSON("/api/create-pack-order", { pack_id: packId, currency: payCur })
         .then(function (x) {
           if (x.status === 401) { window.location.href = loginUrl; return null; }
           if (!x.ok || !x.j.success) throw new Error(x.j.message || x.j.error || "Unable to create order.");
@@ -59,6 +94,7 @@
             return postJSON("/api/verify-pack-payment", {
               demo: true,
               pack_id: packId,
+              currency: x.j.currency || payCur,
               razorpay_order_id: x.j.order_id,
               razorpay_payment_id: "demo_pay_" + Date.now()
             }).then(function (v) {
@@ -75,7 +111,7 @@
           var rzp = new window.Razorpay({
             key: order.key_id,
             amount: order.amount,
-            currency: order.currency || "INR",
+            currency: order.currency || payCur,
             name: "ATS Resume Pro",
             description: title,
             order_id: order.order_id,
@@ -106,10 +142,11 @@
       var kind = btn.dataset.kind || "resume";
       var name = btn.dataset.name || tid;
       var oldText = btn.textContent;
+      var payCur = currentCurrency;
       btn.disabled = true;
       btn.textContent = "Starting...";
 
-      postJSON("/api/create-template-order", { template_name: tid, plan_type: "single", kind: kind })
+      postJSON("/api/create-template-order", { template_name: tid, plan_type: "single", kind: kind, currency: payCur })
         .then(function (x) {
           if (x.status === 401) { window.location.href = loginUrl; return null; }
           if (!x.ok || !x.j.success) throw new Error(x.j.message || x.j.error || "Unable to start checkout.");
@@ -120,6 +157,7 @@
               razorpay_payment_id: "demo_pay_" + Date.now(),
               template_name: tid,
               kind: kind,
+              currency: x.j.currency || payCur,
               plan_type: "single"
             }).then(function (v) {
               if (!v.ok || !v.j.success) throw new Error(v.j.message || "Demo verification failed.");
@@ -135,7 +173,7 @@
           var rzp = new window.Razorpay({
             key: order.key_id,
             amount: order.amount,
-            currency: order.currency || "INR",
+            currency: order.currency || payCur,
             name: "ATS Resume Pro",
             description: "Unlock " + name + (kind === "cover" ? " Cover Letter" : " Resume") + " Template",
             order_id: order.order_id,
