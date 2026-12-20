@@ -733,11 +733,16 @@ async function saveUserResources(e) {
 // 🎨 TEMPLATE MANAGEMENT
 // ==========================================
 function openAddTemplateModal() {
+    if (typeof syncAdminPhotoUploader === 'function') syncAdminPhotoUploader('newTempImageUrl', '');
     document.getElementById('addTemplateModal').classList.remove('hidden');
 }
 
 async function handleAddTemplate(e) {
     e.preventDefault();
+    if (typeof isAdminPhotoUploading === 'function' && isAdminPhotoUploading()) {
+        alert("Photo upload is still finishing. Please wait a second.");
+        return;
+    }
     
     const btn = document.getElementById('submitBtn');
     const originalText = btn.innerText;
@@ -814,6 +819,9 @@ async function openEditTemplateModal(id) {
         document.getElementById('editTempName').value = t.display_name || '';
         document.getElementById('editTempCat').value = (t.category || 'professional').toLowerCase();
         document.getElementById('editTempImageUrl').value = t.image_file || '';
+        if (typeof syncAdminPhotoUploader === 'function') {
+            syncAdminPhotoUploader('editTempImageUrl', t.image_file || '');
+        }
         document.getElementById('editTempPrice').value = Number(t.price || 0);
         const editUsdEl = document.getElementById('editTempPriceUsd');
         if (editUsdEl) editUsdEl.value = Number(t.price_usd || 0);
@@ -835,6 +843,10 @@ async function openEditTemplateModal(id) {
 
 async function handleEditTemplate(e) {
     e.preventDefault();
+    if (typeof isAdminPhotoUploading === 'function' && isAdminPhotoUploading()) {
+        alert("Photo upload is still finishing. Please wait a second.");
+        return;
+    }
     const jsonSpecVal = (document.getElementById('editTempJsonSpec').value || '').trim();
     if (jsonSpecVal) {
         try { JSON.parse(jsonSpecVal); } catch (_) {
@@ -917,6 +929,7 @@ function openAddBlogModal() {
     blogSlugTouched = false;
     document.getElementById('blogModalTitle').textContent = 'Write New Article';
     document.getElementById('blogSubmitBtn').textContent = 'Publish Post';
+    if (typeof syncAdminPhotoUploader === 'function') syncAdminPhotoUploader('blogImage', '');
     document.getElementById('addBlogModal').classList.remove('hidden');
     refreshBlogSeoPreview();
 }
@@ -935,6 +948,9 @@ async function openEditBlogModal(id) {
         form.elements.summary.value = p.summary || '';
         form.elements.content.value = p.content || '';
         form.elements.image_url.value = (p.image_file && p.image_file.startsWith('http')) ? p.image_file : '';
+        if (typeof syncAdminPhotoUploader === 'function') {
+            syncAdminPhotoUploader('blogImage', p.image_file || '');
+        }
         form.elements.meta_title.value = p.meta_title || '';
         form.elements.meta_description.value = p.meta_description || '';
         form.elements.status.value = p.status || 'published';
@@ -977,6 +993,10 @@ function refreshBlogSeoPreview() {
 
 async function handleAddBlog(event) {
     event.preventDefault();
+    if (typeof isAdminPhotoUploading === 'function' && isAdminPhotoUploading()) {
+        alert("Cover photo upload is still finishing. Please wait a second.");
+        return;
+    }
     const form = event.target;
     const id = form.elements.post_id.value;
     const btn = document.getElementById('blogSubmitBtn');
@@ -1665,9 +1685,144 @@ async function confirmDeleteAbusiveReview() {
     }
 }
 
+let _activePhotoUploads = 0;
+
+function isAdminPhotoUploading() {
+    return _activePhotoUploads > 0;
+}
+
+function _resolvePreviewSrc(folder, rawVal) {
+    const val = String(rawVal || '').trim();
+    if (!val) return '';
+    if (val.startsWith('http://') || val.startsWith('https://') || val.startsWith('/')) return val;
+    if (folder === 'templates') return `/static/images/template-previews/${val}`;
+    if (folder === 'blog') return `/static/images/blog/${val}`;
+    return '';
+}
+
+function syncAdminPhotoUploader(targetId, rawVal, noteText) {
+    const wrap = document.querySelector(`[data-photo-uploader][data-target="${targetId}"]`);
+    if (!wrap) return;
+    const hidden = document.getElementById(targetId);
+    const preview = wrap.querySelector('[data-photo-preview]');
+    const clearBtn = wrap.querySelector('[data-photo-clear]');
+    const status = wrap.querySelector('[data-photo-status]');
+    const btnLabel = wrap.querySelector('[data-photo-btn-label]');
+    const folder = wrap.dataset.folder || 'general';
+    const val = String(rawVal || '').trim();
+    const src = _resolvePreviewSrc(folder, val);
+
+    if (hidden && hidden.value !== val) {
+        hidden.value = val;
+    }
+    if (preview) {
+        if (src) {
+            preview.src = src;
+            preview.classList.remove('hidden');
+        } else {
+            preview.removeAttribute('src');
+            preview.classList.add('hidden');
+        }
+    }
+    if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !val);
+    }
+    if (btnLabel) {
+        btnLabel.textContent = val ? 'Change Photo' : 'Choose Photo';
+    }
+    if (status) {
+        status.className = 'text-[11px] mt-1.5 leading-snug ' + (noteText ? 'text-emerald-700 font-medium' : 'text-neutral-500');
+        status.textContent = noteText || (val ? 'Photo attached and ready.' : (wrap.dataset.defaultHelp || 'Any image format · auto-compressed to WebP on Cloudinary'));
+    }
+}
+
+function initAdminPhotoUploaders() {
+    document.querySelectorAll('[data-photo-uploader]').forEach(wrap => {
+        const targetId = wrap.dataset.target;
+        const folder = wrap.dataset.folder || 'general';
+        const maxPx = parseInt(wrap.dataset.maxPx || '1200', 10);
+        const targetKb = parseInt(wrap.dataset.targetKb || '160', 10);
+        const hidden = document.getElementById(targetId);
+        const fileInput = wrap.querySelector('[data-photo-file]');
+        const clearBtn = wrap.querySelector('[data-photo-clear]');
+        const status = wrap.querySelector('[data-photo-status]');
+        const btnLabel = wrap.querySelector('[data-photo-btn-label]');
+
+        if (status && !wrap.dataset.defaultHelp) {
+            wrap.dataset.defaultHelp = status.textContent.trim();
+        }
+
+        if (clearBtn) {
+            clearBtn.addEventListener('click', () => {
+                if (fileInput) fileInput.value = '';
+                if (hidden) hidden.value = '';
+                syncAdminPhotoUploader(targetId, '');
+            });
+        }
+
+        if (fileInput) {
+            fileInput.addEventListener('change', async () => {
+                const file = fileInput.files && fileInput.files[0];
+                if (!file) return;
+
+                const origBytes = file.size || 0;
+                const fmtSize = window.ATSImageCompress
+                    ? window.ATSImageCompress.formatSize
+                    : (b => Math.max(1, Math.round((b || 0) / 1024)) + ' KB');
+
+                _activePhotoUploads++;
+                if (btnLabel) btnLabel.textContent = 'Uploading...';
+                if (status) {
+                    status.className = 'text-[11px] text-[#0F766E] font-medium mt-1.5 leading-snug';
+                    status.textContent = `Compressing (${fmtSize(origBytes)}) to WebP...`;
+                }
+
+                try {
+                    let readyFile = file;
+                    if (window.ATSImageCompress && typeof window.ATSImageCompress.compressToWebp === 'function') {
+                        readyFile = await window.ATSImageCompress.compressToWebp(file, { maxPx, targetKb });
+                    }
+                    if (status) {
+                        status.textContent = `Uploading WebP (${fmtSize(readyFile.size || origBytes)}) to Cloudinary...`;
+                    }
+
+                    const fd = new FormData();
+                    fd.append('file', readyFile, readyFile.name || 'photo.webp');
+                    fd.append('folder', folder);
+
+                    const res = await fetch('/api/admin/upload-image', { method: 'POST', body: fd });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.success || !data.url) {
+                        throw new Error(data.message || `Upload failed (${res.status})`);
+                    }
+
+                    if (hidden) hidden.value = data.url;
+                    const finalBytes = data.final_bytes || readyFile.size || origBytes;
+                    syncAdminPhotoUploader(
+                        targetId,
+                        data.url,
+                        `WebP ready: ${fmtSize(origBytes)} -> ${fmtSize(finalBytes)} · Uploaded to Cloudinary`
+                    );
+                } catch (err) {
+                    console.error('Admin photo upload error:', err);
+                    if (status) {
+                        status.className = 'text-[11px] text-red-700 font-medium mt-1.5 leading-snug';
+                        status.textContent = err.message || 'Upload failed. Please try another photo.';
+                    }
+                    if (btnLabel) btnLabel.textContent = (hidden && hidden.value) ? 'Change Photo' : 'Choose Photo';
+                } finally {
+                    _activePhotoUploads = Math.max(0, _activePhotoUploads - 1);
+                    fileInput.value = '';
+                }
+            });
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-progress-width]').forEach(el => {
         const val = Math.max(0, Math.min(100, parseFloat(el.dataset.progressWidth) || 0));
         el.style.width = `${val}%`;
     });
+    initAdminPhotoUploaders();
 });

@@ -855,6 +855,31 @@ def register_admin_routes(app):
         })    
 
 
+    @app.route('/api/admin/upload-image', methods=['POST'])
+    @admin_required(super_only=False)
+    def admin_upload_webp_image():
+        """Compress any uploaded photo to WebP KB and upload rapidly to Cloudinary."""
+        if 'admin_id' not in session:
+            return jsonify({'error': 'Unauthorized'}), 401
+
+        file = request.files.get('file')
+        if not file or not getattr(file, 'filename', ''):
+            return jsonify({'success': False, 'message': 'Please choose an image file.'}), 400
+
+        folder = (request.form.get('folder') or 'general').strip().lower()
+        try:
+            from backend.services.cloudinary_upload import MAX_RAW_IMAGE_BYTES, upload_webp_to_cloudinary
+            file.stream.seek(0)
+            raw_bytes = file.stream.read(MAX_RAW_IMAGE_BYTES + 1)
+            result = upload_webp_to_cloudinary(raw_bytes, preset_key=folder)
+            return jsonify({'success': True, **result})
+        except ValueError as err:
+            return jsonify({'success': False, 'message': str(err)}), 400
+        except Exception as err:
+            print(f"Admin WebP Upload Error: {err}")
+            return jsonify({'success': False, 'message': str(err) or 'Image upload failed.'}), 500
+
+
     @app.route('/api/admin/add-template', methods=['POST'])
     @admin_required(super_only=False)
     def add_template():

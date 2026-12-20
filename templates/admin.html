@@ -88,6 +88,31 @@
 </head>
 
 <body class="bg-[#FAF9F6] text-neutral-900">
+{% macro photo_uploader(input_id, input_name, folder, max_px, target_kb, label, helper) -%}
+<div>
+    <label class="block text-xs font-medium text-neutral-600 mb-1.5">{{ label }}</label>
+    <input type="hidden" id="{{ input_id }}"{% if input_name %} name="{{ input_name }}"{% endif %}>
+    <div class="rounded-xl border border-black/[0.12] bg-[#FAF9F6] p-3 flex flex-wrap items-center gap-3"
+         data-photo-uploader data-target="{{ input_id }}" data-folder="{{ folder }}" data-max-px="{{ max_px }}" data-target-kb="{{ target_kb }}">
+        <img data-photo-preview src="" alt="Preview"
+             class="hidden w-14 h-14 rounded-lg object-cover border border-black/[0.1] bg-white shrink-0">
+        <div class="flex-1 min-w-[180px]">
+            <div class="flex flex-wrap items-center gap-2">
+                <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium cursor-pointer transition-colors">
+                    <i class="fas fa-camera"></i>
+                    <span data-photo-btn-label>Choose Photo</span>
+                    <input type="file" accept="image/*" class="sr-only" data-photo-file>
+                </label>
+                <button type="button" data-photo-clear
+                        class="hidden px-2.5 py-1.5 rounded-lg border border-black/[0.12] bg-white hover:bg-neutral-100 text-neutral-700 text-xs font-medium">
+                    Remove
+                </button>
+            </div>
+            <p class="text-[11px] text-neutral-500 mt-1.5 leading-snug" data-photo-status>{{ helper }}</p>
+        </div>
+    </div>
+</div>
+{%- endmacro %}
     <!-- Top Navigation -->
     <nav class="bg-white fixed w-full top-0 z-50 border-b border-black/[0.08]">
         <div class="px-4 sm:px-6 lg:px-8">
@@ -894,12 +919,7 @@
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-medium text-neutral-600 mb-1">Preview image URL or filename</label>
-                                <input type="text" id="newTempImageUrl" name="image_url"
-                                    placeholder="https://res.cloudinary.com/..."
-                                    class="w-full bg-white text-neutral-900 rounded-lg px-3 py-2 border border-black/[0.14] text-sm font-mono">
-                            </div>
+                            {{ photo_uploader('newTempImageUrl', 'image_url', 'templates', 1100, 140, 'Preview photo', 'Any image format · auto-compressed to WebP & uploaded to Cloudinary') }}
 
                             <div class="flex gap-4 items-center">
                                 <div class="flex-1">
@@ -1006,9 +1026,7 @@
 
                         <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                             <div class="md:col-span-2">
-                                <label class="block text-xs font-medium text-neutral-600 mb-1">Preview image URL</label>
-                                <input type="text" id="editTempImageUrl" placeholder="https://res.cloudinary.com/..."
-                                    class="w-full bg-white text-neutral-900 rounded-lg px-3 py-2 border border-black/[0.14] text-sm font-mono">
+                                {{ photo_uploader('editTempImageUrl', '', 'templates', 1100, 140, 'Preview photo', 'Choose any photo · auto-compressed to WebP on Cloudinary') }}
                             </div>
                             <div>
                                 <label class="block text-xs font-medium text-neutral-600 mb-1">Price (₹ INR)</label>
@@ -1301,13 +1319,7 @@
                                 placeholder="<p>Article body HTML</p>"></textarea>
                         </div>
 
-                        <div>
-                            <label for="blogImage" class="block text-xs font-medium text-neutral-600 mb-1">Cover image URL</label>
-                            <input id="blogImage" type="url" name="image_url"
-                                placeholder="https://res.cloudinary.com/..."
-                                class="w-full px-3 py-2 rounded-lg bg-white border border-black/[0.14] text-neutral-900 text-sm font-mono">
-                            <p class="text-xs text-neutral-500 mt-1">Recommended ratio: 1200 x 630</p>
-                        </div>
+                        {{ photo_uploader('blogImage', 'image_url', 'blog', 1400, 180, 'Cover photo', 'Any image format · auto-compressed to WebP (1200 x 630 recommended)') }}
 
                         <fieldset class="rounded-xl border border-black/[0.08] p-4 space-y-3 bg-[#FAF9F6]">
                             <legend class="px-2 text-xs font-medium text-neutral-700">Search metadata (SEO)</legend>
@@ -1408,12 +1420,7 @@
                                     class="w-full px-3.5 py-2.5 rounded-lg bg-white border border-black/[0.14] text-neutral-900 text-sm">
                             </div>
 
-                            <div>
-                                <label class="block text-xs font-medium text-neutral-600 mb-1.5">Banner image URL <span class="text-neutral-400 font-normal">(Leave empty for best primary inbox placement)</span></label>
-                                <input type="url" id="nlBannerImage"
-                                    placeholder="https://res.cloudinary.com/..."
-                                    class="w-full px-3.5 py-2.5 rounded-lg bg-white border border-black/[0.14] text-neutral-900 text-sm font-mono">
-                            </div>
+                            {{ photo_uploader('nlBannerImage', '', 'newsletter', 1200, 160, 'Banner photo (Optional)', 'Optional · leave empty for best primary inbox placement') }}
 
                             <div>
                                 <label class="block text-xs font-medium text-neutral-600 mb-1.5">Message body</label>
@@ -2070,6 +2077,7 @@
     </main>
 
     <!-- Scripts -->
+    <script src="{{ url_for('static', filename='js/image_compress.js') }}"></script>
     <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
 </body>
 
