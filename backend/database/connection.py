@@ -31,13 +31,27 @@ def _new_db_connection():
         "password": passwd,
         "database": db_name,
         "port": port,
+        "charset": "utf8mb4",
         "cursorclass": pymysql.cursors.DictCursor,
         "connect_timeout": 10,
         "read_timeout": 60,
         "write_timeout": 60,
     }
-    if host != "127.0.0.1" and host != "localhost":
-        cfg["ssl"] = {"ssl": {}}
+    if host and host not in ("127.0.0.1", "localhost"):
+        ca_path = (os.getenv("DB_SSL_CA") or "").strip()
+        verify_tidb = "tidbcloud.com" in host.lower() or os.getenv("DB_SSL_VERIFY") == "1"
+        if verify_tidb and not ca_path:
+            try:
+                import certifi
+                ca_path = certifi.where()
+            except Exception:
+                ca_path = ""
+        if ca_path and os.path.exists(ca_path):
+            cfg["ssl_ca"] = ca_path
+            cfg["ssl_verify_cert"] = True
+            cfg["ssl_verify_identity"] = True
+        else:
+            cfg["ssl"] = {"ssl": {}}
     return pymysql.connect(**cfg)
 
 

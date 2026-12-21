@@ -54,7 +54,7 @@ class PooledConnection:
 
 
 class ConnectionPool:
-    def __init__(self, factory, max_idle=6, max_age=1800, ping_after=120):
+    def __init__(self, factory, max_idle=6, max_age=600, ping_after=30):
         self._factory = factory
         self._max_idle = max_idle
         self._max_age = max_age          # recycle connections older than 30 min
