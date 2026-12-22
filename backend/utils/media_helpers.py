@@ -71,12 +71,17 @@ def template_image_src(image_file, thumb=False):
     clean_img = str(image_file or "").strip()
     if clean_img.startswith(("http://", "https://")):
         return cld_optimize(clean_img, 340 if thumb else 480)
-    raw_name = clean_img or "default.png"
+    raw_name = clean_img or "classic.webp"
+    stem = raw_name.rsplit(".", 1)[0]
     if thumb:
-        stem = raw_name.rsplit(".", 1)[0]
         thumb_rel = f"images/template-previews/thumb/{stem}.webp"
         if os.path.isfile(os.path.join(current_app.static_folder, "images", "template-previews", "thumb", f"{stem}.webp")):
             return url_for("static", filename=thumb_rel)
+    direct_path = os.path.join(current_app.static_folder, "images", "template-previews", raw_name)
+    if not os.path.isfile(direct_path):
+        webp_name = f"{stem}.webp"
+        if os.path.isfile(os.path.join(current_app.static_folder, "images", "template-previews", webp_name)):
+            raw_name = webp_name
     return url_for("static", filename="images/template-previews/" + raw_name)
 
 

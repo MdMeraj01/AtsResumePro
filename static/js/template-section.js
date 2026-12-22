@@ -484,9 +484,9 @@ function previewTemplate(templateName) {
 
     if (modal && contentDiv) {
         modalTitle.textContent = template.display_name;
-        const previewImgSrc = (template.image_file && template.image_file.startsWith('http'))
+        const previewImgSrc = template.image_src || template.thumb_src || ((template.image_file && template.image_file.startsWith('http'))
             ? template.image_file
-            : `/static/images/template-previews/${template.image_file || 'default.png'}`;
+            : `/static/images/template-previews/${template.image_file || 'classic.webp'}`);
 
         contentDiv.innerHTML = `
             <div class="bg-gray-50 dark:bg-gray-900 p-6 rounded-xl animate-fade-in">

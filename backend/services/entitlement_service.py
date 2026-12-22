@@ -180,20 +180,62 @@ def _load_enriched_templates(user_id=None, existing_cursor=None):
             try: conn.close()
             except Exception: pass
 
+    specs_map = all_specs()
+    seen_keys = set()
+    synced_templates = []
     for t in templates:
-        img = t.get('image_file')
+        tkey = normalize_template_name(t.get('name'), default='')
+        if not tkey or tkey in seen_keys or tkey not in specs_map:
+            continue
+        seen_keys.add(tkey)
+        spec = specs_map[tkey]
+        img = t.get('image_file') or spec.get('preview') or f"{tkey}.webp"
+        if str(img).startswith('images/template-previews/'):
+            img = str(img).split('images/template-previews/', 1)[1]
+        t['name'] = tkey
         t['image_src'] = template_image_src(img, thumb=False)
         t['thumb_src'] = template_image_src(img, thumb=True)
-        t['price'] = int(float(t.get('price') or 0))
-        t['price_usd'] = inr_to_default_usd(t.get('price'), t.get('price_usd'))
+        t['price'] = int(float(t.get('price') if t.get('price') is not None else spec.get('price', 0)))
+        t['price_usd'] = inr_to_default_usd(t.get('price'), t.get('price_usd') if t.get('price_usd') is not None else spec.get('price_usd'))
         t['user_has_access'] = bool(
             not t['is_premium']
-            or str(t['name'] or '').strip().lower() in purchased_templates
+            or tkey in purchased_templates
             or t['name'] in purchased_templates
             or pro
             or (user_plan == 'Basic' and t.get('plan_level') == 'Basic')
         )
-    return templates, user_plan
+        synced_templates.append(t)
+
+    # Guarantee every builder JSON template also appears on /templates even if missing from DB
+    for tkey, spec in specs_map.items():
+        if tkey in seen_keys:
+            continue
+        seen_keys.add(tkey)
+        img = spec.get('preview') or f"{tkey}.webp"
+        if str(img).startswith('images/template-previews/'):
+            img = str(img).split('images/template-previews/', 1)[1]
+        is_prem = bool(spec.get('premium'))
+        price_val = int(float(spec.get('price') or 0))
+        price_usd_val = inr_to_default_usd(price_val, spec.get('price_usd'))
+        synced_templates.append({
+            'id': 0,
+            'name': tkey,
+            'display_name': spec.get('name') or tkey.title(),
+            'category': 'modern',
+            'description': spec.get('description') or '',
+            'image_file': img,
+            'image_src': template_image_src(img, thumb=False),
+            'thumb_src': template_image_src(img, thumb=True),
+            'badge': 'Premium' if is_prem else None,
+            'is_premium': 1 if is_prem else 0,
+            'downloads': 0,
+            'sort_order': 0,
+            'price': price_val,
+            'price_usd': price_usd_val,
+            'plan_level': 'Pro' if is_prem else 'Basic',
+            'user_has_access': bool((not is_prem) or (tkey in purchased_templates) or pro),
+        })
+    return synced_templates, user_plan
 
 
 def _format_live_template_entry(raw_key, count=0):
